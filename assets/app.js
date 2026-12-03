@@ -248,7 +248,10 @@
   const regions = [...new Set(SCENES.map((s) => s.region))];
   const usedStyles = STYLES.filter((st) => SCENES.some((s) => s.style === st));
   $("statScenes").textContent = SCENES.length;
-  $("statGoal").textContent = SITE.goal ? `／${SITE.goal}` : "";
+  // 總數不設上限：分母跟著作品數放大；觀眾許願的作品另外註明
+  const goal = Math.max(SITE.goal || 0, SCENES.length), wishN = SCENES.filter((s) => s.wish).length;
+  $("statGoal").textContent = goal ? `／${goal}` : "";
+  if ($("statWish")) $("statWish").textContent = wishN ? `含 ${wishN} 組觀眾許願` : "";
   $("statStyles").textContent = usedStyles.length;
   $("statRegions").textContent = regions.filter((r) => !["原創地點", "太空", "深海", "高空"].includes(r)).length;
   $("year").textContent = new Date().getFullYear();
