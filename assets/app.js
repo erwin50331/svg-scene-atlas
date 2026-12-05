@@ -248,10 +248,7 @@
   const regions = [...new Set(SCENES.map((s) => s.region))];
   const usedStyles = STYLES.filter((st) => SCENES.some((s) => s.style === st));
   $("statScenes").textContent = SCENES.length;
-  // 總數不設上限：分母跟著作品數放大；觀眾許願的作品另外註明
-  const goal = Math.max(SITE.goal || 0, SCENES.length), wishN = SCENES.filter((s) => s.wish).length;
-  $("statGoal").textContent = goal ? `／${goal}` : "";
-  if ($("statWish")) $("statWish").textContent = wishN ? `含 ${wishN} 組觀眾許願` : "";
+  $("statGoal").textContent = SITE.goal ? `／${SITE.goal}` : "";
   $("statStyles").textContent = usedStyles.length;
   $("statRegions").textContent = regions.filter((r) => !["原創地點", "太空", "深海", "高空"].includes(r)).length;
   $("year").textContent = new Date().getFullYear();
@@ -358,9 +355,9 @@
 
   function renderChips() {
     const count = (st) => SCENES.filter((s) => s.style === st).length;
-    const pickChip = (PICKS.length
-      ? `<button type="button" class="pick-chip" data-picks="1" aria-pressed="${state.picks}">${ICON.star}作者精選<em>${PICKS.length}</em></button>`
-      : "") + (PICKS.length ? `<span class="sep" aria-hidden="true"></span>` : "");
+    const pickChip = PICKS.length
+      ? `<button type="button" class="pick-chip" data-picks="1" aria-pressed="${state.picks}">${ICON.star}作者精選<em>${PICKS.length}</em></button><span class="sep" aria-hidden="true"></span>`
+      : "";
     // 風格依作品數由多到少排列；數量一樣時照 STYLES 原本的順序；還沒有作品的風格先不顯示
     const byCount = STYLES.map((st, i) => [st, count(st), i]).filter((x) => x[1]).sort((a, b) => b[1] - a[1] || a[2] - b[2]).map((x) => x[0]);
     $("styleChips").innerHTML = pickChip + ["全部", ...byCount].map((st) => {
@@ -688,50 +685,6 @@
   } else {
     $("navPicks").hidden = true;
   }
-
-  /* ---------------- 許願牆：觀眾許願的作品做成一張張便利貼 ---------------- */
-  (() => {
-    const box = $("wishBoard"); if (!box) return;
-    const W = SCENES.filter((s) => s.wish).sort((a, b) => byNum(a, b));
-    if (!W.length) return;
-    $("wishwall").hidden = false;
-    const COL = ["#ffe07a", "#ffc2d1", "#b9e6c9", "#bcdcff", "#ffd2a6", "#d9c8ff"];
-    const esc = (t) => String(t || "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-    const rot = (i) => ((i * 37) % 7 - 3) * .9;
-    box.innerHTML = W.map((s, i) => `<li><button type="button" class="ww-note" data-id="${esc(s.id)}" style="--nc:${COL[i % COL.length]};--rot:${rot(i).toFixed(1)}deg">
-        <i class="ww-pin" aria-hidden="true"></i>
-        <span class="ww-wish">${esc(s.place.split("・")[0])}</span>
-        <img src="${thumb(s, "day")}" alt="" loading="lazy" width="960" height="360">
-        <strong>${esc(s.title)}</strong>
-        <span class="ww-meta"><span class="mono">${esc(s.id)}</span>${esc(s.style)}<em>✓ 已上架</em></span>
-      </button></li>`).join("") +
-      `<li><button type="button" class="ww-note ww-blank" id="wishBlank" style="--nc:#fffdf6;--rot:1.2deg"><i class="ww-pin" aria-hidden="true"></i><b>＋</b><strong>下一張換你寫</strong><span class="ww-meta">想看哪裡、什麼畫風</span></button></li>`;
-    box.addEventListener("click", (e) => {
-      const n = e.target.closest(".ww-note"); if (!n) return;
-      if (n.id === "wishBlank") { goWish(); return; }
-      jumpTo(n.dataset.id);
-    });
-    // 點便利貼：跳到作品格裡那一張卡，閃一下
-    function jumpTo(id) {
-      let el = document.querySelector(`#grid .card[data-id="${id}"]`);
-      if (!el) { clearFilters(); el = document.querySelector(`#grid .card[data-id="${id}"]`); }
-      if (!el) return;
-      const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-      el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
-      el.classList.remove("ww-flash"); void el.offsetWidth; el.classList.add("ww-flash");
-      setTimeout(() => el.classList.remove("ww-flash"), 2200);
-    }
-    function goWish() {
-      const form = $("contactForm"); if (!form) return;
-      const r = form.querySelector('input[name="類型"][value="許願"]');
-      if (r && !r.checked) { r.checked = true; r.dispatchEvent(new Event("change", { bubbles: true })); }
-      const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-      $("contact").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
-      setTimeout(() => $("cMsg").focus({ preventScroll: true }), reduce ? 0 : 600);
-      track("wish", "open");
-    }
-    $("wishGo").addEventListener("click", goWish);
-  })();
 
   // 按 / 直接跳到搜尋框
   document.addEventListener("keydown", (e) => {
