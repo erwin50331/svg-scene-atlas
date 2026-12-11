@@ -1,0 +1,957 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>米佛峽灣：船頭開進斯特林瀑布底下</title>
+<style>
+/* =========================================================
+   SC-129 米佛峽灣：船頭開進斯特林瀑布底下｜CGI 電影質感｜第一視角
+   （舊作 SC-45 是從岸邊遠眺整個峽灣的剪紙全景；這一組換成站在船頭、開到瀑布正下方）
+   在地元素（紐西蘭南島・峽灣國家公園・米佛峽灣）：
+     ・斯特林瀑布：151 公尺高，從兩座山之間的懸谷直直落進海裡，高度大約是尼加拉瀑布的三倍。
+       遊船會把船頭開到瀑布正下方讓旅客淋水，當地叫「冰河洗臉」。
+     ・峽灣兩側是冰河切出來的垂直花崗岩峭壁，岩壁上薄薄一層土就長滿雨林，
+       樹根互相抓著，偶爾會整片滑落（樹崩），留下一道道裸岩。
+     ・這裡一年下雨兩百多天、年雨量約七公尺；一下大雨，峭壁上會冒出上百條臨時瀑布，
+       雨停幾小時就消失。
+     ・動物：礁石上曬太陽的紐西蘭海狗、喜歡在船頭前乘浪的瓶鼻海豚、黑背鷗。
+     ・水面上層是從山上流下來、被泥炭染成茶色的淡水，所以海水看起來又深又暗。
+     ・南半球 12 月初夏：白天長（約 5:50 日出、21:40 日落）。
+   風格（CGI 電影質感）：漸層做出岩壁的受光與陰影、遠山一層比一層淡的空氣感、
+     體積光束、青橙調色、暗角與底片顆粒；瀑布水霧會打在「鏡頭」上留下水珠。
+   ---------------------------------------------------------
+   【色票 token】每個顏色三個值：--d- 白天、--k- 晨昏、--n- 夜晚；
+   程式依時間混色後輸出 --名稱，並自動產生 .f-名稱（填色）、.s-名稱（線色）、.sc-名稱（漸層 stop）。
+   ========================================================= */
+:root{
+  color-scheme: light;
+  --d-sky1:#3f7fc0; --k-sky1:#4a4a86; --n-sky1:#070c1e;
+  --d-sky2:#bfe0f0; --k-sky2:#f4a66a; --n-sky2:#182848;
+  --d-haze:#d6e8ee; --k-haze:#f6c8a0; --n-haze:#22324e;
+  --d-far3:#b4ccd8; --k-far3:#d8a898; --n-far3:#1c2a44;
+  --d-far2:#88a8b6; --k-far2:#a8807e; --n-far2:#16223a;
+  --d-far1:#5e8088; --k-far1:#7a5e62; --n-far1:#101a2e;
+  --d-snow:#f8fbff; --k-snow:#ffdcc0; --n-snow:#6a7c9c;
+  --d-rockHi:#8e9a94; --k-rockHi:#b08268; --n-rockHi:#1e2a3c;
+  --d-rock:#566660; --k-rock:#5e4a4a; --n-rock:#101826;
+  --d-rockLo:#2a3834; --k-rockLo:#2c2630; --n-rockLo:#070c16;
+  --d-bushHi:#6fa05a; --k-bushHi:#7a7a48; --n-bushHi:#122420;
+  --d-bush:#3a6a40; --k-bush:#3e4a36; --n-bush:#0a1614;
+  --d-bushLo:#1e4028; --k-bushLo:#22282a; --n-bushLo:#050c0c;
+  --d-water1:#2c5a5c; --k-water1:#5a4a56; --n-water1:#0a1424;
+  --d-water2:#0e2c30; --k-water2:#1c1c2c; --n-water2:#03070e;
+  --d-waterHi:#9ad0d0; --k-waterHi:#f8b888; --n-waterHi:#3a5478;
+  --d-fall:#ffffff; --k-fall:#ffe6d0; --n-fall:#a8bce0;
+  --d-mist:#f4fbff; --k-mist:#fcd8c0; --n-mist:#6a80a8;
+  --d-cloud:#ffffff; --k-cloud:#f8c4a0; --n-cloud:#2c3a5a;
+  --d-deck1:#f4f4ee; --k-deck1:#f6d8be; --n-deck1:#48566e;
+  --d-deck2:#b8beba; --k-deck2:#a88e88; --n-deck2:#1c2436;
+  --d-rail:#e8ecec; --k-rail:#f0cdb0; --n-rail:#5a6880;
+  --d-hull:#2c4a66; --k-hull:#34405c; --n-hull:#0c1424;
+  --d-c1:#e8483a; --k-c1:#d8443a; --n-c1:#4a1e26;
+  --d-c2:#f2c230; --k-c2:#e8a838; --n-c2:#5a4a26;
+  --d-c3:#2f8ad0; --k-c3:#3a6eaa; --n-c3:#12284a;
+  --d-c4:#3aa878; --k-c4:#3e8468; --n-c4:#103028;
+  --d-c5:#f08a3a; --k-c5:#e87a3a; --n-c5:#4a2a20;
+  --d-c6:#8a5ac8; --k-c6:#7a4aa8; --n-c6:#2a1c48;
+  --d-dark:#24303a; --k-dark:#2a2632; --n-dark:#070a12;
+  --d-skin1:#f0c8a4; --k-skin1:#eeb088; --n-skin1:#4a4254;
+  --d-skin2:#a8744e; --k-skin2:#a06448; --n-skin2:#30283a;
+  --d-seal:#4a3e36; --k-seal:#463434; --n-seal:#0c0c14;
+  --d-dolphin:#5a6e7e; --k-dolphin:#5e5866; --n-dolphin:#141c2c;
+
+  /* —— 不隨時間變的固定色 —— */
+  --sun:#fff2c8; --sunGlow:#ffd88a; --moon:#f4f0dc; --star:#fff8e0; --lamp:#ffd890; --spark:#ffffff; --drop:#ffffff;
+  --grade1:#ff9a4a; --grade2:#1a6a7a; --vig:#000814; --rb1:#ff5a5a; --rb2:#ffd04a; --rb3:#5ad08a; --rb4:#5a9aff; --rb5:#a06aff;
+
+  --page-bg:#0e161c; --page-fg:#e8eef0; --page-muted:#9aa8ae;
+  --ui-surface:#17222a; --ui-line:#2c3c46; --ui-accent:#3aa0b8; --bub-bg:#f6fbfc; --bub-fg:#14242c;
+  --cine-shade:#000000; --cine-light:#eaf8ff;
+  --font-ui:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+}
+.panel button[aria-pressed="true"]{color:#0e161c !important}
+html,body{background:var(--page-bg);color:var(--page-fg);margin:0}
+body{font-family:var(--font-ui)}
+.wrap{max-width:1600px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-right,0px)) 32px max(16px,env(safe-area-inset-left,0px));
+  display:flex;flex-direction:column;gap:14px}
+.stage{margin:0;border-radius:14px;overflow:hidden;line-height:0;box-shadow:0 2px 12px #0000001f}
+#scene{display:block;width:100%;height:auto;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.panel{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;background:var(--ui-surface);
+  border:1px solid var(--ui-line);border-radius:12px;padding:10px 14px}
+.panel button{font:500 14px/1 var(--font-ui);color:var(--page-fg);background:transparent;border:1px solid var(--ui-line);
+  border-radius:999px;padding:9px 14px;cursor:pointer}
+.panel button:hover{border-color:var(--ui-accent)}
+.panel button[aria-pressed="true"]{background:var(--page-fg);border-color:var(--page-fg);color:#fff;font-weight:700}
+.panel button.big{border-style:solid;border-color:var(--ui-accent);color:#fff;background:var(--ui-accent);font-weight:700}
+.panel button:focus-visible,.panel input:focus-visible{outline:2px solid var(--ui-accent);outline-offset:3px}
+.timebox{display:flex;align-items:center;gap:10px;margin-left:auto;font-size:14px;color:var(--page-muted)}
+.timebox input{width:min(240px,40vw);accent-color:var(--ui-accent)}
+.clock{font:700 15px/1 ui-monospace,Menlo,Consolas,monospace;color:var(--page-fg);min-width:3.2em}
+.hint{margin:0;padding-left:1.2em;color:var(--page-muted);font-size:14px;line-height:1.75}
+.hint b{color:var(--page-fg)}
+#scene [role="button"]{cursor:pointer}
+#scene [tabindex]:focus{outline:none}
+body.kbd #scene [tabindex]:focus{outline:2px dashed var(--ui-accent);outline-offset:3px}
+#scene .bubble rect{fill:var(--bub-bg);stroke:var(--ui-accent);stroke-width:2}
+#scene .bubble text{fill:var(--bub-fg);font:700 15px var(--font-ui);text-anchor:middle;dominant-baseline:central}
+</style>
+<style id="pure-art">
+/* =========================================================
+   純插畫版：只顯示場景畫面，隱藏控制列與說明文字。
+   想恢復完整版，刪掉這整段 <style id="pure-art"> 即可。
+   ========================================================= */
+html,body{height:100%;margin:0!important;overflow:hidden}
+body{display:flex!important;align-items:center;justify-content:center;padding:0!important}
+body>.wrap{width:100%!important;max-width:min(100vw,calc(100vh * 8 / 3))!important;
+  margin:0!important;padding:0!important;gap:0!important;display:block!important}
+body>.wrap>:not(.stage){display:none!important}
+body>.wrap>.stage{width:100%!important;max-width:100%!important;margin:0!important;
+  border:0!important;border-radius:0!important;box-shadow:none!important}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <figure class="stage">
+  <svg id="scene" viewBox="0 0 1600 600" role="img" aria-label="CGI 電影質感的紐西蘭米佛峽灣第一視角：站在遊船船頭，穿著雨衣的旅客擠在欄杆邊，船正朝右前方 151 公尺高的斯特林瀑布開過去，兩側是垂直的花崗岩峭壁，左邊礁石上躺著海狗，船頭前有瓶鼻海豚">
+    <defs>
+      <linearGradient id="skyG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="sc-sky1"/><stop offset=".65" class="sc-sky2"/></linearGradient>
+      <radialGradient id="sunGlow"><stop offset="0" style="stop-color:var(--sun);stop-opacity:1"/><stop offset=".12" style="stop-color:var(--sun);stop-opacity:.95"/><stop offset=".3" style="stop-color:var(--sunGlow);stop-opacity:.4"/><stop offset="1" style="stop-color:var(--sunGlow);stop-opacity:0"/></radialGradient>
+      <radialGradient id="moonGlow"><stop offset=".22" style="stop-color:var(--moon);stop-opacity:1"/><stop offset=".26" style="stop-color:var(--moon);stop-opacity:.3"/><stop offset="1" style="stop-color:var(--moon);stop-opacity:0"/></radialGradient>
+      <radialGradient id="cloudG"><stop offset="0" class="sc-cloud" stop-opacity=".95"/><stop offset=".6" class="sc-cloud" stop-opacity=".5"/><stop offset="1" class="sc-cloud" stop-opacity="0"/></radialGradient>
+      <radialGradient id="mistG"><stop offset="0" class="sc-mist" stop-opacity=".9"/><stop offset=".5" class="sc-mist" stop-opacity=".4"/><stop offset="1" class="sc-mist" stop-opacity="0"/></radialGradient>
+      <linearGradient id="far3G" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="sc-far3"/><stop offset="1" class="sc-haze"/></linearGradient>
+      <linearGradient id="far2G" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="sc-far2"/><stop offset="1" class="sc-haze"/></linearGradient>
+      <linearGradient id="far1G" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="sc-far1"/><stop offset="1" class="sc-far2"/></linearGradient>
+      <!-- 左壁背光、右壁受光：光從左上方的峽灣開口照進來 -->
+      <linearGradient id="wallLG" x1="0" y1="0" x2="1" y2=".25"><stop offset="0" class="sc-rockLo"/><stop offset=".7" class="sc-rock"/><stop offset="1" class="sc-rockHi"/></linearGradient>
+      <linearGradient id="wallRG" x1="0" y1="0" x2="1" y2=".3"><stop offset="0" class="sc-rockHi"/><stop offset=".35" class="sc-rock"/><stop offset="1" class="sc-rockLo"/></linearGradient>
+      <linearGradient id="wallShade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="sc-rockLo" stop-opacity="0"/><stop offset="1" class="sc-rockLo" stop-opacity=".75"/></linearGradient>
+      <linearGradient id="bushG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="sc-bushHi"/><stop offset=".5" class="sc-bush"/><stop offset="1" class="sc-bushLo"/></linearGradient>
+      <linearGradient id="waterG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="sc-water1"/><stop offset="1" class="sc-water2"/></linearGradient>
+      <linearGradient id="reflG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="sc-waterHi" stop-opacity=".55"/><stop offset="1" class="sc-waterHi" stop-opacity="0"/></linearGradient>
+      <linearGradient id="fallG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="sc-fall" stop-opacity=".95"/><stop offset=".7" class="sc-fall" stop-opacity=".8"/><stop offset="1" class="sc-mist" stop-opacity=".5"/></linearGradient>
+      <linearGradient id="deckG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="sc-deck2"/><stop offset=".3" class="sc-deck1"/><stop offset="1" class="sc-deck2"/></linearGradient>
+      <linearGradient id="shaftG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--sunGlow);stop-opacity:.5"/><stop offset="1" style="stop-color:var(--sunGlow);stop-opacity:0"/></linearGradient>
+      <radialGradient id="dropG" cx=".35" cy=".3"><stop offset="0" style="stop-color:var(--drop);stop-opacity:.9"/><stop offset=".4" style="stop-color:var(--drop);stop-opacity:.25"/><stop offset=".85" style="stop-color:var(--drop);stop-opacity:.12"/><stop offset="1" style="stop-color:var(--drop);stop-opacity:.45"/></radialGradient>
+      <radialGradient id="vigG" cx=".5" cy=".5" r=".75"><stop offset=".55" style="stop-color:var(--vig);stop-opacity:0"/><stop offset="1" style="stop-color:var(--vig);stop-opacity:.55"/></radialGradient>
+      <linearGradient id="gradeG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--grade1);stop-opacity:.5"/><stop offset=".5" style="stop-color:var(--grade2);stop-opacity:.2"/><stop offset="1" style="stop-color:var(--grade2);stop-opacity:.6"/></linearGradient>
+      <radialGradient id="reflRG"><stop offset="0" class="sc-waterHi" stop-opacity=".5"/><stop offset="1" class="sc-waterHi" stop-opacity="0"/></radialGradient>
+      <radialGradient id="lampG"><stop offset="0" style="stop-color:var(--lamp);stop-opacity:.8"/><stop offset="1" style="stop-color:var(--lamp);stop-opacity:0"/></radialGradient>
+      <pattern id="grainP" width="256" height="256" patternUnits="userSpaceOnUse"><image id="grainImg" width="256" height="256" href=""/></pattern>
+      <clipPath id="rbClip"><rect x="700" y="150" width="700" height="240"/></clipPath>
+    </defs>
+    <!-- ============ world：船以外的整個世界（開進瀑布時整層放大，等於船往前開） ============ -->
+    <g id="world">
+      <!-- 場景：天空 -->
+      <rect x="-200" y="-200" width="2000" height="700" fill="url(#skyG)"/>
+      <g id="stars" opacity="0"></g>
+      <g id="moonG" opacity="0"><circle r="70" fill="url(#moonGlow)"/></g>
+      <circle id="sunG" r="150" fill="url(#sunGlow)"/>
+      <g id="clouds"></g>
+      <!-- 場景：遠山（越遠越淡）、左右峭壁、瀑布 -->
+      <g id="parFar"><g id="farG"></g></g>
+      <g id="parWall"><g id="wallL"></g><g id="wallR"></g><g id="tempFalls" opacity="0" pointer-events="none"></g>
+        <g id="fallG2"></g></g>
+      <!-- 體積光束：幾片半透明的光疊在一起，邊緣才會柔 -->
+      <g id="shaft" opacity="0" pointer-events="none"><polygon points="540,-40 740,-40 960,400 360,400" fill="url(#shaftG)" opacity=".5"/><polygon points="580,-40 700,-40 860,400 470,400" fill="url(#shaftG)" opacity=".5"/><polygon points="500,-40 780,-40 1060,400 250,400" fill="url(#shaftG)" opacity=".35"/><polygon points="610,-40 670,-40 770,400 560,400" fill="url(#shaftG)" opacity=".5"/></g>
+      <!-- 場景：海面 -->
+      <g id="sea"></g>
+      <g id="rainbow" opacity="0" pointer-events="none" clip-path="url(#rbClip)"></g>
+      <g id="mistG2" pointer-events="none"></g>
+      <g id="fogG" pointer-events="none"></g>
+      <!-- 角色：遠處的遊船、獨木舟、海狗、海豚、海鷗 -->
+      <g id="critters"></g>
+    </g>
+    <!-- ============ 船頭（第一視角：我們就站在這裡） ============ -->
+    <g id="bow"><g id="bowIn"></g></g>
+    <g id="rainG" pointer-events="none" opacity="0" stroke="#dfeaf2" stroke-width="1.6" stroke-linecap="round"></g>
+    <rect id="white" width="1600" height="600" class="f-mist" opacity="0" pointer-events="none"/>
+    <!-- 電影調色、暗角、底片顆粒、鏡頭上的水珠 -->
+    <rect width="1600" height="600" fill="url(#gradeG)" opacity=".1" pointer-events="none"/>
+    <rect width="1600" height="600" fill="url(#vigG)" pointer-events="none"/>
+    <rect width="1600" height="600" fill="url(#grainP)" opacity=".35" pointer-events="none"/>
+    <g id="drops" pointer-events="none"></g>
+    <g id="sparks" pointer-events="none"></g>
+    <g id="bubbles" pointer-events="none"></g>
+    <g id="cineFx" opacity="0" pointer-events="none">
+      <defs>
+        <radialGradient id="cineShadeG" cx=".5" cy=".5" r=".72"><stop offset=".52" style="stop-color:var(--cine-shade);stop-opacity:0"/><stop offset="1" style="stop-color:var(--cine-shade);stop-opacity:.4"/></radialGradient>
+        <radialGradient id="cineLightG" cx=".5" cy=".5" r=".5"><stop offset="0" style="stop-color:var(--cine-light);stop-opacity:.1"/><stop offset="1" style="stop-color:var(--cine-light);stop-opacity:0"/></radialGradient>
+      </defs>
+      <rect width="1600" height="600" fill="url(#cineShadeG)"/>
+      <rect width="1600" height="600" fill="url(#cineLightG)"/>
+    </g>
+  </svg>
+  </figure>
+
+  <!-- ===== ⑤ 互動：控制列 ===== -->
+  <div class="panel">
+    <button id="btnShow" class="big" type="button">🚢 開進瀑布底下</button>
+    <button id="btnWeather" type="button">天氣：晴朗</button>
+    <button id="btnSound" type="button" aria-pressed="false">🔇 聲音：關</button>
+    <button id="btnTime" type="button">☀ 時段：白天</button>
+    <button id="btnAuto" type="button" aria-pressed="true">自動播放</button>
+    <label class="timebox" for="timeRange"><span>時間</span>
+      <input id="timeRange" type="range" min="0" max="1000" value="583"><span class="clock" id="clock">14:00</span></label>
+  </div>
+  <ul class="hint">
+    <li><b>開進瀑布底下</b>：船頭慢慢開到 151 公尺高的斯特林瀑布正下方，水霧打在鏡頭上、彩虹出現；再按一下停止。</li>
+    <li><b>點一點</b>：瀑布、海狗、海豚、船頭的旅客、遠處的遊船、獨木舟、兩側峭壁、遠山、海面、天空。</li>
+    <li><b>天氣與時段</b>：晴朗、雲霧繚繞、大雨（峭壁冒出上百條臨時瀑布）；時段一顆鈕輪播。</li>
+    <li><b>第一視角</b>：你就站在船頭，移動滑鼠可以左右張望。</li>
+  </ul>
+</main>
+
+<script id="showstop">
+/* =========================================================
+   ShowStop｜表演「再按一下優雅停止」共用模組（2026-11-24）
+   用法：放在場景主程式 <script> 之前；主程式最後呼叫
+     ShowStop.init({
+       on:      () => show.on,                  // 表演中回傳真值（多種表演時回傳種類）
+       ff:      () => { show.t = show.dur - .02; },  // （選用）快轉到結尾，讓場景下一幀自己收尾
+       btn:     'btnShow' 或 { fire: 'btnFire', stars: 'btnStars' },
+       save:    () => ({ ... }),                // 表演開始前記下使用者設定（日夜、天氣…）
+       restore: s => { ... },                   // 停止時還原
+       stop:    () => { endShow(); ... },       // 立刻結束表演、清掉秀中物件（有 ff 時：快轉後仍未結束才呼叫）
+       after:   () => { ... },                  // （選用）最後再補的清理
+     });
+   停止時：畫面凍結成一張「殘影」疊在上面 1.8 秒淡出（底下已回到原狀），
+           還沒響的表演音符取消、正在響的長音淡出，表演排程的計時器取消，
+           #cineFx 燈光歸零。播放中按鈕顯示「■ 停止」。
+   ========================================================= */
+(function () {
+  'use strict';
+  const W = window;
+  const FADE = 1.8;                      // 殘影淡出秒數
+  let cfg = null, saved = null, epoch = 0, zone = 0, quiet = null;
+  const reducedQ = W.matchMedia ? W.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+  const isOn = () => { try { return cfg ? cfg.on() : false; } catch (e) { return false; } };
+
+  /* ---------- ① 計時器：記下「表演開始時排程」的 setTimeout / setInterval ---------- */
+  const _st = W.setTimeout, _ct = W.clearTimeout, _si = W.setInterval, _ci = W.clearInterval;
+  const zt = new Map();                  // id → { iv, keep }
+  // 音訊收尾、泡泡移除這類「善後」計時器保留，其餘（放煙火、下一段劇情）停止時取消
+  const KEEP = /\.remove\(\)|disconnect|duck|level\(|\.gain\b|removeChild|classList\.remove/;
+  function wrapFn(fn, ep) {
+    if (typeof fn !== 'function') return fn;
+    return function () {
+      if (ep !== epoch) return;          // 已被停止
+      zone++; try { return fn.apply(this, arguments); } finally { zone--; }
+    };
+  }
+  // 表演進行中排程的「台詞」（say／bubble／narr）也算表演的，停止時一起取消
+  const LINE = /\b(say|bubble|narr)\(/;
+  W.setTimeout = function (fn, ms, ...a) {
+    if (!zone && !(cfg && typeof fn === 'function' && ms > 0 && LINE.test(String(fn)) && isOn())) return _st(fn, ms, ...a);
+    let id; const keep = typeof fn === 'function' && KEEP.test(String(fn)) && String(fn).length < 400;
+    const g = keep ? fn : wrapFn(fn, epoch);
+    id = _st(function () { zt.delete(id); return g.apply(this, arguments); }, ms, ...a);
+    zt.set(id, { iv: false, keep }); return id;
+  };
+  W.clearTimeout = function (id) { zt.delete(id); return _ct(id); };
+  W.setInterval = function (fn, ms, ...a) {
+    if (!zone) return _si(fn, ms, ...a);
+    const id = _si(wrapFn(fn, epoch), ms, ...a); zt.set(id, { iv: true, keep: false }); return id;
+  };
+  W.clearInterval = function (id) { zt.delete(id); return _ci(id); };
+
+  /* ---------- ② 聲音：記下表演期間排程的音符；停止時取消未響的、淡掉長音 ---------- */
+  const srcs = new Set(); const outs = new WeakMap();
+  const SN = W.AudioScheduledSourceNode && W.AudioScheduledSourceNode.prototype;
+  if (SN) {
+    const _start = SN.start, _stop = SN.stop;
+    SN.start = function (when, ...a) {
+      const c = this.context, now = c.currentTime;
+      if (quiet) quiet.push(this);       // 停止過程中（快轉到結尾）冒出的聲音，稍後直接靜音
+      this.__ss = { at: Math.max(now, when || 0), end: Infinity, show: !!(zone || isOn()) };
+      if (this.__ss.show) { srcs.add(this); this.addEventListener('ended', () => srcs.delete(this)); }
+      return _start.call(this, when, ...a);
+    };
+    SN.stop = function (when, ...a) {
+      if (this.__ss) this.__ss.end = Math.max(this.context.currentTime, when || 0);
+      return _stop.call(this, when, ...a);
+    };
+  }
+  const AN = W.AudioNode && W.AudioNode.prototype;
+  if (AN) {   // 所有接到喇叭的線都先經過一顆總音量，停止時可以短暫壓低長音
+    const _conn = AN.connect;
+    AN.connect = function (dest, ...a) {
+      if (dest && dest === this.context.destination && !this.__ssOut) {
+        let g = outs.get(this.context);
+        if (!g) { g = this.context.createGain(); g.__ssOut = true; _conn.call(g, this.context.destination); outs.set(this.context, g); }
+        return _conn.call(this, g, ...a);
+      }
+      return _conn.call(this, dest, ...a);
+    };
+  }
+  function stopAudio() {
+    let longs = [], ctx = null;
+    for (const s of srcs) {
+      const c = s.context, now = c.currentTime, m = s.__ss; ctx = c;
+      if (!m || !m.show) continue;
+      if (m.at > now + .02) { try { s.stop(); } catch (e) {} srcs.delete(s); }      // 還沒響：直接取消
+      else if (isFinite(m.end) && m.end > now + 1.2) longs.push(s);                                     // 長音：淡掉再停
+    }
+    if (longs.length && ctx) {
+      const g = outs.get(ctx), now = ctx.currentTime;
+      if (g) {
+        g.gain.cancelScheduledValues(now); g.gain.setValueAtTime(g.gain.value, now);
+        g.gain.linearRampToValueAtTime(0, now + 1.1); g.gain.setValueAtTime(0, now + 1.2);
+        g.gain.linearRampToValueAtTime(1, now + 1.9);
+      }
+      longs.forEach(s => { try { s.stop(now + 1.15); } catch (e) {} srcs.delete(s); });
+    }
+    srcs.clear();
+  }
+
+  /* ---------- ③ 殘影：把目前畫面凍結複製一份疊上去再淡出 ---------- */
+  let ghostCss = false;
+  function ghost(svg) {
+    if (!svg || reducedQ.matches) return;
+    if (!ghostCss) {
+      ghostCss = true;
+      const st = document.createElement('style');
+      st.textContent = '.ss-ghost,.ss-ghost *{animation-play-state:paused!important;pointer-events:none!important}.ss-ghost{position:absolute!important;margin:0!important;will-change:opacity;transition:opacity ' + FADE + 's cubic-bezier(.4,0,.2,1)}';
+      document.head.appendChild(st);
+    }
+    const cl = svg.cloneNode(true);
+    cl.classList.add('ss-ghost'); cl.removeAttribute('tabindex'); cl.setAttribute('aria-hidden', 'true');
+    // 凍結色票：把目前的 CSS 變數抄到殘影上，底下換色不影響殘影
+    const cs = getComputedStyle(svg);
+    const names = new Set();
+    for (let i = 0; i < cs.length; i++) if (cs[i].startsWith('--')) names.add(cs[i]);
+    try { for (const sh of document.styleSheets) for (const r of sh.cssRules) if (r.style) for (const p of r.style) if (p.startsWith('--')) names.add(p); } catch (e) {}
+    for (const p of document.documentElement.style) if (p.startsWith('--')) names.add(p);
+    names.forEach(p => { const v = cs.getPropertyValue(p); if (v) cl.style.setProperty(p, v); });
+    // 漸層、濾鏡等定義改名，殘影只用自己那份（凍結）
+    const map = {};
+    cl.querySelectorAll('[id]').forEach(e => { const n = e.id + '__ss'; map[e.id] = n; e.id = n; });
+    cl.id = svg.id; delete map[svg.id];
+    const fix = v => v.replace(/url\(\s*['"]?#([^'")\s]+)['"]?\s*\)/g, (m, id) => map[id] ? 'url(#' + map[id] + ')' : m);
+    const all = cl.querySelectorAll('*'), orig = svg.querySelectorAll('*');
+    let needCs = false;
+    try { for (const sh of document.styleSheets) for (const r of sh.cssRules) if (r.cssText.includes('url(#') || r.cssText.includes('url("#')) { needCs = true; break; } } catch (e) {}
+    for (let i = 0; i < all.length; i++) {
+      const e = all[i];
+      for (const a of e.attributes) {
+        if (a.value.includes('url(')) e.setAttribute(a.name, fix(a.value));
+        else if ((a.name === 'href' || a.name === 'xlink:href') && a.value[0] === '#' && map[a.value.slice(1)]) e.setAttribute(a.name, '#' + map[a.value.slice(1)]);
+      }
+      if (needCs && orig[i]) {
+        const o = getComputedStyle(orig[i]);
+        for (const p of ['fill', 'stroke', 'filter', 'clip-path', 'mask']) { const v = o.getPropertyValue(p); if (v && v.includes('url(')) e.style.setProperty(p, fix(v.replace(/url\("?[^#")]*#/g, 'url(#').replace(/"\)/g, ')'))); }
+      }
+    }
+    const par = svg.parentElement;
+    if (getComputedStyle(par).position === 'static') par.style.position = 'relative';
+    const r = svg.getBoundingClientRect(), pr = par.getBoundingClientRect();
+    Object.assign(cl.style, { left: (r.left - pr.left + par.scrollLeft - par.clientLeft) + 'px', top: (r.top - pr.top + par.scrollTop - par.clientTop) + 'px', width: r.width + 'px', height: r.height + 'px', opacity: 1 });
+    svg.after(cl);
+    try { cl.pauseAnimations && cl.pauseAnimations(); } catch (e) {}
+    requestAnimationFrame(() => requestAnimationFrame(() => { cl.style.opacity = 0; }));
+    _st(() => cl.remove(), FADE * 1000 + 300);
+  }
+
+  /* ---------- ④ 秀中冒出的說話泡泡：停止時一起收掉 ---------- */
+  let added = [];
+  const mo = W.MutationObserver ? new MutationObserver(ms => { if (!isOn()) return; for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) added.push(n); }) : null;
+  const BUB = /bubble|say|speech|talk|tip/i;
+  function clearBubbles() {
+    if (mo) for (const m of mo.takeRecords()) for (const n of m.addedNodes) if (n.nodeType === 1) added.push(n);
+    added.forEach(n => {
+      if (!n.isConnected || n.closest('.ss-ghost')) return;
+      const p = n.parentElement;
+      if (BUB.test(n.getAttribute('class') || '') || (p && BUB.test((p.id || '') + ' ' + (p.getAttribute('class') || '')))) n.remove();
+    });
+    added = [];
+  }
+
+  /* ---------- ⑤ 停止 ---------- */
+  let stopping = false;
+  function cancel() {
+    if (stopping) return; stopping = true;
+    const svg = cfg.svg ? document.querySelector(cfg.svg) : (document.getElementById('scene') || document.querySelector('svg'));
+    try { ghost(svg); } catch (e) {}
+    epoch++;
+    for (const [id, z] of zt) if (!z.keep) { z.iv ? _ci(id) : _ct(id); zt.delete(id); }
+    try { stopAudio(); } catch (e) {}
+    quiet = [];
+    zone++;   // 收尾過程中（快轉那幾幀、stop、restore）排出的計時器，例如散場後的鳴笛、煙火，最後一起取消
+    // ff：把表演時間快轉到結尾，讓場景自己的收尾邏輯跑完一幀（殘影蓋著看不到），再補 stop
+    if (cfg.ff) {
+      try { cfg.ff(); } catch (e) { console.warn('ShowStop ff', e); }
+      let n = 0; const wait = () => { if (isOn() && n++ < 8) requestAnimationFrame(wait); else finish(); };
+      requestAnimationFrame(wait);
+    } else finish();
+  }
+  function finish() {
+    try { if (isOn() || !cfg.ff) cfg.stop && cfg.stop(); } catch (e) { console.warn('ShowStop stop', e); }
+    try { if (typeof W.setCine === 'function') W.setCine(0); } catch (e) {}
+    try { if (cfg.cine) cfg.cine(); } catch (e) {}
+    if (saved && cfg.restore) { try { cfg.restore(saved); } catch (e) { console.warn('ShowStop restore', e); } }
+    saved = null;
+    clearBubbles();
+    (quiet || []).forEach(s => { try { s.stop(); } catch (e) {} }); quiet = null;
+    zone = Math.max(0, zone - 1);
+    for (const [id, z] of zt) if (!z.keep) { z.iv ? _ci(id) : _ct(id); zt.delete(id); }
+    try { cfg.after && cfg.after(); } catch (e) {}
+    // 背景配樂（scene-bgm）表演時被壓小聲：停止後很快恢復
+    try { if (W.sceneMusic && W.sceneMusic.playing) W.sceneMusic.duck(.3); } catch (e) {}
+    stopping = false;
+    sync();
+  }
+
+  /* ---------- ⑥ 按鈕：開始時記下設定；表演中再按＝停止；文字顯示「■ 停止」 ---------- */
+  const btns = [];
+  function btnFor(kind) {
+    if (!kind) return null;
+    if (typeof cfg.btn === 'string') return document.getElementById(cfg.btn);
+    const id = cfg.btn[kind] || cfg.btn['*']; return id ? document.getElementById(id) : null;
+  }
+  function sync() {
+    const k = isOn(), act = btnFor(k);
+    btns.forEach(b => {
+      const st = b === act, txt = cfg.label || '■ 停止';
+      if (st && b.disabled) b.disabled = false;   // 有些作品表演中會把按鈕停用，這裡讓它能按「停止」
+      // 作品自己改了按鈕文字（例如收場時換成下一個特效名稱）就記下來，結束時還原成它
+      if (b.classList.contains('ss-stop') && b.textContent !== txt) { b.__ssLabel = b.innerHTML; if (st) b.textContent = txt; }
+      if (st && !b.classList.contains('ss-stop')) {
+        b.__ssLabel = b.innerHTML; b.classList.add('ss-stop');
+        b.textContent = cfg.label || '■ 停止'; b.title = '再按一下停止表演';
+      } else if (!st && b.classList.contains('ss-stop')) {
+        b.classList.remove('ss-stop'); b.innerHTML = b.__ssLabel; b.removeAttribute('title');
+      }
+    });
+  }
+  function loop() { sync(); requestAnimationFrame(loop); }
+
+  W.ShowStop = {
+    init(c) {
+      cfg = c;
+      const ids = typeof c.btn === 'string' ? [c.btn] : Object.values(c.btn);
+      [...new Set(ids)].forEach(id => {
+        const b = document.getElementById(id); if (!b) return;
+        b.__ssLabel = b.innerHTML; btns.push(b);
+        b.addEventListener('click', e => {
+          const k = isOn();
+          if (k && btnFor(k) === b) {
+            e.stopImmediatePropagation(); e.preventDefault();
+            if (e.isTrusted || c.allowSynthetic) cancel();
+            return;
+          }
+          if (!k) {
+            if (c.save) { try { saved = c.save(); } catch (er) { saved = null; } }
+            epoch++; zone++; added = [];
+            // 這次點擊同步排出的計時器都算表演的（點擊處理完就關掉）
+            let done = false; const off = () => { if (!done) { done = true; zone = Math.max(0, zone - 1); W.removeEventListener('click', off); } };
+            W.addEventListener('click', off); _st(off, 0);
+          }
+        }, true);
+      });
+      if (mo) { const s = c.svg ? document.querySelector(c.svg) : (document.getElementById('scene') || document.querySelector('svg')); if (s) mo.observe(s, { childList: true, subtree: true }); }
+      requestAnimationFrame(loop);
+    },
+    cancel: () => { if (isOn()) cancel(); },
+    get saved() { return saved; }
+  };
+})();
+</script>
+<script>
+/* ---- 這組場景的設定 ---- */
+const SEED0 = 129, START_H = 14, SHOW_DUR = 20;
+const WX = ['晴朗', '雲霧繚繞', '大雨'];
+const STEPS = [5.8, 13.5, 20.8, 23.5];          // 「時段」鈕輪播：清晨 → 白天 → 黃昏 → 夜晚
+const NIGHT_MIX = .95, CINE_X = 1080, CINE_Y = 260;
+const BUSY_TEXT = '船正開進瀑布底下，等一下喔！';
+const AMB = { fall: [1400, .3, 'lowpass'], wind: [500, .7, 'bandpass'], rain: [3400, .4, 'lowpass'], engine: [90, 1.2, 'lowpass'] };
+/* ---- 觸發時的氛圍（四周輕微暗角＋中央微亮，不用黑邊）：k = 0~1 ---- */
+let cineK = 0;
+function setCine(k, fx, fy) {
+  cineK = k = Math.max(0, Math.min(1, k));
+  document.getElementById('cineFx').setAttribute('opacity', k.toFixed(3));
+  if (fx != null) { const G = document.getElementById('cineLightG'); G.setAttribute('cx', (fx / 1600).toFixed(3)); G.setAttribute('cy', (fy / 600).toFixed(3)); }
+}
+
+/* =========================================================
+   程式區：①工具與色票 ②場景 ③角色 ④動畫 ⑤互動
+   ========================================================= */
+(() => {
+'use strict';
+/* ---------------- ① 工具與色票 ---------------- */
+const $ = id => document.getElementById(id);
+const NS = 'http://www.w3.org/2000/svg';
+const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const rnd = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, k) => a + (b - a) * k;
+const smooth = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
+const f1 = v => v.toFixed(1);
+let seed = SEED0; const srnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const sr = (a, b) => a + srnd() * (b - a);
+const pick = a => a[Math.floor(srnd() * a.length)];
+
+// 色票：CSS 裡每個顏色有 --d-（白天）、--k-（晨昏）、--n-（夜晚）三個值，這裡依時間混色後寫回 --名稱
+const rootCss = getComputedStyle(document.documentElement);
+const hex = v => { const h = rootCss.getPropertyValue(v).trim().slice(1); return [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16)); };
+const TOK = {};
+for (const sh of document.styleSheets) { try { for (const r of sh.cssRules) if (r.style) for (const p of r.style) { const m = p.match(/^--d-(.+)$/); if (m) TOK[m[1]] = null; } } catch (e) {} }
+Object.keys(TOK).forEach(n => { TOK[n] = { d: hex('--d-' + n), k: hex('--k-' + n), n: hex('--n-' + n) }; });
+const st = document.createElement('style');
+st.textContent = Object.keys(TOK).map(n => `.f-${n}{fill:var(--${n})}.s-${n}{stroke:var(--${n})}.sc-${n}{stop-color:var(--${n})}`).join('');
+document.head.appendChild(st);
+const mixc = (a, b, k) => a.map((x, i) => x + (b[i] - x) * k);
+const cache = {};
+function paint(d, dk, grey) {
+  const rs = document.documentElement.style;
+  for (const n in TOK) {
+    const c = TOK[n]; let v = mixc(c.d, c.n, d);
+    v = mixc(v, c.k, dk);
+    if (grey) { const g = (v[0] + v[1] + v[2]) / 3; v = v.map(x => x + (g * .88 - x) * grey); }
+    const s = 'rgb(' + v.map(x => Math.round(x)).join(',') + ')';
+    if (cache[n] !== s) { cache[n] = s; rs.setProperty('--' + n, s); }
+  }
+}
+const P = (d, cls, parent, extra = {}) => el('path', Object.assign({ d, class: cls }, extra), parent);
+const R = (x, y, w, h, cls, parent, extra = {}) => el('rect', Object.assign({ x, y, width: w, height: h, class: cls }, extra), parent);
+const C = (cx, cy, r, cls, parent, extra = {}) => el('circle', Object.assign({ cx, cy, r, class: cls }, extra), parent);
+const E = (cx, cy, rx, ry, cls, parent, extra = {}) => el('ellipse', Object.assign({ cx, cy, rx, ry, class: cls }, extra), parent);
+const G = (parent, extra = {}) => el('g', extra, parent);
+const _av = new WeakMap();
+function setA(e, k, v) { let m = _av.get(e); if (!m) { m = {}; _av.set(e, m); } if (m[k] !== v) { m[k] = v; e.setAttribute(k, v); } }
+const op = (e, v) => setA(e, 'opacity', (Math.round(clamp(v, 0, 1) * 50) / 50).toString());
+const clickable = (g, label) => { g.setAttribute('role', 'button'); g.setAttribute('tabindex', 0); g.setAttribute('aria-label', label); return g; };
+const HIT = (x, y, w, h, parent, label) => clickable(R(x, y, w, h, '', parent, { fill: 'transparent' }), label);
+// 紙／布紋：用 canvas 先畫好一張小圖當 pattern（只做一次，不用濾鏡）
+function makeTexture(id, draw) {
+  try { const c = document.createElement('canvas'); c.width = c.height = 256; draw(c.getContext('2d')); $(id).setAttribute('href', c.toDataURL('image/png')); } catch (e) {}
+}
+
+/* ---------------- ③ 角色：共用的小人（造型由各場景的 class 決定畫風） ----------------
+   走路：腳的擺動相位跟移動距離連動（走一步的距離＝兩腳張開的寬度），所以腳不會在地上滑 */
+const SWING = .36;
+function mkPerson(parent, o) {
+  const h = o.h, L = h * .44, g = G(parent), body = G(g);
+  const leg = () => el('line', { x1: 0, y1: -L, x2: 0, y2: 0, class: 's-' + (o.pants || 'pants'), 'stroke-width': Math.max(2, h * .1), 'stroke-linecap': 'round' }, body);
+  const l1 = leg(), l2 = leg();
+  if (o.pack) R(-h * .2, -h * .8, h * .15, h * .3, 'f-' + o.pack + (o.cls || ''), body, { rx: h * .04 });
+  R(-h * .12, -h * .82, h * .24, h * .42, 'f-' + o.coat + (o.cls || ''), body, { rx: h * .08 });
+  const arm = el('line', { x1: 0, y1: -h * .76, x2: h * .02, y2: -h * .46, class: 's-' + o.coat, 'stroke-width': Math.max(1.6, h * .075), 'stroke-linecap': 'round' }, body);
+  C(0, -h * .9, h * .1, 'f-' + o.skin + (o.cls || ''), body);
+  if (o.hat) P(`M${-h * .12} ${-h * .93} Q0 ${-h * 1.1} ${h * .12} ${-h * .93} Z`, 'f-' + o.hat + (o.cls || ''), body);
+  if (o.brim) P(`M${-h * .16} ${-h * .94} H${h * .18}`, 's-' + o.hat, body, { 'stroke-width': h * .04, 'stroke-linecap': 'round' });
+  l1.setAttribute('transform', `rotate(7 0 ${f1(-L)})`); l2.setAttribute('transform', `rotate(-7 0 ${f1(-L)})`);      // 站著時兩腳微微分開
+  return { g, body, l1, l2, arm, h, L, ph: sr(0, 6.28), x: o.x || 0, y: o.y || 0, v: o.v || 0, dir: o.dir || 1, o };
+}
+function walkPerson(p, dist) {             // dist：這一格走了多少像素
+  p.ph += dist / (2 * p.L * Math.sin(SWING)) * Math.PI;
+  const a = Math.sin(p.ph) * SWING * 57.3;
+  setA(p.l1, 'transform', `rotate(${f1(a)} 0 ${f1(-p.L)})`); setA(p.l2, 'transform', `rotate(${f1(-a)} 0 ${f1(-p.L)})`);
+  setA(p.arm, 'transform', `rotate(${f1(-a * .7)} 0 ${f1(-p.h * .76)})`);
+}
+function placePerson(p, sc = 1) { setA(p.g, 'transform', `translate(${f1(p.x)} ${f1(p.y)}) scale(${p.dir < 0 ? -sc : sc} ${sc})`); }
+
+/* ---------------- ④ 動畫：時間與天氣的狀態 ---------------- */
+const T = { t: START_H / 24, auto: true, target: null };
+let wx = 0, darkK = 0;
+const wk = WX.map((_, i) => i === 0 ? 1 : 0);          // 每種天氣的強度（0~1，慢慢過渡）
+const show = { on: false, t: 0, dur: SHOW_DUR, pre: null };
+
+/* ---------------- ⑤ 互動：聲音（音樂軌、音效軌分開；全部用 Web Audio 即時合成） ---------------- */
+let actx = null, master = null, sfxBus = null, musBus = null, soundOn = false; const amb = {};
+function ensureAudio() {
+  if (!actx) {
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+    actx = new AC();
+    master = actx.createGain(); master.gain.value = soundOn ? .55 : 0;
+    const comp = actx.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 3;
+    master.connect(comp); comp.connect(actx.destination);
+    sfxBus = actx.createGain(); sfxBus.connect(master);
+    musBus = actx.createGain(); musBus.gain.value = .64; musBus.connect(master);       // 音樂軌主音量 0.64
+    const len = actx.sampleRate * 2, buf = actx.createBuffer(1, len, actx.sampleRate), ch = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+    for (const k in AMB) { const [f, q, type] = AMB[k]; const s = actx.createBufferSource(); s.buffer = buf; s.loop = true; const bf = actx.createBiquadFilter(); bf.type = type; bf.frequency.value = f; bf.Q.value = q; const g = actx.createGain(); g.gain.value = 0; s.connect(bf); bf.connect(g); g.connect(sfxBus); s.start(); amb[k] = g; }
+  }
+  if (actx.state === 'suspended') actx.resume();
+  return actx;
+}
+const hz = n => 440 * Math.pow(2, (n - 69) / 12);
+function tone(f, t, d, v, bus, type = 'sine', att = .012) {
+  const o = actx.createOscillator(), g = actx.createGain(); o.type = type; o.frequency.value = f;
+  g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + att); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+  o.connect(g); g.connect(bus); o.start(t); o.stop(t + d + .05);
+}
+function pluck(f, t, d, v, bus) { tone(f, t, d, v, bus, 'triangle', .004); tone(f * 2, t, d * .5, v * .3, bus, 'sine', .004); }
+function bell(f, t, d, v, bus) { [1, 2, 3, 4].forEach((k, i) => tone(f * k, t, d / (i + 1), v / (i + 1.4), bus)); }   // 只用整數泛音
+function pad(f, t, d, v, cut = 1200) {
+  const lp = actx.createBiquadFilter(), g = actx.createGain(); lp.type = 'lowpass'; lp.frequency.value = cut;
+  g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + .5); g.gain.setValueAtTime(v, t + Math.max(.6, d - .4)); g.gain.linearRampToValueAtTime(.0001, t + d);
+  [1, 1.003].forEach(k => { const o = actx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f * k; o.connect(lp); o.start(t); o.stop(t + d + .05); });
+  lp.connect(g); g.connect(musBus);
+}
+function noiseBurst(t, d, v, f, type = 'bandpass', bus) {
+  const n = actx.createBufferSource(), b = actx.createBuffer(1, Math.max(1, actx.sampleRate * d | 0), actx.sampleRate), c = b.getChannelData(0);
+  for (let i = 0; i < c.length; i++) c[i] = (Math.random() * 2 - 1) * (1 - i / c.length);
+  n.buffer = b; const bf = actx.createBiquadFilter(); bf.type = type; bf.frequency.value = f; const g = actx.createGain(); g.gain.value = v;
+  n.connect(bf); bf.connect(g); g.connect(bus || sfxBus); n.start(t);
+}
+function sfx(fn) { if (actx && soundOn) fn(actx.currentTime + .02); }
+function duckSfx(sec) { if (!actx) return; const n = actx.currentTime; sfxBus.gain.cancelScheduledValues(n); sfxBus.gain.setValueAtTime(sfxBus.gain.value, n); sfxBus.gain.linearRampToValueAtTime(.4, n + .6); sfxBus.gain.setValueAtTime(.4, n + sec); sfxBus.gain.linearRampToValueAtTime(1, n + sec + 1.5); }
+const ambSet = (k, v) => { if (actx && amb[k]) amb[k].gain.setTargetAtTime(soundOn ? v : 0, actx.currentTime, .5); };
+
+/* ---------------- ⑤ 互動：小泡泡、亮點 ---------------- */
+function say(x, y, text, sec = 2.4) {
+  const g = el('g', { class: 'bubble', transform: `translate(${clamp(x, 30 + text.length * 8, 1570 - text.length * 8)} ${clamp(y, 34, 560)})` }, $('bubbles'));
+  const w = text.length * 16 + 28;
+  el('rect', { x: -w / 2, y: -18, width: w, height: 36, rx: 18 }, g); el('text', {}, g).textContent = text;
+  setTimeout(() => g.remove(), sec * 1000);
+}
+function onAct(node, fn) {
+  node.addEventListener('click', e => { e.stopPropagation(); fn(e); });
+  node.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn(e); } });
+}
+const svgPt = e => { const r = $('scene').getBoundingClientRect(); return e.clientX != null && e.clientX + e.clientY > 0 ? [(e.clientX - r.left) / r.width * 1600, (e.clientY - r.top) / r.height * 600] : null; };
+const busyMsg = () => say(800, 200, BUSY_TEXT);
+const sparks = [];
+function sparkle(x, y, n = 10, r = 26) {
+  for (let i = 0; i < n; i++) { const c = el('circle', { cx: x, cy: y, r: 3, style: 'fill:var(--spark)' }, $('sparks')); sparks.push({ c, a: Math.PI * 2 * i / n, r, t: 0, x, y }); }
+}
+
+/* ---------------- ② 場景：底片顆粒（canvas 先畫好，不用濾鏡） ---------------- */
+makeTexture('grainImg', x => { for (let i = 0; i < 9000; i++) { const v = Math.random() < .5 ? 255 : 0; x.fillStyle = `rgba(${v},${v},${v},${(.03 + Math.random() * .07).toFixed(3)})`; x.fillRect(Math.random() * 256, Math.random() * 256, 1, 1); } });
+const world = $('world');
+const FX = 1085, FTOP = 64, SEA = 385;          // 瀑布的位置、懸谷出水口、海平面
+// —— 天空：星星、雲 ——
+for (let i = 0; i < 90; i++) C(sr(380, 1300), sr(-30, 300), sr(.6, 1.7), '', $('stars'), { style: 'fill:var(--star)', opacity: sr(.5, 1).toFixed(2) });
+[[640, 250, 2.4], [668, 292, 2.1], [622, 284, 1.9], [682, 262, 1.8], [655, 276, 1.1]].forEach(([x, y, r]) => C(x, y, r, '', $('stars'), { style: 'fill:var(--star)' }));   // 南十字星
+const clouds = [[600, 90, 150, 40], [760, 180, 120, 30], [980, 40, 170, 44], [520, 200, 100, 26], [1180, 10, 150, 40]].map(([x, y, rx, ry], i) => ({ e: E(x, y, rx, ry, '', $('clouds'), { fill: 'url(#cloudG)' }), x, y, v: 3 + i }));
+const skyHit = HIT(520, -20, 760, 300, $('clouds'), '天空');
+
+// —— 遠山：峽灣往遠處一層層變淡，最遠的山頂還有殘雪 ——
+const farG = $('farG');
+P('M560 400 L640 318 L700 286 L760 300 L820 268 L880 300 L960 400Z', '', farG, { fill: 'url(#far3G)' });
+P('M690 292 L700 286 L716 292 L708 298Z M806 276 L820 268 L836 278 L822 284Z', 'f-snow', farG, { opacity: .9 });
+P('M500 400 L560 290 L610 218 L650 180 L684 214 L720 280 L770 340 L800 400Z', '', farG, { fill: 'url(#far2G)' });
+P('M636 194 L650 180 L664 196 L656 208 L644 206Z', 'f-snow', farG, { opacity: .85 });
+P('M400 400 L440 280 L490 170 L528 96 L548 70 L566 104 L600 190 L640 300 L680 400Z', '', farG, { fill: 'url(#far1G)' });
+P('M528 96 L548 70 L566 104 L556 150 L548 110 L540 140Z', 'f-rockHi', farG, { opacity: .5 });
+const peakHit = HIT(440, 70, 380, 310, farG, '峽灣深處的群山');
+// —— 左壁（背光）與右壁（受光，斯特林瀑布就掛在上面） ——
+const wallL = $('wallL'), wallR = $('wallR');
+P('M-200 -200 L430 -200 L452 -40 L470 60 L452 140 L498 230 L516 320 L560 390 L-200 390Z', '', wallL, { fill: 'url(#wallLG)' });
+P('M-200 -200 L430 -200 L452 -40 L470 60 L452 140 L498 230 L516 320 L560 390 L-200 390Z', '', wallL, { fill: 'url(#wallShade)' });
+P('M1800 -200 L1262 -200 L1240 -30 L1180 22 L1124 56 L1086 66 L1040 58 L962 40 L902 72 L862 150 L880 220 L842 262 L852 330 L800 390 L1800 390Z', '', wallR, { fill: 'url(#wallRG)' });
+P('M1800 -200 L1262 -200 L1240 -30 L1180 22 L1124 56 L1086 66 L1040 58 L962 40 L902 72 L862 150 L880 220 L842 262 L852 330 L800 390 L1800 390Z', '', wallR, { fill: 'url(#wallShade)' });
+// 岩壁的垂直裂隙與樹崩留下的裸岩
+function cracks(parent, x0, x1, y0, n, cls, o) { let d = ''; for (let i = 0; i < n; i++) { let x = sr(x0, x1), y = sr(y0, 200); d += `M${f1(x)} ${f1(y)}`; for (let k = 0; k < 5; k++) { x += sr(-10, 10); y += sr(24, 50); d += ` L${f1(x)} ${f1(Math.min(y, 380))}`; } } P(d, 's-' + cls, parent, { fill: 'none', 'stroke-width': 2, opacity: o, 'pointer-events': 'none' }); }
+cracks(wallL, 20, 470, -20, 22, 'rockLo', .5); cracks(wallL, 60, 480, 0, 10, 'rockHi', .25);
+cracks(wallR, 900, 1580, 60, 30, 'rockLo', .5); cracks(wallR, 880, 1500, 80, 14, 'rockHi', .3);
+P('M930 120 Q950 200 936 300 Q960 320 972 300 Q980 200 960 110Z M1330 60 Q1350 200 1338 330 Q1364 350 1376 320 Q1384 180 1362 50Z M250 100 Q270 220 262 330 Q284 340 292 320 Q300 200 280 90Z', 'f-rockHi', world.querySelector('#parWall'), { opacity: .35, 'pointer-events': 'none' });
+// 雨林：攀在岩壁上、越靠海邊越密（每一叢是一團團樹冠）
+function bush(parent, x, y, w, h, n) {
+  let dark = '', mid = '', hi = '';
+  const blob = (cx, cy, r) => `M${f1(cx - r)} ${f1(cy)} a${f1(r)} ${f1(r * .82)} 0 1 1 ${f1(r * 2)} 0 a${f1(r)} ${f1(r * .82)} 0 1 1 ${f1(-r * 2)} 0Z`;
+  for (let i = 0; i < n; i++) {
+    const cx = x + sr(0, w), cy = y + sr(0, h), R0 = sr(14, 26) * (.65 + (cy - y) / Math.max(1, h) * .55);
+    for (let k = 0; k < 6; k++) { const a = sr(0, 6.28), d = sr(0, R0 * .9), r = R0 * sr(.45, .8), bx = cx + Math.cos(a) * d * 1.3, by = cy + Math.sin(a) * d * .7; dark += blob(bx + 2, by + 5, r); mid += blob(bx, by, r); if (k < 3) hi += blob(bx - r * .25, by - r * .3, r * .5); }
+  }
+  P(dark, 'f-bushLo', parent, { 'pointer-events': 'none' }); P(mid, 'f-bush', parent, { 'pointer-events': 'none' }); P(hi, 'f-bushHi', parent, { 'pointer-events': 'none', opacity: .75 });
+}
+bush(wallL, -20, 316, 570, 70, 60); bush(wallL, 30, 170, 300, 110, 16); bush(wallL, 330, 40, 110, 80, 7); bush(wallL, -10, -10, 260, 90, 9);
+bush(wallR, 830, 322, 200, 62, 22); bush(wallR, 1150, 316, 460, 68, 46); bush(wallR, 1220, 130, 380, 140, 20); bush(wallR, 900, 78, 90, 50, 6); bush(wallR, 1150, 22, 90, 30, 5); bush(wallR, 1320, -20, 280, 90, 10);
+const wallLHit = HIT(-20, -20, 470, 350, wallL, '左邊的峭壁'), wallRHit = HIT(1160, -20, 460, 380, wallR, '右邊的峭壁');
+// 大雨時冒出來的臨時瀑布
+const temps = [[120, 20, 300], [330, 60, 250], [440, 130, 200], [905, 80, 230], [990, 50, 260], [1240, 0, 330], [1390, -20, 350], [1520, 10, 330], [210, 90, 240], [1450, 60, 290]].map(([x, y, len], i) => { let d = `M${x} ${y}`, xx = x, yy = y; while (yy < y + len) { xx += sr(-5, 5); yy += sr(20, 40); d += ` L${f1(xx)} ${f1(Math.min(yy, SEA))}`; } return P(d, 's-fall', $('tempFalls'), { fill: 'none', 'stroke-width': sr(2, 4.5), 'stroke-dasharray': '26 8', opacity: .85, 'stroke-linecap': 'round' }); });
+
+// —— 斯特林瀑布：151 公尺，一道白色水幕加上往下衝的水紋 ——
+const fallG = $('fallG2');
+P(`M1052 ${FTOP - 4} Q1040 180 1010 ${SEA} L1170 ${SEA} Q1130 180 1118 ${FTOP - 6}Z`, 'f-rockLo', fallG, { opacity: .55 });            // 被水打濕的深色岩壁
+P(`M${FX - 14} ${FTOP} L${FX + 12} ${FTOP} Q${FX + 26} 200 ${FX + 50} ${SEA} L${FX - 52} ${SEA} Q${FX - 30} 200 ${FX - 14} ${FTOP}Z`, '', fallG, { fill: 'url(#fallG)' });
+const streaks = []; for (let i = 0; i < 9; i++) { const k = (i - 4) / 4, x0 = FX + k * 11, x1 = FX + k * 46; streaks.push({ p: P(`M${f1(x0)} ${FTOP} Q${f1(x0 + k * 6)} 200 ${f1(x1)} ${SEA}`, 's-fall', fallG, { fill: 'none', 'stroke-width': sr(2.5, 5), 'stroke-dasharray': `${f1(sr(30, 70))} ${f1(sr(14, 30))}`, 'stroke-linecap': 'round', opacity: .9 }), v: sr(240, 330), off: sr(0, 100) }); }
+const fallHit = HIT(FX - 60, FTOP - 10, 120, SEA - FTOP, fallG, '斯特林瀑布');
+const mists = []; for (let i = 0; i < 7; i++) mists.push({ e: E(FX, SEA, 60, 30, '', $('mistG2'), { fill: 'url(#mistG)' }), ph: i / 7, dx: sr(-70, 70) });
+// 彩虹：下午太陽照到水霧時出現在瀑布腳邊
+['rb1', 'rb2', 'rb3', 'rb4', 'rb5'].forEach((c, i) => C(FX - 30, SEA + 60, 190 - i * 7, '', $('rainbow'), { fill: 'none', style: `stroke:var(--${c})`, 'stroke-width': 7, opacity: .5 }));
+// 雲霧：貼著峭壁飄的低雲
+const fogs = [[200, 150, 320, 46], [1300, 120, 360, 50], [700, 300, 300, 34], [1000, 220, 260, 36], [80, 290, 280, 36], [1480, 280, 280, 40]].map(([x, y, rx, ry], i) => ({ e: E(x, y, rx, ry, '', $('fogG'), { fill: 'url(#cloudG)', opacity: 0 }), x, y, v: 5 + i * 1.5 }));
+
+// —— 海面：茶色淡水蓋在海水上，又深又暗；岩壁與天空的倒影、湧浪 ——
+const sea = $('sea');
+R(-200, SEA, 2000, 420, '', sea, { fill: 'url(#waterG)' });
+E(720, SEA, 300, 190, '', sea, { fill: 'url(#reflRG)', 'pointer-events': 'none' });
+E(FX, SEA, 150, 120, '', sea, { fill: 'url(#mistG)', opacity: .35, 'pointer-events': 'none' });
+const swell = []; for (let i = 0; i < 22; i++) { const y = SEA + 4 + Math.pow(i / 22, 1.7) * 200, w = 40 + i * 9, x = sr(-100, 1700); swell.push({ p: P('', 's-waterHi', sea, { fill: 'none', 'stroke-width': f1(.8 + i * .12), opacity: f1(.18 + i * .012), 'stroke-linecap': 'round', 'pointer-events': 'none' }), x, y, w, ph: sr(0, 6) }); }
+const seaHit = HIT(-100, SEA + 4, 1800, 60, sea, '峽灣的海面');
+const ripples = [];
+function ripple(x, y, big) { const e = E(x, y, 4, 1.4, 's-waterHi', sea, { fill: 'none', 'stroke-width': 2, 'pointer-events': 'none' }); ripples.push({ e, t: 0, big: big || 1 }); }
+
+/* ---------------- ③ 角色：遠處的遊船、獨木舟、海狗、海豚、海鷗 ---------------- */
+const crit = $('critters');
+// 遠處另一艘遊船（很小，襯出峭壁有多高）
+const boat = { x: 700, dir: -1, v: 5, g: G(crit) };
+{ const b = G(boat.g); boat.inn = b; P('M-26 0 L-22 -7 H20 L28 -2 L24 2 H-24Z', 'f-deck1', b); R(-16, -14, 30, 7, 'f-deck1', b, { rx: 1.5 }); R(-13, -12.5, 24, 3, 'f-dark', b, { opacity: .7 }); R(-8, -19, 14, 5, 'f-deck1', b, { rx: 1.5 }); P('M-24 1 H25', 's-hull', b, { 'stroke-width': 2.4 }); boat.wake = P('M30 2 q10 -2 20 0 t20 0', 's-waterHi', b, { fill: 'none', 'stroke-width': 1.2, opacity: .7 }); }
+const boatHit = clickable(R(-32, -24, 64, 30, '', boat.g, { fill: 'transparent' }), '遠處的遊船');
+// 沿著左壁划的兩艘海上獨木舟
+const kayaks = [0, 1].map(i => { const g = G(crit), inn = G(g); P('M-13 0 Q0 -4 13 0 Q0 3 -13 0Z', 'f-' + ['c2', 'c5'][i], inn); R(-2, -8, 4, 7, 'f-' + ['c1', 'c3'][i], inn, { rx: 1.6 }); C(0, -10, 2.2, 'f-skin1', inn); const pad = P('M-9 -8 L9 -2', 's-dark', inn, { 'stroke-width': 1.2 }); return { g, inn, pad, x: 560 + i * 44, dir: 1, v: 5 }; });
+const kayakHit = HIT(520, SEA - 6, 240, 26, crit, '海上獨木舟');
+// 海狗岩：左壁腳下的礁石，三隻紐西蘭海狗在曬太陽
+const sealG = G(crit, { transform: 'translate(330 396)' });
+P('M-90 14 Q-84 -8 -50 -10 Q-20 -20 10 -12 Q50 -18 78 -4 Q96 4 98 14Z', 'f-rockLo', sealG); P('M-80 0 Q-50 -10 -20 -12 Q20 -16 60 -8', 's-rockHi', sealG, { fill: 'none', 'stroke-width': 2, opacity: .5 });
+const seals = [[-48, -10, 1, 1], [8, -14, 1.15, -1], [56, -6, .9, 1]].map(([x, y, s, f]) => { const g = G(sealG, { transform: `translate(${x} ${y}) scale(${s * f} ${s})` }); P('M-22 0 Q-20 -9 -6 -9 Q6 -10 12 -6 L20 0Z', 'f-seal', g); const head = G(g); P('M8 -5 Q12 -14 20 -12 Q25 -10 23 -6 Q18 -2 10 -1Z', 'f-seal', head); C(20, -10, .9, 'f-fall', head); P('M-22 0 L-29 -3 L-27 2Z', 'f-seal', g); P('M-16 -8 Q-4 -11 8 -7', 's-rockHi', g, { fill: 'none', 'stroke-width': 1, opacity: .4 }); return { g, head, up: 0 }; });
+const sealHit = HIT(-96, -34, 196, 50, sealG, '海狗岩');
+// 瓶鼻海豚：在船頭前乘浪，沿弧線跳出水面
+const dolphins = [0, 1, 2].map(i => { const g = G(crit, { opacity: 0 }); P('M-22 0 Q-10 -9 6 -6 Q16 -5 24 0 L20 2 Q8 2 -8 4 L-22 0 L-30 -5 L-28 2 L-32 6Z', 'f-dolphin', g); P('M-2 -7 Q2 -15 7 -7Z', 'f-dolphin', g); P('M-6 3 Q6 3 20 1', 's-fall', g, { fill: 'none', 'stroke-width': 1.4, opacity: .5 }); return { g, t: -1 - i * 2.4, x: 0, dir: 1, wait: 3 + i * 3 }; });
+const dolHit = HIT(520, SEA + 66, 520, 46, crit, '瓶鼻海豚');
+// 黑背鷗
+const gulls = []; for (let i = 0; i < 5; i++) gulls.push({ p: P('', 's-fall', crit, { fill: 'none', 'stroke-width': 2, 'stroke-linecap': 'round', 'pointer-events': 'none' }), x: sr(300, 1300), y: sr(120, 330), v: sr(30, 50) * (i % 2 ? -1 : 1), ph: sr(0, 6), s: sr(.7, 1.3) });
+
+/* ---------------- ② 場景＋③ 角色：船頭（第一視角）與穿雨衣的旅客 ---------------- */
+const bowIn = $('bowIn');
+P('M110 640 L800 448 L1490 640Z', 'f-hull', bowIn);                                           // 船舷外側
+P('M190 640 L800 462 L1410 640Z', '', bowIn, { fill: 'url(#deckG)' });                         // 甲板
+{ let d = ''; for (let i = -5; i <= 5; i++) d += `M800 470 L${800 + i * 118} 640 `; P(d, 's-deck2', bowIn, { fill: 'none', 'stroke-width': 1.4, opacity: .7 }); }
+const wet = P('M190 640 L800 462 L1410 640Z', 'f-waterHi', bowIn, { opacity: 0, 'pointer-events': 'none' });
+// 欄杆：兩側往船尖收攏，船尖有旗杆
+{ let d = 'M150 610 L800 408 L1450 610 M170 628 L800 430 L1430 628'; for (let i = 0; i <= 9; i++) { const k = i / 9, l = k * k; d += ` M${f1(lerp(800, 150, l))} ${f1(lerp(408, 610, l))} V${f1(lerp(456, 650, l))} M${f1(lerp(800, 1450, l))} ${f1(lerp(408, 610, l))} V${f1(lerp(456, 650, l))}`; } P(d, 's-rail', bowIn, { fill: 'none', 'stroke-width': 4, 'stroke-linecap': 'round' }); P('M150 610 L800 408 L1450 610', 's-fall', bowIn, { fill: 'none', 'stroke-width': 1.2, opacity: .6 }); }
+P('M800 456 V372', 's-rail', bowIn, { 'stroke-width': 3 }); const pennant = P('', 'f-c1', bowIn);
+R(776, 470, 48, 16, 'f-deck2', bowIn, { rx: 4 }); C(800, 478, 9, 'f-dark', bowIn, { opacity: .6 });       // 錨機
+const lampGlow = [[800, 400, 60], [400, 560, 90], [1200, 560, 90]].map(([x, y, r]) => C(x, y, r, '', bowIn, { fill: 'url(#lampG)', opacity: 0, 'pointer-events': 'none' }));
+// 旅客（背影）：離我們越近越大，高矮不一，穿鮮豔的雨衣
+const pax = [];
+function mkBack(x, y, h, coat, o = {}) {
+  const g = G(bowIn, { transform: `translate(${x} ${y})` }), b = G(g), w = h * .3;
+  P(`M${-w * .5} 0 V${-h * .42} M${w * .5} 0 V${-h * .42}`, 's-dark', b, { 'stroke-width': w * .62, 'stroke-linecap': 'round' });
+  if (o.pack) R(-w * .7, -h * .8, w * 1.4, h * .34, 'f-' + o.pack, b, { rx: w * .3 });
+  const armL = P(`M${-w * .95} ${-h * .74} L${-w * 1.25} ${-h * .44}`, 's-' + coat, b, { 'stroke-width': w * .5, 'stroke-linecap': 'round' });
+  const armR = P(`M${w * .95} ${-h * .74} L${w * 1.25} ${-h * .44}`, 's-' + coat, b, { 'stroke-width': w * .5, 'stroke-linecap': 'round' });
+  P(`M${-w} ${-h * .36} Q${-w * 1.25} ${-h * .8} ${-w * .5} ${-h * .84} H${w * .5} Q${w * 1.25} ${-h * .8} ${w} ${-h * .36}Z`, 'f-' + coat, b);
+  P(`M${w * .2} ${-h * .36} Q${w * .6} ${-h * .6} ${w * .3} ${-h * .84} H${w * .5} Q${w * 1.25} ${-h * .8} ${w} ${-h * .36}Z`, 'f-dark', b, { opacity: .22 });      // 背光面
+  if (o.hood) { C(0, -h * .9, h * .115, 'f-' + coat, b); P(`M${-h * .1} ${-h * .88} Q0 ${-h * .76} ${h * .1} ${-h * .88}`, 's-dark', b, { fill: 'none', 'stroke-width': 1.2, opacity: .4 }); }
+  else { C(0, -h * .9, h * .1, 'f-' + (o.skin || 'skin1'), b); P(`M${-h * .1} ${-h * .9} Q${-h * .1} ${-h * 1.02} 0 ${-h * 1.02} Q${h * .1} ${-h * 1.02} ${h * .1} ${-h * .9} Q0 ${-h * .84} ${-h * .1} ${-h * .9}Z`, 'f-' + (o.hair || 'dark'), b); }
+  const phone = o.phone ? R(w * 1.5, -h * 1.02, h * .07, h * .12, 'f-dark', b, { rx: 2, opacity: 0 }) : null;
+  const p = { g, b, armL, armR, phone, h, w, x, y, ph: sr(0, 6), raise: o.phone ? 1 : 0, o }; pax.push(p); return p;
+}
+mkBack(800, 484, 58, 'c2', { hood: 1 }); mkBack(742, 500, 70, 'c3', { phone: 1 }); mkBack(868, 502, 50, 'c5', { hair: 'c2' });
+mkBack(640, 548, 118, 'c1', { hood: 1, pack: 'dark' }); mkBack(964, 552, 124, 'c4', { phone: 1, skin: 'skin2' }); mkBack(560, 590, 96, 'c6', { hair: 'c5' });
+mkBack(1080, 600, 150, 'c2', { hood: 1 }); mkBack(330, 668, 250, 'c3', { hood: 1, pack: 'c5' }); mkBack(1290, 676, 262, 'c1', { phone: 1, hair: 'dark' });
+const paxHit = HIT(520, 420, 620, 180, bowIn, '船頭的旅客');
+for (let i = 0; i < 80; i++) el('line', { x1: 0, y1: 0, x2: -10, y2: 30 }, $('rainG'));
+const rain = [...$('rainG').children].map(l => ({ l, x: sr(0, 1800), y: sr(-40, 600), v: sr(700, 950) }));
+// 鏡頭上的水珠
+const drops = []; for (let i = 0; i < 22; i++) drops.push({ c: C(0, 0, 8, '', $('drops'), { fill: 'url(#dropG)', opacity: 0 }), x: 0, y: 0, r: 8, life: 0, v: 0 });
+let dropI = 0;
+function addDrop() { const d = drops[dropI = (dropI + 1) % drops.length]; d.x = rnd(40, 1560); d.y = rnd(20, 480); d.r = rnd(5, 17); d.life = rnd(2, 4.5); d.v = rnd(0, 26); d.c.setAttribute('r', f1(d.r)); }
+
+/* ---------------- ④ 動畫：時間（12 月的米佛峽灣：約 5:50 日出、21:40 日落） ---------------- */
+function darkness(h) {
+  if (h >= 7.2 && h <= 19.8) return 0;
+  if (h >= 22.6 || h <= 4.4) return 1;
+  return h < 12 ? (7.2 - h) / 2.8 : (h - 19.8) / 2.8;
+}
+const sceneGrey = () => wk[1] * .45 + wk[2] * .7;
+let sunK = 0, zoom = 1, sprayK = 0, armK = 0;
+function sceneApply(h, d, dk) {
+  const bad = Math.max(wk[1] * .8, wk[2]);
+  // 太陽只在中午前後越過兩壁之間那一道天空
+  const k = (h - 10.5) / 5; const sx = lerp(1180, 540, k), sy = 90 - Math.sin(clamp(k, 0, 1) * Math.PI) * 70;
+  setA($('sunG'), 'cx', f1(sx)); setA($('sunG'), 'cy', f1(sy));
+  sunK = (k > 0 && k < 1 ? Math.min(1, k * 5, (1 - k) * 5) : 0) * (1 - bad); op($('sunG'), sunK);
+  op($('shaft'), sunK * .7);
+  const sk = clamp((d - .55) / .4, 0, 1); op($('stars'), sk * (1 - bad)); op($('moonG'), sk * (1 - bad));
+  setA($('moonG'), 'transform', `translate(${f1(940 - (h < 12 ? h + 24 : h) % 24 * 0 + Math.sin(h / 24 * 6.283) * 120)} 110)`);
+  lampGlow.forEach((c, i) => op(c, clamp((d - .3) / .4, 0, 1) * (i ? .28 : .6)));
+}
+
+/* ---------------- ④ 動畫：開進瀑布底下（船往前開＝整個世界放大；水霧打上鏡頭、彩虹出現，再慢慢退出來） ---------------- */
+function showBegin() {
+  if (wx === 2) setWx(0);
+  if (darkK > .3) T.t = 14.6 / 24;                // 晚上按的話，換到看得見彩虹的下午
+  show.said = 0; say(800, 330, '船頭慢慢靠近瀑布');
+}
+function showFrame(t) {
+  const inK = smooth((t - 1.5) / 8.5), outK = smooth((t - 14.5) / 4.5), k = inK * (1 - outK);
+  zoom = 1 + k * .52; sprayK = k; armK = smooth((t - 6) / 2) * (1 - smooth((t - 14) / 2));
+  if (t > 9.5 && !show.said) { show.said = 1; say(800, 300, '冰河洗臉！全身都濕了'); }
+}
+function showClean() { zoom = 1; sprayK = 0; armK = 0; show.said = 0; }
+// 原創配樂：D 大調、4/4、一拍 0.6 秒、8 小節（約 19 秒），豎琴琶音加弦樂鋪底，中段最滿、結尾回主和弦
+// 和弦：D | G | Bm | A | D | G | A | D
+// 每小節第 1、3 拍旋律是和弦音：F# A｜G B｜F# D｜E C#｜A F#｜B G｜A E｜D，逐小節核對過
+function playShowMusic() {
+  const B = .6, t0 = actx.currentTime + .25;
+  const CH = [[38, 50, 54, 57], [43, 50, 55, 59], [47, 50, 54, 59], [45, 49, 52, 57], [38, 50, 54, 57], [43, 50, 55, 59], [45, 49, 52, 57], [38, 50, 54, 57]];
+  const MEL = [[78, 0, 81, 0], [79, 0, 83, 0], [78, 0, 74, 0], [76, 0, 73, 0], [81, 0, 78, 0], [83, 0, 79, 0], [81, 0, 76, 0], [74, 0, 0, 0]];
+  for (let b = 0; b < 8; b++) {
+    const tb = t0 + b * 4 * B, ch = CH[b], loud = b >= 3 && b <= 6 ? 1.35 : 1;
+    pad(hz(ch[0]), tb, 4 * B + .3, .012 * loud, 500); ch.slice(1).forEach(n => pad(hz(n), tb, 4 * B + .3, .0055 * loud, 1400));
+    for (let q = 0; q < 8; q++) pluck(hz(ch[1 + (q % 3)] + 12), tb + q * B / 2, .5, .012 * loud, musBus);
+    MEL[b].forEach((n, q) => { if (n) bell(hz(n), tb + q * B, b === 7 ? 3 : 1.3, .02 * loud, musBus); });
+  }
+}
+function sceneAmbience() { ambSet('fall', .02 + sprayK * .09); ambSet('wind', .006 + wk[1] * .008 + wk[2] * .012); ambSet('rain', .07 * wk[2]); ambSet('engine', .03 + (show.on ? .03 : 0)); }
+
+/* ---------------- ④ 動畫：每一格 ---------------- */
+let burst = 0, cheer = 0, dropT = 0, bowPh = 0, lookX = 0;
+function sceneFrame(dt, ts, slow) {
+  const sd = dt * slow, rainK = wk[2], fogK = Math.max(wk[1], rainK * .7), nightK = clamp((darkK - .5) / .4, 0, 1);
+  // —— 第一視角：滑鼠左右張望（世界往反方向移），船頭隨浪起伏；開進瀑布時世界以瀑布腳為中心放大 ——
+  bowPh += sd; const heave = Math.sin(bowPh * .9) * 5 + Math.sin(bowPh * .53) * 3, roll = Math.sin(bowPh * .6) * .5;
+  const shake = sprayK > .6 ? (sprayK - .6) * 6 * slow : 0;
+  const wx0 = -pxS * 70 + (shake ? Math.sin(ts * 31) * shake : 0), wy0 = -pyS * 20 - heave * .5 + (shake ? Math.cos(ts * 27) * shake : 0);
+  setA(world, 'transform', `translate(${f1(wx0)} ${f1(wy0)}) translate(${FX - 40} ${SEA + 20}) scale(${zoom.toFixed(3)}) translate(${-(FX - 40)} ${-(SEA + 20)})`);
+  setA($('parFar'), 'transform', `translate(${f1(pxS * 24)} 0)`);
+  setA($('bow'), 'transform', `translate(${f1(-pxS * 12)} ${f1(heave + 4)}) rotate(${f1(roll)} 800 600)`);
+  setA(pennant, 'd', `M800 374 L${f1(770 + Math.sin(ts * 6) * 4)} ${f1(382 + Math.sin(ts * 7) * 3)} L800 392Z`);
+  // —— 雲、雲霧 ——
+  clouds.forEach(c => { c.x -= c.v * sd; if (c.x < 300) c.x = 1400; setA(c.e, 'cx', f1(c.x)); });
+  fogs.forEach((f, i) => { f.x -= f.v * sd; if (f.x < -400) f.x = 2000; setA(f.e, 'cx', f1(f.x)); op(f.e, fogK * (.75 + Math.sin(ts * .3 + i) * .2)); });
+  // —— 瀑布：水紋往下衝（越晚越快的感覺用虛線位移做），腳邊水霧一團團往上翻 ——
+  const flow = 1 + rainK * .5;
+  streaks.forEach(s => { s.off -= s.v * sd * flow; s.p.setAttribute('stroke-dashoffset', f1(s.off)); });
+  if (burst > 0) burst -= dt;
+  const mk = 1 + rainK * .5 + sprayK * .8 + (burst > 0 ? burst * .6 : 0);
+  mists.forEach((m, i) => { m.ph = (m.ph + sd * .16) % 1; const k = m.ph; setA(m.e, 'cx', f1(FX + m.dx * k * mk)); setA(m.e, 'cy', f1(SEA - 6 - k * 70 * mk)); setA(m.e, 'rx', f1((40 + k * 80) * mk)); setA(m.e, 'ry', f1((18 + k * 44) * mk)); op(m.e, Math.sin(k * Math.PI) * .8); });
+  op($('tempFalls'), rainK); if (rainK > .02) temps.forEach((p, i) => p.setAttribute('stroke-dashoffset', f1(-ts * (150 + i * 12))));
+  // 彩虹：有太陽、白天、水霧夠多時出現；開到瀑布底下時最清楚
+  const day = 1 - clamp(darkK / .4, 0, 1);
+  op($('rainbow'), day * (1 - fogK) * (.28 + sprayK * .6));
+  op($('white'), sprayK * .26 + rainK * .08 + wk[1] * .06);
+  op(wet, (rainK * .16 + sprayK * .2));
+  // —— 海面湧浪、漣漪 ——
+  swell.forEach((s, i) => { const x = s.x + Math.sin(ts * .4 + s.ph) * 20, y = s.y + Math.sin(ts * .9 + s.ph) * 1.5; s.p.setAttribute('d', `M${f1(x)} ${f1(y)} q${f1(s.w / 4)} -3 ${f1(s.w / 2)} 0 t${f1(s.w / 2)} 0`); });
+  for (let i = ripples.length - 1; i >= 0; i--) { const r = ripples[i]; r.t += dt; const k = r.t / 1.6; r.e.setAttribute('rx', f1(4 + k * 50 * r.big)); r.e.setAttribute('ry', f1(1.4 + k * 8 * r.big)); r.e.setAttribute('opacity', (1 - k).toFixed(2)); if (k >= 1) { r.e.remove(); ripples.splice(i, 1); } }
+  // —— 遠處的遊船來回巡航、到兩端掉頭；獨木舟一前一後 ——
+  boat.x += boat.dir * boat.v * sd; if (boat.x < 600) { boat.x = 600; boat.dir = 1; } if (boat.x > 900) { boat.x = 900; boat.dir = -1; }
+  setA(boat.g, 'transform', `translate(${f1(boat.x)} ${SEA + 1})`); setA(boat.inn, 'transform', `scale(${-boat.dir * .8} .8)`);
+  kayaks.forEach((k, i) => { k.x += k.dir * k.v * sd; if (i === 0 && (k.x > 700 || k.x < 540)) { kayaks.forEach(q => q.dir *= -1); k.x = clamp(k.x, 540, 700); } setA(k.g, 'transform', `translate(${f1(k.x)} ${f1(SEA + 10 + Math.sin(ts * 1.4 + i) * .7)})`); setA(k.inn, 'transform', `scale(${k.dir} 1)`); setA(k.pad, 'transform', `rotate(${f1(Math.sin(ts * 2 + i * 1.3) * 32)} 0 -5)`); op(k.g, (1 - nightK) * (1 - rainK)); });
+  // —— 海狗：平常趴著，被點到會抬頭 ——
+  seals.forEach((s, i) => { if (s.up > 0) s.up -= dt; const a = s.up > 0 ? -Math.sin(Math.min(1, (2.4 - s.up) * 2) * 1.57) * 28 * Math.min(1, s.up * 2) : Math.sin(ts * .5 + i * 2) * 3; setA(s.head, 'transform', `rotate(${f1(a)} 9 -4)`); });
+  // —— 海豚：在船頭前沿弧線跳出水面，身體跟著弧線轉；晚上不出來 ——
+  dolphins.forEach((d, i) => {
+    if (d.t < 0) { d.wait -= dt; if (d.wait <= 0 && nightK < .5 && !reduced.matches) { d.t = 0; d.dir = Math.random() < .5 ? 1 : -1; d.x = rnd(600, 960); d.wait = rnd(5, 11); ripple(d.x, SEA + 92, .7); } op(d.g, 0); return; }
+    d.t += dt / 1.3; const k = d.t; if (k >= 1) { d.t = -1; ripple(d.x + d.dir * 80, SEA + 92, .9); op(d.g, 0); return; }
+    const x = d.x + d.dir * 80 * k, y = SEA + 92 - Math.sin(k * Math.PI) * 34, ang = Math.atan2(-Math.cos(k * Math.PI) * 34 * Math.PI, 80) * 57.3;
+    setA(d.g, 'transform', `translate(${f1(x)} ${f1(y)}) scale(${d.dir} 1) rotate(${f1(ang)})`); op(d.g, 1);
+  });
+  // —— 海鷗：拍幾下、滑翔一下 ——
+  gulls.forEach(g => { g.x += g.v * sd; g.y += Math.sin(ts * .5 + g.ph) * 5 * sd; if (g.x > 1400) g.x = 280; if (g.x < 260) g.x = 1380; const cyc = (ts * .45 + g.ph) % 1, flap = cyc < .55 ? Math.sin(cyc / .55 * Math.PI * 4) : .3, w = (4 + flap * 5) * g.s, s = 9 * g.s; g.p.setAttribute('d', `M${f1(g.x - s)} ${f1(g.y - w)} Q${f1(g.x - s * .4)} ${f1(g.y - w * .2 - 2)} ${f1(g.x)} ${f1(g.y)} Q${f1(g.x + s * .4)} ${f1(g.y - w * .2 - 2)} ${f1(g.x + s)} ${f1(g.y - w)}`); op(g.p, (1 - nightK) * (1 - rainK * .7)); });
+  // —— 船頭的旅客：站著不踏步，只有呼吸、張望；水霧一來就舉手歡呼、舉起手機 ——
+  if (cheer > 0) cheer -= dt; const up = Math.max(armK, cheer > 0 ? Math.min(1, cheer * 2) : 0);
+  pax.forEach((p, i) => {
+    setA(p.b, 'transform', `rotate(${f1(Math.sin(ts * .7 + p.ph) * 1.2 * slow)}) translate(0 ${f1(Math.sin(ts * 1.3 + p.ph) * p.h * .004)})`);
+    const r = Math.max(p.raise * .0, up), h = p.h, w = p.w, wob = Math.sin(ts * 6 + p.ph) * .06 * r;
+    const ex = w * (1.25 + r * .25 + wob), ey = lerp(-h * .44, -h * 1.12, r);
+    setA(p.armL, 'd', `M${f1(-w * .95)} ${f1(-h * .74)} L${f1(-ex)} ${f1(ey)}`); setA(p.armR, 'd', `M${f1(w * .95)} ${f1(-h * .74)} L${f1(ex)} ${f1(ey)}`);
+    if (p.phone) { op(p.phone, r > .5 ? 1 : 0); setA(p.phone, 'transform', `translate(${f1(ex - w * 1.5 - h * .035)} ${f1(ey + h * 1.02 - h * .1)})`); }
+  });
+  // —— 雨、鏡頭水珠 ——
+  op($('rainG'), rainK);
+  if (rainK > .02) rain.forEach(r => { r.y += r.v * dt; r.x -= 160 * dt; if (r.y > 600) { r.y = -30; r.x = rnd(0, 1900); } r.l.setAttribute('transform', `translate(${f1(r.x)} ${f1(r.y)})`); });
+  const wetRate = sprayK * 9 + rainK * 2.5 + (burst > 0 ? 2 : 0);
+  if (wetRate > .1 && (dropT -= dt * wetRate) < 0) { dropT = 1; addDrop(); }
+  drops.forEach(d => { if (d.life <= 0) { op(d.c, 0); return; } d.life -= dt; d.y += d.v * dt; d.v += dt * 14; d.c.setAttribute('cx', f1(d.x)); d.c.setAttribute('cy', f1(d.y)); op(d.c, Math.min(1, d.life) * .9); });
+}
+
+/* ---------------- ⑤ 互動：點擊 ---------------- */
+onAct(fallHit, () => { burst = 1.6; say(FX, 150, '斯特林瀑布，151 公尺，約三個尼加拉高'); sfx(t => noiseBurst(t, 1.6, .09, 1100, 'lowpass')); });
+onAct(sealHit, () => { seals.forEach((s, i) => setTimeout(() => s.up = 2.4, i * 250)); say(330, 340, '紐西蘭海狗在礁石上曬太陽'); sfx(t => [0, .3].forEach(o => { const os = actx.createOscillator(), g = actx.createGain(); os.type = 'sawtooth'; os.frequency.setValueAtTime(170, t + o); os.frequency.exponentialRampToValueAtTime(110, t + o + .22); g.gain.setValueAtTime(.0001, t + o); g.gain.linearRampToValueAtTime(.035, t + o + .03); g.gain.exponentialRampToValueAtTime(.0001, t + o + .25); const lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 600; os.connect(lp); lp.connect(g); g.connect(sfxBus); os.start(t + o); os.stop(t + o + .3); })); });
+onAct(dolHit, () => { if (darkK > .7) { say(780, 430, '晚上海豚不在船頭玩'); return; } dolphins.forEach((d, i) => { if (d.t < 0) d.wait = i * .35; }); say(780, 430, '瓶鼻海豚最愛在船頭前乘浪'); sfx(t => [0, .16, .32].forEach(o => { const os = actx.createOscillator(), g = actx.createGain(); os.frequency.setValueAtTime(2400, t + o); os.frequency.exponentialRampToValueAtTime(3600, t + o + .1); g.gain.setValueAtTime(.0001, t + o); g.gain.linearRampToValueAtTime(.014, t + o + .02); g.gain.exponentialRampToValueAtTime(.0001, t + o + .12); os.connect(g); g.connect(sfxBus); os.start(t + o); os.stop(t + o + .15); })); });
+onAct(paxHit, () => { cheer = 2.6; say(800, 400, '大家舉起手迎接水霧'); sfx(t => { for (let k = 0; k < 5; k++) noiseBurst(t + k * .09, .07, .02, 2600, 'highpass'); }); });
+onAct(boatHit, () => { say(boat.x, 330, '另一艘遊船：跟峭壁一比好小'); sparkle(boat.x, SEA - 10, 8, 22); sfx(t => bell(hz(74), t, 1.2, .016, sfxBus)); });
+onAct(kayakHit, () => { say(620, 350, '貼著峭壁划的海上獨木舟'); kayaks.forEach(k => ripple(k.x, SEA + 12, .5)); sfx(t => { tone(620, t, .15, .025, sfxBus); tone(460, t + .12, .2, .02, sfxBus); }); });
+onAct(wallLHit, () => { say(240, 200, wk[2] > .5 ? '一下雨，峭壁冒出上百條臨時瀑布' : '垂直的花崗岩壁，是冰河切出來的'); sfx(t => noiseBurst(t, .8, .03, 500, 'lowpass')); });
+onAct(wallRHit, () => { say(1380, 200, wk[2] > .5 ? '臨時瀑布雨停幾小時就消失' : '雨林長在薄薄的土上，偶爾整片滑落'); sfx(t => noiseBurst(t, .8, .03, 2400, 'highpass')); });
+onAct(peakHit, () => { say(640, 150, '峽灣全長約 16 公里，通往塔斯曼海'); sparkle(548, 80, 10, 30); sfx(t => bell(hz(69), t, 1.4, .018, sfxBus)); });
+onAct(seaHit, e => { const p = svgPt(e) || [800, 420]; ripple(p[0], Math.max(p[1], SEA + 6)); if (Math.random() < .5) say(p[0], p[1] - 40, '上層是茶色的淡水，所以海看起來很暗'); sfx(t => { tone(700, t, .16, .03, sfxBus); tone(480, t + .05, .2, .02, sfxBus); }); });
+onAct(skyHit, e => { const p = svgPt(e) || [800, 100]; if (darkK > .6) { say(650, 230, '南十字星'); sparkle(655, 272, 12, 36); sfx(t => bell(hz(88), t, 1.2, .012, sfxBus)); } else { gulls.forEach(g => { g.x += (p[0] - g.x) * .3; g.y += (p[1] - g.y) * .3; }); say(p[0], Math.max(50, p[1]), '這裡一年下雨兩百多天，晴天很難得'); } });
+
+/* ---------------- ④ 動畫：觸發（開始、結束、還原使用者原本的時間與天氣） ---------------- */
+function startShow() {
+  if (show.on) return;
+  show.on = true; show.t = 0;
+  show.pre = { t: T.t, auto: T.auto, wx };
+  T.target = null; T.auto = false; syncAuto();
+  showBegin();
+  try { if (window.sceneMusic && window.sceneMusic.playing) window.sceneMusic.duck(show.dur); } catch (e) {}      // 背景配樂先讓位，同時只有一段音樂
+  if (ensureAudio() && soundOn) { duckSfx(show.dur); playShowMusic(); }
+}
+function endShow(natural) {
+  show.on = false; showClean();
+  if (natural && show.pre) restoreState(show.pre);
+  show.pre = null;
+}
+function restoreState(s) { T.t = s.t; T.auto = s.auto; T.target = null; if (s.wx !== wx) setWx(s.wx); syncAuto(); applyTime(); }
+
+/* ---------------- ④ 動畫：套用時間（色票混色、時鐘、按鈕文字） ---------------- */
+function applyTime() {
+  const h = T.t * 24, d = darkness(h); darkK = d;
+  const dk = (d > 0 && d < 1) ? Math.sin(d * Math.PI) * .95 : 0;
+  paint(d * NIGHT_MIX, dk, sceneGrey());
+  sceneApply(h, d, dk);
+  const hh = Math.floor(h), mm = Math.floor((h - hh) * 60);
+  $('clock').textContent = String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
+  $('timeRange').value = Math.round(T.t * 1000);
+  $('btnTime').textContent = d >= 1 ? '☾ 時段：夜晚' : d <= 0 ? '☀ 時段：白天' : h < 12 ? '🌅 時段：清晨' : '🌇 時段：黃昏';
+}
+
+/* ---------------- ⑤ 互動：控制列 ---------------- */
+$('btnShow').addEventListener('click', () => { if (!show.on) startShow(); });
+function setWx(i) { wx = i; $('btnWeather').textContent = '天氣：' + WX[wx]; }
+$('btnWeather').addEventListener('click', () => { if (show.on) { busyMsg(); return; } setWx((wx + 1) % WX.length); });
+$('btnSound').addEventListener('click', () => {
+  soundOn = !soundOn; ensureAudio();
+  if (master) master.gain.setValueAtTime(soundOn ? .55 : 0, actx.currentTime);       // 關掉時立刻全停
+  $('btnSound').setAttribute('aria-pressed', soundOn); $('btnSound').textContent = soundOn ? '🔊 聲音：開' : '🔇 聲音：關';
+});
+$('btnTime').addEventListener('click', () => {
+  if (show.on) { busyMsg(); return; }
+  const h = T.t * 24, next = STEPS.find(s => s > h + .5) ?? STEPS[0];
+  T.target = (next < h ? next + 24 : next) / 24;
+});
+function syncAuto() { $('btnAuto').setAttribute('aria-pressed', T.auto); }
+$('btnAuto').addEventListener('click', () => { T.auto = !T.auto; syncAuto(); });
+$('timeRange').addEventListener('input', e => { if (show.on) return; T.t = e.target.value / 1000; T.target = null; applyTime(); });
+let px = 0, py = 0, pxS = 0, pyS = 0;
+$('scene').addEventListener('pointermove', e => { const r = $('scene').getBoundingClientRect(); px = (e.clientX - r.left) / r.width - .5; py = (e.clientY - r.top) / r.height - .5; });
+$('scene').addEventListener('pointerleave', () => { px = 0; py = 0; });
+
+/* ---------------- ④ 動畫：主迴圈（整個場景只有一個 requestAnimationFrame） ---------------- */
+let last = performance.now(), ambT = 0;
+function frame(now) {
+  const dt = Math.min(.1, (now - last) / 1000); last = now;
+  if (document.hidden) { requestAnimationFrame(frame); return; }                    // 分頁隱藏時暫停
+  const slow = reduced.matches ? .3 : 1, ts = now / 1000;
+  // 時間：自動播放一天約 150 秒；按「時段」鈕時快轉到目標
+  if (T.target != null) { const stepT = dt * .22; let tt = T.t; if (T.target < tt) tt -= 1; if (T.target - tt <= stepT) { T.t = T.target % 1; T.target = null; } else T.t = (T.t + stepT) % 1; }
+  else if (T.auto && !show.on && !reduced.matches) T.t = (T.t + dt / 150) % 1;
+  WX.forEach((_, i) => { wk[i] += ((i === wx ? 1 : 0) - wk[i]) * Math.min(1, dt * 1.3); });
+  pxS += (px - pxS) * Math.min(1, dt * 4); pyS += (py - pyS) * Math.min(1, dt * 4);
+  if (show.on) {
+    show.t += dt;
+    setCine(Math.min(1, show.t / 2.5, (show.dur - show.t) / 2.5), CINE_X, CINE_Y);  // 約 2.5 秒淡入淡出
+    showFrame(show.t, dt);
+    if (show.t >= show.dur) { endShow(true); setCine(0); }
+  }
+  applyTime();
+  sceneFrame(dt, ts, slow);
+  for (let i = sparks.length - 1; i >= 0; i--) { const s = sparks[i]; s.t += dt; const k = s.t / .7; s.c.setAttribute('cx', f1(s.x + Math.cos(s.a) * s.r * k)); s.c.setAttribute('cy', f1(s.y + Math.sin(s.a) * s.r * k)); s.c.setAttribute('opacity', (1 - k).toFixed(2)); if (k >= 1) { s.c.remove(); sparks.splice(i, 1); } }
+  if ((ambT -= dt) < 0) { ambT = .4; if (actx) sceneAmbience(); }
+  requestAnimationFrame(frame);
+}
+setWx(0); applyTime(); requestAnimationFrame(frame);
+document.body.addEventListener('keydown', () => document.body.classList.add('kbd'));
+document.body.addEventListener('pointerdown', () => document.body.classList.remove('kbd'));
+/* ShowStop：再按一下優雅停止表演（共用模組在上方 <script id="showstop">） */
+ShowStop.init({
+  on: () => show.on || null,
+  btn: 'btnShow',
+  save: () => ({ t: T.t, auto: T.auto, wx }),
+  stop: () => { endShow(false); setCine(0); },
+  restore: s => restoreState(s)
+});
+/* /ShowStop */
+})();
+</script>
+</body>
+</html>
