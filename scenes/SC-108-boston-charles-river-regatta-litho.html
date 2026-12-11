@@ -717,7 +717,7 @@ const backs = [];
   C(0, -60, 13, '', g, V('ink')); if (i === 0) P('M-13 -62 Q0 -82 13 -62Z', '', g, V('c1'));
   if (i === 2) LP('M-14 -64 Q0 -84 14 -64 Q12 -60 0 -60 Q-12 -60 -14 -64Z', '', g, V('c6'));
   const arm = P('M16 -40 L30 -66', '', g, { stroke: `var(--${c})`, 'stroke-width': 9, 'stroke-linecap': 'round', opacity: 0 });
-  backs.push({ arm, ph: i * 1.7 });
+  backs.push({ g, arm, ph: i * 1.7 });
 });
 
 /* ---------------- ③ 角色：八人艇（8 划手＋舵手，船頭朝左，往上游划） ---------------- */
@@ -748,7 +748,7 @@ function makeBoat(i) {
 for (let i = 0; i < 6; i++) makeBoat(i);
 // 透視路線：從橋下（遠、小）划向左下（近、大）
 const bx = b => lerp(1210, -300, b.u);
-const by = b => lerp(338, 448 + b.laneY * 38, Math.pow(b.u, 1.05));
+const by = b => lerp(338, 448 + b.laneY * 62, Math.pow(b.u, 1.05));   // 2026-12-11：超船的外線再拉開，船槳不會打在一起
 const bs = b => lerp(.26, 1.18, Math.pow(b.u, 1.1));
 function launchBoat(b, lane, rate) { b.on = true; b.u = 0; b.lane = lane; b.laneY = lane; b.rate = rate; b.v = rate; b.push = 0; b.g.setAttribute('opacity', 1); }
 // 教練船（走在賽道外側）
@@ -1050,7 +1050,7 @@ function frame(now) {
   if (coachB.u >= 0) { coachB.u += dt * slow * .05 * (.45 + coachB.u * .9); const x = lerp(1230, -200, coachB.u), y = lerp(330, 392, coachB.u), s = lerp(.3, .95, coachB.u); coach.setAttribute('transform', `translate(${f1(x)} ${f1(y)}) scale(${s.toFixed(2)})`); coach.setAttribute('opacity', 1); coachWake.setAttribute('d', `M${f1(x + 40 * s)} ${f1(y)} q${f1(80 * s)} ${f1(6 * s)} ${f1(180 * s)} ${f1(12 * s)}`); if (coachB.u > 1.05) { coachB.u = -1; coach.setAttribute('opacity', 0); coachWake.setAttribute('d', 'M0 0'); } }
   // —— 觀眾：有船經過時揮手；下雨撐傘；天黑後散去 ——
   const crowdK = clamp(1 - darkK * 1.2, 0, 1);
-  setA($('crowd'), 'opacity', crowdK.toFixed(2)); setA(fanG, 'opacity', crowdK.toFixed(2));
+  setA($('crowd'), 'opacity', crowdK.toFixed(2)); setA(fanG, 'opacity', crowdK.toFixed(2)); backs.forEach(b => setA(b.g, 'opacity', crowdK.toFixed(2)));   // 天黑後前排觀眾也離場
   fans.forEach(f => {
     f.wave = Math.max(0, f.wave - dt);
     const w = Math.max(f.wave > 0 ? 1 : 0, cheer * (Math.sin(f.ph * 3) > .2 ? 1 : 0));

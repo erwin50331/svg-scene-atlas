@@ -554,23 +554,30 @@ const stageHit = HIT(SX - 150, 346, 300, 106, ST, '舞台，點一下');
 
 /* ---------------- 第 5 層：創世岩（左）與船岩（右） ---------------- */
 const RK = $('rocks');
-const CRE = 'M-20 610 L-20 44 L70 22 L170 40 L270 96 L350 150 L420 214 L470 286 L496 360 L488 420 L440 470 L330 540 L190 610Z';
-const SHIP = 'M1620 610 L1620 30 L1530 20 L1420 44 L1310 100 L1220 172 L1160 250 L1122 330 L1112 400 L1150 456 L1260 528 L1420 610Z';
+/* 2026-12-11 重畫：紅石劇場的兩塊巨岩是傾斜的砂岩板，稜線是一階一階的岩棚和直切的岩面，不是圓弧 */
+const CRE_TOP = [[-20, 70], [40, 34], [96, 44], [120, 18], [196, 30], [214, 70], [262, 78], [300, 120], [352, 128], [372, 176], [418, 186], [436, 240], [474, 256], [484, 318], [508, 336], [500, 404]];
+const SHIP_TOP = [[1620, 60], [1570, 14], [1516, 4], [1470, 40], [1420, 48], [1396, 92], [1338, 104], [1316, 150], [1262, 164], [1244, 214], [1196, 232], [1180, 286], [1140, 306], [1132, 366], [1106, 388], [1116, 440]];
+const pts = a => a.map(p => p.join(' ')).join(' L');
+const CRE = `M-20 610 L${pts(CRE_TOP)} L462 430 L452 470 L360 520 L330 548 L190 610Z`;
+const SHIP = `M1620 610 L${pts(SHIP_TOP)} L1160 462 L1176 500 L1270 534 L1420 610Z`;
 const creG = el('g', {}, RK), shipG = el('g', {}, RK);
 P(CRE, 'f-rock1', creG); P(SHIP, 'f-rock1', shipG);
-// 一片片斜斜的砂岩層（亮、暗兩種紙）
+// 一片片斜斜的砂岩層（亮、暗兩種紙）：直線的層理，朝舞台方向往下傾
 el('path', { d: CRE }, el('clipPath', { id: 'creClip' }, $('scene').querySelector('defs')));
 el('path', { d: SHIP }, el('clipPath', { id: 'shipClip' }, $('scene').querySelector('defs')));
 const creL = el('g', { 'clip-path': 'url(#creClip)' }, creG), shipL = el('g', { 'clip-path': 'url(#shipClip)' }, shipG);
-for (let i = 0; i < 9; i++) {
-  const y = 40 + i * 64 + srnd() * 20;
-  P(`M-30 ${f1(y)} Q200 ${f1(y + 40)} 520 ${f1(y + 170 + srnd() * 30)} L520 ${f1(y + 196)} Q200 ${f1(y + 70)} -30 ${f1(y + 26 + srnd() * 10)}Z`, i % 2 ? 'f-rock2' : 'f-rock3', creL);
-  const y2 = 30 + i * 64 + srnd() * 20;
-  P(`M1640 ${f1(y2)} Q1400 ${f1(y2 + 40)} 1090 ${f1(y2 + 170 + srnd() * 30)} L1090 ${f1(y2 + 196)} Q1400 ${f1(y2 + 70)} 1640 ${f1(y2 + 26 + srnd() * 10)}Z`, i % 2 ? 'f-rock2' : 'f-rock3', shipL);
+for (let i = -2; i < 10; i++) {
+  const y = 20 + i * 58 + srnd() * 14, w = 20 + srnd() * 14;
+  P(`M-30 ${f1(y)} L530 ${f1(y + 250)} L530 ${f1(y + 250 + w)} L-30 ${f1(y + w)}Z`, i % 2 ? 'f-rock2' : 'f-rock3', creL);
+  const y2 = 10 + i * 58 + srnd() * 14, w2 = 20 + srnd() * 14;
+  P(`M1640 ${f1(y2)} L1080 ${f1(y2 + 250)} L1080 ${f1(y2 + 250 + w2)} L1640 ${f1(y2 + w2)}Z`, i % 2 ? 'f-rock2' : 'f-rock3', shipL);
 }
+// 直切的岩面裂隙
+[[214, 70, 60], [300, 120, 70], [372, 176, 80], [436, 240, 70]].forEach(([x, y, h]) => P(`M${x} ${y} l-6 ${h} l8 ${h * .6}`, '', creL, { fill: 'none', style: 'stroke:var(--rock2)', 'stroke-width': 3, opacity: .7 }));
+[[1396, 92, 60], [1316, 150, 70], [1244, 214, 80], [1180, 286, 70]].forEach(([x, y, h]) => P(`M${x} ${y} l6 ${h} l-8 ${h * .6}`, '', shipL, { fill: 'none', style: 'stroke:var(--rock2)', 'stroke-width': 3, opacity: .7 }));
 // 迎光的岩脊亮邊
-P('M70 22 L170 40 L270 96 L350 150 L420 214 L470 286 L496 360 L486 368 L458 292 L410 222 L342 160 L264 106 L166 52 L70 34Z', 'f-rockHi', creG);
-P('M1530 20 L1420 44 L1310 100 L1220 172 L1160 250 L1122 330 L1112 400 L1124 402 L1134 334 L1172 256 L1230 180 L1318 110 L1424 56 L1530 32Z', 'f-rockHi', shipG);
+P(`M${pts(CRE_TOP.slice(1))} L${pts(CRE_TOP.slice(1).reverse().map(([x, y]) => [x - 9, y + 11]))}Z`, 'f-rockHi', creG);
+P(`M${pts(SHIP_TOP.slice(1))} L${pts(SHIP_TOP.slice(1).reverse().map(([x, y]) => [x + 9, y + 11]))}Z`, 'f-rockHi', shipG);
 const creHit = HIT(0, 30, 480, 400, creG, '創世岩，點一下');
 const shipHit = HIT(1130, 20, 470, 400, shipG, '船岩，點一下');
 paperShadow(creG, 10, 8, .35); paperShadow(shipG, -10, 8, .35);
