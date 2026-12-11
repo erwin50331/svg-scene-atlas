@@ -300,8 +300,10 @@
   })();
 
   const byNum = (a, b) => parseInt(a.id.slice(3), 10) - parseInt(b.id.slice(3), 10);
-  // 「最新」固定顯示編號最大的一組（補做的舊編號不會搶走最新位置）
-  const latest = SCENES.slice().sort((a, b) => byNum(b, a))[0];
+  // 「最新在前」：依卡片上的日期（新到舊），同一天再依編號（大到小）
+  const byNewest = (a, b) => String(b.date || "").localeCompare(String(a.date || "")) || byNum(b, a);
+  // 「最新」顯示日期最新的一組（同日取編號最大）
+  const latest = SCENES.slice().sort(byNewest)[0];
   if (latest) {
     $("heroDay").src = thumb(latest, "day");
     $("heroDay").alt = `${latest.title} 白天`;
@@ -415,7 +417,7 @@
   let visible = [];
   function render() {
     if (typeof stopLive === "function") stopLive();
-    visible = SCENES.filter(matches).sort(state.sort === "new" ? (a, b) => byNum(b, a) : byNum);
+    visible = SCENES.filter(matches).sort(state.sort === "new" ? byNewest : byNum);
     const grid = $("grid");
     grid.innerHTML = visible.map(card).join("");
     grid.querySelectorAll(".card").forEach((el) => {
