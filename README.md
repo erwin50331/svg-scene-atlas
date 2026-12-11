@@ -5,7 +5,7 @@
 <h1 align="center">SVG 動畫圖鑑 · SVG Scene Atlas</h1>
 
 <p align="center">
-  <b>124 組原創寬幅動畫場景，從里斯本的坡道電車到月球南極的地球升起。</b><br>
+  <b>125 組原創寬幅動畫場景，從里斯本的坡道電車到月球南極的地球升起。</b><br>
   一開始是 101 組，之後隨著觀眾許願一組一組長大，目前含 25 組觀眾許願。<br>
   每一組都是一個 HTML 檔，下載後直接打開就會動，也能放進你的網頁。
 </p>
@@ -21,7 +21,7 @@
 </p>
 
 <p align="center">
-  <picture><img alt="124 scenes" src="https://img.shields.io/badge/scenes-124-3446c9"></picture>
+  <picture><img alt="125 scenes" src="https://img.shields.io/badge/scenes-125-3446c9"></picture>
   <picture><img alt="53 regions" src="https://img.shields.io/badge/regions-53-e07a3f"></picture>
   <picture><img alt="19 styles" src="https://img.shields.io/badge/styles-19-8a5cc7"></picture>
   <picture><img alt="no dependencies" src="https://img.shields.io/badge/dependencies-0-2f9e6e"></picture>
@@ -54,7 +54,7 @@
 | <a href="https://svg-scene-atlas.pages.dev/#sc-84"><img src="thumbs/sc-84-day.jpg" alt="卡帕多奇亞的熱氣球日出"></a><br>**卡帕多奇亞的熱氣球日出**<br><sub>水彩感 · 土耳其</sub> | <a href="https://svg-scene-atlas.pages.dev/#sc-33"><img src="thumbs/sc-33-night.jpg" alt="梵蒂岡聖伯多祿廣場"></a><br>**梵蒂岡聖伯多祿廣場**<br><sub>CGI 電影質感 · 梵蒂岡</sub> | <a href="https://svg-scene-atlas.pages.dev/#sc-101"><img src="thumbs/sc-101-day.jpg" alt="恩格羅恩格羅火山口的紅鶴湖"></a><br>**恩格羅恩格羅火山口的紅鶴湖**<br><sub>扁平插畫 · 坦尚尼亞</sub> |
 | <a href="https://svg-scene-atlas.pages.dev/#sc-94"><img src="thumbs/sc-94-night.jpg" alt="麥加天房的萬人繞行"></a><br>**麥加天房的萬人繞行**<br><sub>水彩感 · 沙烏地阿拉伯</sub> | <a href="https://svg-scene-atlas.pages.dev/#sc-32"><img src="thumbs/sc-32-day.jpg" alt="坦尚尼亞草原大遷徙"></a><br>**坦尚尼亞草原大遷徙**<br><sub>扁平插畫 · 坦尚尼亞</sub> | <a href="https://svg-scene-atlas.pages.dev/#sc-43"><img src="thumbs/sc-43-night.jpg" alt="南極半島的冰山與企鵝"></a><br>**南極半島的冰山與企鵝**<br><sub>CGI 電影質感 · 南極</sub> |
 
-<p align="center"><a href="https://svg-scene-atlas.pages.dev/"><b>看全部 124 組 →</b></a></p>
+<p align="center"><a href="https://svg-scene-atlas.pages.dev/"><b>看全部 125 組 →</b></a></p>
 
 ## 🎨 19 種畫風
 
@@ -164,7 +164,7 @@ python3 -m http.server 8000
 <details>
 <summary><b>English</b></summary>
 
-**SVG Scene Atlas** is a growing collection of 124 original, animated, widescreen (1600×600) SVG scenes, from Lisbon's hillside trams to an Earthrise over the lunar south pole. Each scene is a single self-contained HTML file (SVG + vanilla JavaScript, no libraries) with a day/night cycle, clickable characters, a triggerable "show", and optional procedurally generated music. 19 art styles, 53 countries and regions. It started with 101 scenes and keeps growing as viewers send in wishes (25 so far).
+**SVG Scene Atlas** is a growing collection of 125 original, animated, widescreen (1600×600) SVG scenes, from Lisbon's hillside trams to an Earthrise over the lunar south pole. Each scene is a single self-contained HTML file (SVG + vanilla JavaScript, no libraries) with a day/night cycle, clickable characters, a triggerable "show", and optional procedurally generated music. 19 art styles, 53 countries and regions. It started with 101 scenes and keeps growing as viewers send in wishes (25 so far).
 
 Download any scene from the [website](https://svg-scene-atlas.pages.dev/), open it in a browser, or drop it into your page with an `<iframe>`. Code is MIT; artwork is CC BY 4.0. Scenes were conceived and directed by the author and built with [Claude](https://claude.ai).
 
