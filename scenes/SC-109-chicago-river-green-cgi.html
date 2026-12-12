@@ -741,29 +741,89 @@ NCR.insertBefore(crowdHit, NCR.firstChild);
 
 /* ---------------- ③ 角色：撒粉的小船（兩艘白色工作船＋一艘攪水的船） ---------------- */
 const BT = $('boats'), boats = [];
+/* 小船用「迷你 3D」畫：在河面上有真實的航向角 th（0＝朝鏡頭、π＝往上游），
+   船身各點依透視投影到畫面，所以船頭永遠朝行進方向，轉彎時會看到側面。
+   ρ＝俯視角造成的前後壓縮量（越近腳下越大） */
+const VPX = 807, LAT = 782;              // 消失點 x、河寬一半（世界單位）
+const rho = k => Math.max(.06, k * .5);
+const depPerK = k => 264 / (rho(k) * sc(k)); // k 每變 1，世界前後距離
+function bProj(b, a, w, h) {             // a＝船長方向、w＝船寬方向、h＝高度
+  const fl = Math.sin(b.th), fd = Math.cos(b.th);
+  const lat = a * fl + w * fd, dep = a * fd - w * fl;
+  const s = b.s, r = rho(b.k), dy = r * s * dep;
+  return [b.x + s * lat + b.cv * dy, b.y + dy - s * Math.sqrt(1 - r * r) * h, dep];
+}
+function hull2(pts) {                    // 凸包（畫船身輪廓）
+  pts = pts.slice().sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+  const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lo = [], up = [];
+  for (const p of pts) { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+  for (let i = pts.length - 1; i >= 0; i--) { const p = pts[i]; while (up.length > 1 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
+  return lo.slice(0, -1).concat(up.slice(0, -1));
+}
+const dPoly = pts => 'M' + pts.map(p => f1(p[0]) + ' ' + f1(p[1])).join('L') + 'Z';
+const HULL_W = [[-54, -13], [42, -13], [58, 0], [42, 13], [-54, 13]];   // 吃水線
+const HULL_D = [[-60, -15], [44, -15], [64, 0], [44, 15], [-60, 15]];   // 甲板
+const CAB = [[-34, -11], [6, -11], [6, 11], [-34, 11]];                 // 駕駛艙
 function makeBoat(i) {
   const g = el('g', {}, BT);
   const wake = P('M0 0', '', g, { fill: 'none', stroke: 'var(--wHi)', 'stroke-width': 3, opacity: .7, 'stroke-linecap': 'round' });
-  P('M-60 0 L-52 -16 H44 L60 -6 L56 0Z', '', g, V('boat'));
-  P('M-60 0 L56 0 L52 6 H-54Z', '', g, V('boat2'));
-  R(-34, -32, 40, 16, '', g, V('boat'));
-  R(-30, -28, 32, 8, '', g, V('coat8', { opacity: .7 }));
-  // 兩個穿螢光背心的工作人員
-  [[18, 'orange2'], [34, 'green2']].forEach(([x, c]) => { R(x - 5, -34, 10, 18, '', g, V(c)); C(x, -38, 5, '', g, V('skin2')); P(`M${x - 5} -40 Q${x} -48 ${x + 5} -40Z`, '', g, V('green3')); });
-  const nozzle = P('M30 -30 L46 -44', '', g, { stroke: '#2a2a2a', 'stroke-width': 3, 'stroke-linecap': 'round' });
-  const hit = clickable(R(-70, -60, 140, 70, '', g, { fill: 'transparent' }), '撒粉的小船，點一下');
-  const b = { g, wake, nozzle, hit, k: .1 + i * .1, side: [-.35, .3, 0][i], dir: 1, v: .035 + i * .004, spray: 0, boost: 0, idx: i };
-  onAct(hit, () => { b.boost = 3; say(bxOf(b), ry(b.k) - 100 * sc(b.k), '撒橘色粉末！'); sfx(t => noiseBurst(t, 1, .05, 1800, 'highpass')); });
+  const sil = P('M0 0', '', g, V('boat'));
+  const stripe = P('M0 0', '', g, V('boat2'));
+  const deck = P('M0 0', '', g, V('boat', { opacity: .92 }));
+  const bow = P('M0 0', '', g, { fill: 'none', stroke: 'var(--boat2)', 'stroke-width': 1.4, opacity: .5 });
+  const parts = [];
+  // 駕駛艙
+  const cg = el('g', {}, g);
+  const cab = P('M0 0', '', cg, V('boat')), win = P('M0 0', '', cg, V('coat8', { opacity: .7 })), roof = P('M0 0', '', cg, V('boat', { opacity: .95 }));
+  parts.push({ g: cg, a: -14, w: 0 });
+  // 兩個穿螢光背心的工作人員（站在甲板上，永遠直立）
+  [[18, -5, 'orange2'], [36, 5, 'green2']].forEach(([a, w, c], j) => {
+    const pg = el('g', {}, g);
+    R(-5, -18, 10, 18, '', pg, V(c)); C(0, -22, 5, '', pg, V('skin2')); P('M-5 -24 Q0 -32 5 -24Z', '', pg, V('green3'));
+    parts.push({ g: pg, a, w, man: 1 });
+  });
+  const nozzle = P('M0 0', '', g, { stroke: '#2a2a2a', 'stroke-width': 3, 'stroke-linecap': 'round' });
+  const hit = clickable(P('M0 0', '', g, { fill: 'transparent', stroke: 'transparent', 'stroke-width': 24, 'stroke-linejoin': 'round' }), '撒粉的小船，點一下');
+  const b = { g, wake, sil, stripe, deck, bow, cab, win, roof, parts, nozzle, hit, k: .1 + i * .12, side: [-.35, .3, 0][i], dir: 1, th: 0, v: .035 + i * .004, spray: 0, boost: 0, idx: i, x: 0, y: 0, s: 1, cv: 0, tip: [0, 0], tipD: 1, slowF: 1, ord: '' };
+  onAct(hit, () => { b.boost = 3; say(b.x, b.y - 100 * b.s, '撒橘色粉末！'); sfx(t => noiseBurst(t, 1, .05, 1800, 'highpass')); });
   boats.push(b); return b;
+}
+function drawBoat(b, ts) {
+  const pr = (a, w, h) => bProj(b, a, w, h);
+  const wl = HULL_W.map(([a, w]) => pr(a, w, 0)), dk = HULL_D.map(([a, w]) => pr(a, w, 14)), mid = HULL_W.map(([a, w]) => pr(a * 1.03, w * 1.1, 6));
+  setA(b.sil, 'd', dPoly(hull2(wl.concat(dk))));
+  setA(b.stripe, 'd', dPoly(hull2(wl.concat(mid))));
+  setA(b.deck, 'd', dPoly(dk));
+  const c1 = pr(64, 0, 14), c2 = pr(64, 0, 0); setA(b.bow, 'd', `M${f1(c1[0])} ${f1(c1[1])}L${f1(c2[0])} ${f1(c2[1])}`);
+  const cb = CAB.map(([a, w]) => pr(a, w, 14)).concat(CAB.map(([a, w]) => pr(a, w, 32)));
+  setA(b.cab, 'd', dPoly(hull2(cb)));
+  setA(b.win, 'd', dPoly(hull2(CAB.map(([a, w]) => pr(a * 1.01, w * 1.02, 21)).concat(CAB.map(([a, w]) => pr(a * 1.01, w * 1.02, 28))))));
+  setA(b.roof, 'd', dPoly(CAB.map(([a, w]) => pr(a, w, 32))));
+  // 人物與駕駛艙：離鏡頭近的畫在上層
+  const hs = (b.s * Math.sqrt(1 - rho(b.k) ** 2)).toFixed(3);
+  b.parts.forEach(p => { const q = pr(p.a, p.w, 14); p.dep = q[2]; if (p.man) p.g.setAttribute('transform', `translate(${f1(q[0])} ${f1(q[1])}) scale(${hs})`); });
+  const ord = b.parts.slice().sort((p, q) => p.dep - q.dep);
+  const key = ord.map(p => p.a).join();
+  if (key !== b.ord) { b.ord = key; ord.forEach(p => b.g.insertBefore(p.g, b.nozzle)); }
+  // 噴嘴：從後面那位工作人員手上斜斜伸向船頭前上方
+  const n1 = pr(38, 5, 40), n2 = pr(56, 8, 54); b.tip = n2; b.tipD = n2[0] - n1[0];
+  setA(b.nozzle, 'd', `M${f1(n1[0])} ${f1(n1[1])}L${f1(n2[0])} ${f1(n2[1])}`);
+  // 船尾的白色 V 字尾跡
+  const wob = Math.sin(ts * 3) * 4;
+  const wk = [pr(-56, -12, 0), pr(-150, -34 - wob, 0), pr(-250, -60, 0), pr(-56, 12, 0), pr(-150, 34 + wob, 0), pr(-250, 60, 0)];
+  setA(b.wake, 'd', `M${f1(wk[0][0])} ${f1(wk[0][1])}Q${f1(wk[1][0])} ${f1(wk[1][1])} ${f1(wk[2][0])} ${f1(wk[2][1])}M${f1(wk[3][0])} ${f1(wk[3][1])}Q${f1(wk[4][0])} ${f1(wk[4][1])} ${f1(wk[5][0])} ${f1(wk[5][1])}`);
+  setA(b.hit, 'd', dPoly(hull2(wl.concat(dk, cb))));
 }
 for (let i = 0; i < 3; i++) makeBoat(i);
 const bxOf = b => lerp(xL(b.k), xR(b.k), .5 + b.side * .5);
+boats.forEach(b => { b.x = bxOf(b); b.y = ry(b.k); b.s = sc(b.k); });
 // 粉末落水：先是橘色，幾秒內擴散成綠色
 const dustP = [], blobs = [];
 function addBlob(x, y, k, big) { const e = el('ellipse', { cx: f1(x), cy: f1(y), rx: 1, ry: 1 }, $('dyeBlobs')); blobs.push({ e, x, y, k, r: 0, max: (big ? 260 : 150) * sc(k) + 20, t: 0 }); const o = el('ellipse', { cx: f1(x), cy: f1(y), rx: f1(30 * sc(k) + 4), ry: f1(8 * sc(k) + 1.5), fill: 'url(#dustG)', opacity: .95 }, $('orangeDust')); dustP.push({ o, t: 0, k }); }
 // 空中的粉末（橘色煙霧弧線）
 const plume = [];
-function sprayAt(b) { const s = sc(b.k), x = bxOf(b) + 46 * s, y = ry(b.k) - 44 * s; for (let n = 0; n < 3; n++) { const c = el('circle', { cx: f1(x), cy: f1(y), r: f1(4 * s + 2), fill: 'url(#dustG)' }, $('plume')); plume.push({ c, x, y, vx: rnd(30, 90) * s * (Math.sign(b.side * b.dir) || b.dir), vy: rnd(-70, -40) * s, t: 0, s, k: b.k }); } }
+function sprayAt(b) { const s = sc(b.k), x = b.tip[0], y = b.tip[1]; for (let n = 0; n < 3; n++) { const c = el('circle', { cx: f1(x), cy: f1(y), r: f1(4 * s + 2), fill: 'url(#dustG)' }, $('plume')); plume.push({ c, x, y, vx: rnd(30, 90) * s * Math.max(-1, Math.min(1, b.tipD / (14 * s + .01))) + rnd(-15, 15) * s, vy: rnd(-70, -40) * s, t: 0, s, k: b.k }); } }
 
 /* ---------------- ③ 角色：環嘴鷗 ---------------- */
 const gulls = [];
@@ -831,7 +891,7 @@ function startShow() {
   if (wx === 2) setWx(0);
   T.t = 9 / 24;
   greenK = 0; clearBlobs();
-  boats.forEach((b, i) => { b.k = .04 + i * .05; b.dir = 1; b.side = [-.4, .35, 0][i]; b.spray = 0; });
+  boats.forEach((b, i) => { b.k = .04 + i * .06; b.dir = 1; b.th = 0; b.side = [-.4, .35, 0][i]; b.spray = 0; });
   playShowMusic();
 }
 function endShow(natural) {
@@ -1027,24 +1087,47 @@ function frame(now) {
   if (marinaT > 0) marinaCars.forEach((c, i) => setA(c, 'opacity', Math.sin(ts * 6 + i) > 0 ? '1' : '.3')); else marinaCars.forEach(c => setA(c, 'opacity', '1'));
   setA(wackerShine, 'opacity', wackerT > 0 ? (Math.sin((2 - wackerT) / 2 * Math.PI) * .4).toFixed(2) : '0');
   if (wackerT > 0) wackerShine.setAttribute('transform', `translate(${f1((2 - wackerT) * 70)} 0)`);
-  // —— 小船：沿河來回，撒粉 ——
+  // —— 小船：沿河來回（S 形航跡），撒粉；船頭跟著航向，彼此避讓 ——
+  boats.forEach(b => {   // 避讓：前方有船就減速、往旁邊偏
+    b.avoid = 0; b.slowF = 1;
+    boats.forEach(o => {
+      if (o === b) return;
+      const km = (b.k + o.k) / 2, dd = (o.k - b.k) * depPerK(km), dl = (o.side - b.side) * LAT;
+      const dist = Math.hypot(dd, dl); if (dist > 330) return;
+      const fd = Math.cos(b.th), fl = Math.sin(b.th);
+      const ahead = (dd * fd + dl * fl) / (dist || 1);   // 對方在我前方的程度
+      const push = (1 - dist / 330);
+      b.avoid += -(Math.sign(dl * fd - dd * fl) || (b.idx < o.idx ? 1 : -1)) * push * 1.1 * (ahead > -.2 ? 1 : .4);
+      if (ahead > .3) b.slowF = Math.min(b.slowF, Math.max(.1, (dist - 120) / 210));
+    });
+  });
   boats.forEach(b => {
     b.boost = Math.max(0, b.boost - dt);
     const showing = show.on && show.t > 1.5 && show.t < 18;
-    const v = (show.on ? (showing ? .05 : .02) : .016) * (b.boost > 0 ? 1.6 : 1);
-    b.k += b.dir * v * dt * slow * (.5 + b.k);
+    const v = (show.on ? (showing ? .05 : .02) : .016) * (b.boost > 0 ? 1.6 : 1) * b.slowF;
     if (b.k > .8) b.dir = -1; if (b.k < .05) b.dir = 1;
     if (show.on && show.t > 11 && show.t < 11.1) b.dir = -1;
+    // 想要的航向：順著河道＋左右蛇行＋避讓＋別撞岸
+    let want = (b.dir > 0 ? 0 : Math.PI);
+    const weave = .32 * Math.sin(ts * .45 + b.idx * 2.1);
+    let lat = weave + b.avoid;
+    if (b.side > .6) lat -= (b.side - .6) * 6; if (b.side < -.6) lat += (-.6 - b.side) * 6;
+    want += (b.dir > 0 ? lat : -lat);
+    let d = want - b.th; d = Math.atan2(Math.sin(d), Math.cos(d));
+    // 掉頭時往河中央那側轉
+    if (Math.abs(d) > 2.6) d = Math.abs(d) * (-(Math.sign(b.side) || 1) * (Math.sign(Math.cos(b.th)) || 1));
+    b.th += Math.max(-1.3 * dt, Math.min(1.3 * dt, d)) * slow;
+    const ksp = v * dt * slow * (.5 + b.k);
+    b.k = Math.max(.02, Math.min(.88, b.k + Math.cos(b.th) * ksp));
+    b.side = Math.max(-.85, Math.min(.85, b.side + Math.sin(b.th) * ksp * depPerK(b.k) / LAT));
+    b.s = sc(b.k); b.x = bxOf(b); b.y = ry(b.k); b.cv = (b.x - VPX) / Math.max(20, b.y - VY);
     const spraying = (showing && show.t < 16) || b.boost > 0;
-    if (spraying) { b.spray += dt; if (b.spray > .12) { b.spray = 0; sprayAt(b); if (Math.random() < .6) addBlob(bxOf(b) + rnd(-30, 30) * sc(b.k), ry(b.k) + rnd(-4, 8) * sc(b.k), b.k, show.on); } }
-    const s = sc(b.k), x = bxOf(b), y = ry(b.k);
-    // 船頭朝畫面上的移動方向（船尾拖出白色尾跡）
-    const face = Math.sign(b.side * b.dir) || b.dir;
-    b.wake.setAttribute('d', `M-60 4 Q-140 ${f1(10 + Math.sin(ts * 3) * 2)} -260 14 M-60 8 Q-130 18 -220 26`);
-    b.g.setAttribute('transform', `translate(${f1(x)} ${f1(y)}) scale(${(s * face).toFixed(3)} ${s.toFixed(3)})`);
+    if (spraying) { b.spray += dt; if (b.spray > .12) { b.spray = 0; sprayAt(b); if (Math.random() < .6) addBlob(b.x + rnd(-30, 30) * b.s, b.y + rnd(-4, 8) * b.s, b.k, show.on); } }
+    drawBoat(b, ts);
   });
   // 越近的船畫在越上層
-  boats.slice().sort((a, b) => a.k - b.k).forEach(b => BT.appendChild(b.g));
+  const bo = boats.slice().sort((a, b) => a.k - b.k);
+  if (bo.some((b, i) => BT.children[i] !== b.g)) bo.forEach(b => BT.appendChild(b.g));
   // 粉末：空中橘色煙霧落下
   for (let i = plume.length - 1; i >= 0; i--) { const p = plume[i]; p.t += dt; p.vy += 120 * p.s * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.c.setAttribute('cx', f1(p.x)); p.c.setAttribute('cy', f1(p.y)); p.c.setAttribute('r', f1((4 + p.t * 14) * p.s + 2)); p.c.setAttribute('opacity', Math.max(0, .9 - p.t * .7).toFixed(2)); if (p.t > 1.3 || p.y > ry(p.k) + 6) { p.c.remove(); plume.splice(i, 1); } }
   // 落水後：橘色淡掉、綠色擴散
