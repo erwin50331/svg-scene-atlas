@@ -196,12 +196,18 @@
     $("dlNoSound").hidden = dlInfo.offline || dlInfo.sfx || dlInfo.music;
     $("musicNote").textContent = ver === "pure" ? "原創循環配樂，打開後點一下畫面開始播放" : "原創循環配樂，用畫面下方「♪ 配樂」開關";
   }
+  // 這組有沒有已上傳的 MP4／GIF（SITE.clipsUpTo 以內的編號才有）
+  function hasClip(s) {
+    if (!CLIPS || !s) return false;
+    const max = Number(SITE.clipsUpTo), n = parseInt(String(s.id).replace(/\D/g, ""), 10);
+    return !max || n <= max;
+  }
   let dlOpener = null;
   function openDl(s, ver) {
     dlScene = s; dlOpener = window.__lastBtn || (document.activeElement && document.activeElement.closest ? document.activeElement.closest(".btn") : null);
     $("dlSub").textContent = `${s.id}　${s.title}`;
     form.ver.value = ver || "pure"; form.sfx.checked = true; form.music.checked = true;
-    $("dlFmt").hidden = !CLIPS; form.fmt.value = "html"; $("dlVer").hidden = false;
+    $("dlFmt").hidden = !hasClip(s); form.fmt.value = "html"; $("dlVer").hidden = false;
     $("dlSound").hidden = true; $("dlNoSound").hidden = true;
     refreshDlOpts();
     dd.showModal();
