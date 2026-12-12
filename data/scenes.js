@@ -39,7 +39,7 @@ window.SITE = {
   clips: "https://github.com/erwin50331/svg-scene-atlas/releases/download/clips-v1/",
   // 已錄好 MP4／GIF 的最後一個編號：編號比這個大的作品，下載視窗不顯示 MP4／GIF（避免連到還沒上傳的檔案）。
   // 新作品的片段上傳到 Release 之後，把這個數字改成最新編號。
-  clipsUpTo: 101,
+  clipsUpTo: 131,
   // Threads、LinkedIn 等個人連結，可留空
   links: [],
   // 作者精選：填場景編號，順序就是精選區的排列順序；留空陣列就不顯示精選區
