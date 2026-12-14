@@ -14,7 +14,7 @@
        篷車繞過兩個桶子跑八字，再衝上半英里長的賽道（被叫作「地獄半英里」）。
      ・畫面：我們坐在大看台上，前面是賽道直線段，對面是內場與後直線；
        背景左邊是落日下的洛磯山脈、鞍形屋頂的體育館（Saddledome），右邊是市中心與卡加利塔，
-       最右邊是遊樂園的摩天輪。看台上的人戴著牛仔帽。賽後大看台表演最後會放煙火。
+       最右邊是遊樂園的摩天輪。看台上坐滿戴牛仔帽的觀眾（約 90 人）。賽後大看台表演最後會放煙火。
      ・季節：七月上旬（日落約 21:50），夏天常有午後雷陣雨。
    風格（扁平插畫）：無描邊的平塗色塊，簡化幾何造型，兩到三階明暗，色彩明亮飽和。
    ---------------------------------------------------------
@@ -51,6 +51,9 @@
   --wood:#8a5a32; --woodDk:#5e3a1e; --wheel:#3a2a22; --canvas:#f6f0e2; --canvasDk:#d8ceb8; --barrel:#f2b630; --barrelDk:#c88a1a;
   --sun:#ffe07a; --sunCore:#fff4c8; --moon:#f6f0d8; --star:#fff6da; --winOn:#ffd27a; --bulb:#fff0a0; --spark:#fff6c0;
   --tower:#d8d4cc; --towerDk:#a8a49c; --towerTop:#d84a3a; --torch:#ff8a3a;
+  /* —— 煙火的顏色：金、白金、珊瑚紅、粉紅、青、薄荷綠、紫、藍；fwSmoke 是炸開後留下的薄煙 —— */
+  --fw1:#ffd45e; --fw2:#fff6d6; --fw3:#ff6a52; --fw4:#ff7cc4; --fw5:#5ce0ea; --fw6:#86f0a2; --fw7:#b690ff; --fw8:#6eaaff; --fwSmoke:#b8bedc;
+  --straw:#e6c878;
   --rainc:#c8d4e6; --nightC:#0a1236; --dust:#e8c49a; --magpie:#1e1e26;
 
   --page-bg:#f4efe4; --page-fg:#2a2230; --page-muted:#6a5f68;
@@ -147,7 +150,7 @@ body.kbd #scene [tabindex]:focus{outline:2px solid #ffe08a;outline-offset:3px}
   </div>
   <ul class="hint">
     <li><b>篷車大賽</b>：騎手把爐子丟上車、篷車繞桶子，四輛篷車衝上賽道，從你眼前轟隆隆跑過；再按一下停止。</li>
-    <li><b>大看台煙火</b>：天黑後，內場上空放滿煙火。</li>
+    <li><b>大看台煙火</b>：天黑後，牡丹、垂柳、土星環一朵接一朵，內場還有地面噴泉；再按一下停止。</li>
     <li><b>點一點</b>：篷車、騎手、桶子、卡加利塔、體育館、摩天輪、洛磯山脈、看台上的觀眾、天空。</li>
     <li><b>天氣與時段</b>：晴朗、多雲、雷陣雨；夜裡摩天輪和遊樂園亮燈。</li>
   </ul>
@@ -539,6 +542,9 @@ const drop = R(1328, 150, 30, 14, '', MW, V('c3', { rx: 3 }));
 const dropLight = C(1343, 140, 4, '', MW, V('c1'));
 // 帳篷與攤位
 [[1300, 'c1'], [1350, 'c3'], [1540, 'c2'], [1590, 'c9'], [1400, 'c10']].forEach(([x, c]) => { P(`M${x - 24} ${HZ + 6} V${HZ - 12} L${x} ${HZ - 30} L${x + 24} ${HZ - 12} V${HZ + 6}Z`, '', MW, V(c)); P(`M${x} ${HZ - 30} L${x + 24} ${HZ - 12} V${HZ + 6} H${x}Z`, '', MW, { fill: '#000', opacity: .12 }); P(`M${x - 24} ${HZ - 12} H${x + 24}`, '', MW, { stroke: '#fff', 'stroke-width': 2, 'stroke-dasharray': '4 4' }); });
+// 遊樂園裡逛攤位的人（很遠，只看得到小小的身影）
+const walkers = [];
+for (let i = 0; i < 20; i++) { const g = el('g', {}, MW); R(-1.7, -9, 3.4, 9, '', g, V(pick(CL), { rx: 1 })); C(0, -11, 2.1, '', g, V(pick(SKIN))); if (srnd() < .6) R(-3.2, -13.2, 6.4, 1.5, '', g, V(pick(['hatW', 'hatB', 'hatK']), { rx: .7 })); walkers.push({ g, x: 1262 + srnd() * 350, v: (srnd() < .5 ? -1 : 1) * (4 + srnd() * 5), ph: srnd() * 6 }); }
 const midwayBulbs = [];
 for (let x = 1280; x < 1620; x += 12) midwayBulbs.push(C(x, HZ - 2 + Math.sin(x * .3) * 2, 2, '', MW, V('bulb', { opacity: 0 })));
 const wheelHit = HIT(1370, 100, 200, 220, MW, '遊樂園的摩天輪，點一下');
@@ -641,26 +647,61 @@ const RF = $('railFront');
 R(-20, 512, 1640, 4, 'f-rail', RF); R(-20, 524, 1640, 3, 'f-rail', RF);
 for (let x = 0; x < 1620; x += 48) R(x, 512, 4, 20, 'f-rail', RF);
 
-/* ---------------- ③ 近景：大看台上戴牛仔帽的觀眾（背對畫面） ---------------- */
+/* ---------------- ③ 近景：大看台上的觀眾（背對畫面，約 90 人；高矮胖瘦不一，有小孩、有人舉旗子和加油手指） ---------------- */
 const CR = $('crowd');
-R(-20, 528, 1640, 80, '', CR, V('stand'));
-for (let i = 0; i < 3; i++) R(-20, 540 + i * 26, 1640, 4, '', CR, V('standLt'));
+R(-20, 520, 1640, 90, '', CR, V('stand'));
+for (let i = 0; i < 4; i++) R(-20, 530 + i * 23, 1640, 3.5, '', CR, V('standLt'));
+// 走道上賣爆米花的小販（在最後一排觀眾後面走來走去）
+const vendor = { x: 420, dir: 1, g: el('g', {}, CR) };
+(() => { const g = vendor.g; P('M-9 0 L-8 -22 Q0 -26 8 -22 L9 0Z', '', g, V('c8')); P('M-9 0 L-8 -22 L-4 -23 L-5 0Z M9 0 L8 -22 L4 -23 L5 0Z', '', g, V('c1')); R(-2.4, -27, 4.8, 5, '', g, V('skin2')); C(0, -32, 6.4, '', g, V('woodDk')); P('M-7 -34 A7 7 0 0 1 7 -34Z', '', g, V('c1')); R(-13, -18, 26, 3, '', g, V('wood')); [-9, -3, 3, 9].forEach((x, i) => { R(x - 2.4, -25, 4.8, 7, '', g, V(i % 2 ? 'c8' : 'c1')); C(x, -26, 2.6, '', g, V('sunCore')); }); })();
 const fans = [];
-[[562, 22, .9], [592, 17, 1.05], [630, 13, 1.2]].forEach(([y, n, s], ri) => {
+const SHIRTS = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c8', 'c9', 'c10', 'denim', 'c7', 'c1', 'c8', 'c2'];
+const HATS = ['hatW', 'hatW', 'hatW', 'hatB', 'hatB', 'hatK', 'straw', 'straw', 'c1'];
+const HAIRS = ['hatK', 'skin4', 'c6', 'barrelDk', 'woodDk', 'mane', 'canvasDk'];
+function mkFan(parent, x, y, s, row, kid) {
+  const h = kid ? .6 + srnd() * .1 : .86 + srnd() * .3, wd = h * (.9 + srnd() * .22);
+  const g = el('g', { transform: `translate(${f1(x)} ${f1(y)}) scale(${(s * wd).toFixed(3)} ${(s * h).toFixed(3)})` }, parent), inner = el('g', {}, g);
+  const shirt = pick(SHIRTS), skin = pick(SKIN), hair = pick(HAIRS), style = srnd();
+  P('M-13 0 L-11 -26 Q0 -31 11 -26 L13 0Z', '', inner, V(shirt));
+  if (style < .22) [-6, 0, 6].forEach(sx => R(sx - .8, -27, 1.6, 27, '', inner, { fill: '#fff', opacity: .28 }));                 // 格子襯衫
+  else if (style < .4) P('M-13 0 L-11 -26 L-5 -28 L-6 0Z M13 0 L11 -26 L5 -28 L6 0Z', '', inner, V('denimDk', { opacity: .9 }));   // 牛仔背心
+  else if (style < .52) P('M-7 -28 L-5 -28 L-3 0 L-5 0Z M7 -28 L5 -28 L3 0 L5 0Z', '', inner, V('woodDk'));                        // 吊帶
+  const arms = [-1, 1].map(sd => { const a = el('g', { transform: `translate(${sd * 10} -24)` }, inner); R(-2.6, 0, 5.2, 18, '', a, V(shirt, { rx: 2.4 })); C(0, 19, 2.8, '', a, V(skin)); return a; });
+  R(-3, -33, 6, 6, '', inner, V(skin));
+  const hd = el('g', {}, inner);
+  const longHair = !kid && srnd() < .3;
+  if (longHair) P('M-8.6 -40 Q-11 -24 -7 -21 H7 Q11 -24 8.6 -40Z', '', hd, V(hair));
+  C(0, -39, 8, '', hd, V(hair));
+  if (!longHair && srnd() < .18) P('M-2.4 -34 Q-4 -22 0 -17 Q4 -22 2.4 -34Z', '', hd, V(hair));                                    // 馬尾
+  let hatG = null;
+  if (kid) { if (srnd() < .7) { const c = pick(['c1', 'c2', 'c3', 'c4', 'c9']); P('M-8.4 -40 A8.4 8.4 0 0 1 8.4 -40Z', '', hd, V(c)); C(0, -48.4, 1.4, '', hd, V('c8')); } }
+  else if (srnd() < .8) {
+    const hat = pick(HATS); hatG = el('g', {}, hd);
+    P('M-15 -42 Q0 -38 15 -42 Q14 -37 0 -37 Q-14 -37 -15 -42Z', '', hatG, V(hat)); P('M-8 -42 L-7 -52 Q0 -49 7 -52 L8 -42Z', '', hatG, V(hat));
+    R(-8, -45, 16, 2.4, '', hatG, V(hat === 'hatW' || hat === 'straw' ? pick(['c7', 'c1', 'woodDk']) : 'barrelDk', { opacity: .75 }));
+  }
+  // 手上拿的東西（接在右手上，跟著手一起揮）
+  const pr = srnd(); let prop = '', phone = null;
+  if (pr < .09) { prop = 'flag'; const a = arms[1]; R(-.8, 16, 1.6, 28, '', a, V('canvas')); R(.8, 32, 4.6, 11, '', a, V('c1')); R(5.4, 32, 7.2, 11, '', a, V('c8')); R(12.6, 32, 4.6, 11, '', a, V('c1')); P('M9 34.6 L10.6 37.4 L9 40.4 L7.4 37.4Z', '', a, V('c1')); }
+  else if (pr < .15) { prop = 'finger'; P('M-5.4 16 H5.4 V30 H2.4 V43 Q0 45.4 -2.4 43 V30 H-5.4Z', '', arms[1], V(pick(['c1', 'c3', 'c2', 'c10']))); }
+  else if (pr < .29 && !kid) { phone = el('g', { opacity: 0 }, arms[1]); R(-3.4, 17, 6.8, 11, '', phone, V('hatK', { rx: 1.2 })); R(-2.6, 18, 5.2, 9, '', phone, V('bulb', { rx: .6 })); }
+  const f = { g, inner, hd, arms, hatG, prop, phone, x, y, s, ph: srnd() * 6, cheer: 0, k: 0, row, kid, waveHat: !!hatG && !prop && srnd() < .34, both: srnd() < .5 };
+  fans.push(f); return f;
+}
+[[548, 30, .74], [568, 25, .9], [595, 20, 1.06], [629, 15, 1.24]].forEach(([y, n, s], ri) => {
   for (let i = 0; i < n; i++) {
-    const x = (i + .5) / n * 1600 + (srnd() - .5) * 40, g = el('g', { transform: `translate(${f1(x)} ${y}) scale(${s})` }, CR), inner = el('g', {}, g);
-    const shirt = pick(['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c8', 'c9', 'c10', 'denim']), hat = pick(['hatW', 'hatW', 'hatB', 'hatK', 'hatW']), skin = pick(['skin1', 'skin2', 'skin3', 'skin4']);
-    P('M-13 0 L-11 -26 Q0 -31 11 -26 L13 0Z', '', inner, V(shirt));
-    const arms = [-1, 1].map(sd => { const a = el('g', { transform: `translate(${sd * 10} -24)` }, inner); R(-2.6, 0, 5.2, 18, '', a, V(shirt, { rx: 2.4 })); C(0, 19, 2.8, '', a, V(skin)); return a; });
-    R(-3, -33, 6, 6, '', inner, V(skin));
-    C(0, -39, 8, '', inner, V(pick(['hatK', 'skin4', 'c6', 'barrelDk', 'woodDk'])));
-    const hasHat = srnd() < .75;
-    let hatG = null;
-    if (hasHat) { hatG = el('g', {}, inner); P('M-15 -42 Q0 -38 15 -42 Q14 -37 0 -37 Q-14 -37 -15 -42Z', '', hatG, V(hat)); P('M-8 -42 L-7 -52 Q0 -49 7 -52 L8 -42Z', '', hatG, V(hat)); R(-8, -45, 16, 2.4, '', hatG, V(hat === 'hatW' ? 'c7' : 'barrelDk', { opacity: .7 })); }
-    fans.push({ g, inner, arms, hatG, x, y, s, ph: srnd() * 6, cheer: 0, row: ri });
+    const x = (i + .5) / n * 1640 - 20 + (srnd() - .5) * (1100 / n);
+    const kid = srnd() < .13;
+    const f = mkFan(CR, x, y, s, ri, kid);
+    // 騎在大人肩膀上的小孩
+    if (!kid && ri < 3 && !f.prop && !f.waveHat && srnd() < .12) {
+      R(-10.4, -29, 4.4, 12, '', f.inner, V('denim', { rx: 2 })); R(6, -29, 4.4, 12, '', f.inner, V('denim', { rx: 2 }));
+      const kd = mkFan(f.inner, 0, -37, .62, ri, true); kd.x = x; kd.rider = true; f.waveHat = false; f.carry = true;
+    }
   }
 });
-const crowdHit = HIT(0, 528, 1600, 72, CR, '戴牛仔帽的觀眾，點一下');
+const crowdHit = HIT(0, 506, 1600, 94, CR, '大看台上的觀眾，點一下');
+let crowdT = 1, waveT = 9, waveX = null, cheerLv = 0, clapT = 0;
 
 /* ---------------- 前景框景：看台屋頂的邊緣、吊燈 ---------------- */
 const FR = $('front');
@@ -712,6 +753,7 @@ function applyTime() {
 }
 
 /* ---------------- ⑤ 互動：聲音（音樂軌、音效軌分開） ---------------- */
+let crowdN = null, crowdHi = null;
 let actx = null, master = null, sfxBus = null, musBus = null, musNode = null, soundOn = false, rainN = null, windN = null, crickT = 0, birdT = 3, hoofT = 0;
 function ensureAudio() {
   if (!actx) {
@@ -726,6 +768,7 @@ function ensureAudio() {
     for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
     const mk = (f, q, type) => { const s = actx.createBufferSource(); s.buffer = buf; s.loop = true; const bf = actx.createBiquadFilter(); bf.type = type; bf.frequency.value = f; bf.Q.value = q; const g = actx.createGain(); g.gain.value = 0; s.connect(bf); bf.connect(g); g.connect(sfxBus); s.start(); return g; };
     rainN = mk(3000, .4, 'lowpass'); windN = mk(500, .8, 'bandpass');
+    crowdN = mk(760, .55, 'bandpass'); crowdHi = mk(2300, .6, 'bandpass');   // 看台上鬧哄哄的人群：平常低低的嗡嗡聲，歡呼時變大變亮
   }
   if (actx.state === 'suspended') actx.resume();
   return actx;
@@ -834,6 +877,9 @@ function setAmbience() {
   if (!actx) return; const n = actx.currentTime;
   rainN.gain.setTargetAtTime(soundOn ? .08 * rainK : 0, n, .5);
   windN.gain.setTargetAtTime(soundOn ? .01 + gust * .04 + rainK * .02 : 0, n, .5);
+  const cw = (1 - rainK * .5) * (1 + Math.sin(n * .7) * .18 + Math.sin(n * 1.9) * .1);
+  crowdN.gain.setTargetAtTime(soundOn ? (.022 + cheerLv * .09) * cw : 0, n, .25);
+  crowdHi.gain.setTargetAtTime(soundOn ? (.003 + cheerLv * .05) * cw : 0, n, .2);
 }
 
 /* ---------------- ④ 動畫：篷車、騎手的路線 ---------------- */
@@ -875,33 +921,83 @@ function riderPath(i, tb) {
 const strollers = [{ i: 0, x: 380, dir: 1, y: 506 }, { i: 2, x: 1240, dir: -1, y: 486 }];
 let showTb = 0;
 
-/* ---------------- ④ 動畫：煙火 ---------------- */
-const FW = $('fireworks'), parts = [], rockets = [];
-for (let i = 0; i < 560; i++) parts.push({ e: C(0, 0, 3.6, '', FW, { opacity: 0 }), on: 0 });
-for (let i = 0; i < 14; i++) rockets.push({ e: C(0, 0, 2.2, '', FW, { style: 'fill:var(--spark)', opacity: 0 }), on: 0 });
-const FWC = ['c1', 'c3', 'c10', 'c9', 'c4', 'c8', 'spark', 'c6'];
-let fwPlan = [];
-function planFire() {
-  const P2 = []; let sd = 7;
-  const r2 = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-  for (let t = 1.4, k = 0; t < 14.6; t += .55, k++) {
-    P2.push({ t, x: 260 + r2() * 1080, y: 80 + r2() * 140, c: FWC[(r2() * FWC.length) | 0], n: 36, sp: 170 + r2() * 30 });
-    if (k % 3 === 2) P2.push({ t: t + .1, x: 260 + r2() * 1080, y: 90 + r2() * 120, c: FWC[(r2() * FWC.length) | 0], n: 30, sp: 150 });
-  }
-  for (let k = 0; k < 14; k++) P2.push({ t: 14.9 + k * .2, x: 200 + r2() * 1200, y: 70 + r2() * 160, c: FWC[k % FWC.length], n: 30, sp: 170 + r2() * 40 });
-  fwPlan = P2.map(p => Object.assign(p, { launched: 0, burst: 0 }));
+/* ---------------- ④ 動畫：煙火（每顆火花都拖著尾巴；牡丹、菊、垂柳、土星環、椰子樹、內場的地面噴泉） ---------------- */
+const FW = $('fireworks');
+el('clipPath', { id: 'fwClip' }, $('scene').querySelector('defs')).appendChild(el('path', { d: 'M-20 25 Q800 39 1620 25 V470 H-20Z' }));
+FW.setAttribute('clip-path', 'url(#fwClip)');
+['fw1', 'fw2', 'fw3', 'fw4', 'fw5', 'fw6', 'fw7', 'fw8'].forEach(c => { const g = el('radialGradient', { id: 'g-' + c }, $('scene').querySelector('defs')); [[0, .42], [.4, .15], [1, 0]].forEach(([o, a]) => el('stop', { offset: o, style: `stop-color:var(--${c});stop-opacity:${a}` }, g)); });
+{ const g = el('radialGradient', { id: 'g-smoke' }, $('scene').querySelector('defs')); [[0, 1], [.6, .5], [1, 0]].forEach(([o, a]) => el('stop', { offset: o, style: `stop-color:var(--fwSmoke);stop-opacity:${a}` }, g)); }
+const fwGlowL = el('g', {}, FW), fwSmokeL = el('g', {}, FW), fwTrailL = el('g', { fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, FW), fwStarL = el('g', {}, FW);
+const pool = (n, f) => Array.from({ length: n }, f);
+const parts = pool(760, () => ({ e: el('path', { opacity: 0 }, fwTrailL), on: 0, hx: [], hy: [] }));
+const rockets = pool(16, () => ({ e: el('path', { opacity: 0, style: 'stroke:var(--fw1)', 'stroke-width': 2.2 }, fwTrailL), on: 0 }));
+const glits = pool(220, () => ({ e: P('M0 -3.4 L.9 -.9 L3.4 0 L.9 .9 L0 3.4 L-.9 .9 L-3.4 0 L-.9 -.9Z', '', fwStarL, { opacity: 0 }), on: 0 }));
+const fwCores = pool(10, () => ({ e: P('M0 -18 L2.6 -6.2 L12.7 -12.7 L6.2 -2.6 L18 0 L6.2 2.6 L12.7 12.7 L2.6 6.2 L0 18 L-2.6 6.2 L-12.7 12.7 L-6.2 2.6 L-18 0 L-6.2 -2.6 L-12.7 -12.7 L-2.6 -6.2Z', '', fwStarL, { opacity: 0, style: 'fill:var(--fw2)' }), on: 0 }));
+const fwGlows = pool(10, () => ({ e: C(0, 0, 10, '', fwGlowL, { opacity: 0 }), on: 0 }));
+const smokes = pool(14, () => ({ e: C(0, 0, 10, '', fwSmokeL, { opacity: 0, fill: 'url(#g-smoke)' }), on: 0 }));
+const grab = arr => { for (let i = 0; i < arr.length; i++) { arr.i = ((arr.i || 0) + 1) % arr.length; if (!arr[arr.i].on) return arr[arr.i]; } return null; };
+// 煙火的種類：n 顆數、sp 初速、life 壽命、drag 空氣阻力、grav 下墜、w 線寬、trail 尾巴長度（每格 0.05 秒）、glit 熄滅前閃爍
+const FWT = {
+  peony:  { n: 48, sp: 295, life: 1.75, drag: 1.5, grav: 34, w: 3,   trail: 4 },
+  chrys:  { n: 64, sp: 310, life: 2.4, drag: 1.35, grav: 30, w: 2.3, trail: 7, glit: 1 },
+  willow: { n: 54, sp: 250, life: 3.5, drag: 1.1,  grav: 62, w: 2.1, trail: 12, glit: 1 },
+  palm:   { n: 9,  sp: 265, life: 2,   drag: 1.7,  grav: 72, w: 4.4, trail: 9, glit: 1 },
+  ring:   { n: 32, sp: 285, life: 1.7, drag: 1.5,  grav: 26, w: 3.1, trail: 3 },
+  inner:  { n: 24, sp: 150, life: 1.4, drag: 1.5,  grav: 30, w: 2.6, trail: 3, glit: 1 },
+  gerb:   { life: .95, drag: .9, grav: 300, w: 2, trail: 2 }
+};
+function spark(x, y, vx, vy, K, c) {
+  const Q = grab(parts); if (!Q) return;
+  Object.assign(Q, { on: 1, t: 0, x, y, vx, vy, life: K.life * rnd(.85, 1.1), drag: K.drag, grav: K.grav, w: K.w, n: K.trail, glit: K.glit || 0, c, acc: 1, hot: 1, seed: Math.random() * 100 });
+  Q.hx.length = 0; Q.hy.length = 0;
+  setA(Q.e, 'style', 'stroke:var(--fw2)');           // 剛炸開是白熱的，馬上轉成本色
 }
-function launch(p) { const R2 = rockets.find(r => !r.on); if (!R2) { burst(p); p.burst = 1; return; } Object.assign(R2, { on: 1, p, t: 0, x0: p.x + rnd(-30, 30) }); }
+function glitter(x, y, c) { const G = grab(glits); if (!G) return; Object.assign(G, { on: 1, t: 0, x, y, life: rnd(.4, .9), seed: Math.random() * 100 }); setA(G.e, 'style', `fill:var(--${Math.random() < .5 ? 'fw2' : c})`); }
+let fwPlan = [], fwFount = [];
+function planFire() {
+  const P2 = []; let sd = 11;
+  const r2 = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  const add = (t, x, y, k, c, c2, s = 1) => P2.push({ t, x, y, k, c, c2, s });
+  // 開場（第 2 小節）：中央一朵金色大菊，兩旁金色牡丹
+  add(2, 800, 125, 'chrys', 'fw1', 'fw2', 1.15); add(2, 450, 175, 'peony', 'fw1', 'fw3', .8); add(2, 1150, 175, 'peony', 'fw1', 'fw3', .8);
+  add(2.66, 280, 150, 'peony', 'fw4', 'fw2', .72); add(3.33, 1320, 145, 'peony', 'fw5', 'fw2', .72);
+  // 一對土星環、椰子樹
+  add(4, 560, 140, 'ring', 'fw5', 'fw4', .92); add(4, 1040, 140, 'ring', 'fw4', 'fw5', .92);
+  add(4.66, 800, 185, 'peony', 'fw6', 'fw2', .78); add(5.33, 240, 185, 'palm', 'fw1', '', .9); add(5.33, 1360, 185, 'palm', 'fw1', '', .9);
+  add(6, 800, 130, 'chrys', 'fw7', 'fw2', 1.2); add(6.66, 410, 125, 'peony', 'fw3', 'fw1', .92); add(7.33, 1190, 125, 'peony', 'fw8', 'fw2', .92);
+  // 由左到右一排彩虹小牡丹
+  ['fw3', 'fw1', 'fw6', 'fw5', 'fw8', 'fw7', 'fw4'].forEach((c, i) => add(8 + i * .25, 200 + i * 200, 195 - Math.sin(i / 6 * Math.PI) * 75, 'peony', c, 'fw2', .62));
+  // 兩株金色垂柳，內場的地面噴泉一起噴
+  add(10, 500, 130, 'willow', 'fw1', '', 1); add(10, 1100, 130, 'willow', 'fw1', '', 1); add(10.66, 800, 165, 'ring', 'fw3', 'fw1', 1); add(11.33, 800, 110, 'peony', 'fw5', 'fw2', .8);
+  add(12, 300, 145, 'chrys', 'fw4', 'fw2', 1); add(12.5, 1300, 145, 'chrys', 'fw5', 'fw2', 1); add(13, 640, 115, 'peony', 'fw1', 'fw3', .9); add(13.5, 960, 115, 'peony', 'fw7', 'fw2', .9);
+  // 最後一波：五彩連發，最後三株金色大垂柳蓋滿天空
+  const KS = ['peony', 'chrys', 'peony', 'ring', 'peony'], CS = ['fw3', 'fw5', 'fw1', 'fw4', 'fw6', 'fw8', 'fw7'];
+  for (let k = 0; k < 13; k++) add(14 + k * .19, 170 + ((k * 5) % 13) / 12 * 1260 + (r2() - .5) * 60, 95 + r2() * 120, KS[k % 5], CS[k % 7], 'fw2', .62 + r2() * .3);
+  add(16.5, 400, 130, 'willow', 'fw1', '', 1.2); add(16.6, 1200, 130, 'willow', 'fw1', '', 1.2); add(16.7, 800, 100, 'willow', 'fw1', '', 1.3); add(16.7, 800, 100, 'chrys', 'fw2', '', .7);
+  fwPlan = P2.map(p => Object.assign(p, { launched: 0, burst: 0 }));
+  fwFount = [260, 530, 800, 1070, 1340].map((x, i) => ({ x, t0: 9.9 + Math.abs(i - 2) * .12, t1: 12.3 })).concat([395, 800, 1205].map(x => ({ x, t0: 15.6, t1: 17.6 })));
+}
+function launch(p) { const R2 = grab(rockets); if (!R2) { burst(p); p.burst = 1; return; } Object.assign(R2, { on: 1, p, t: 0, x0: p.x + (800 - p.x) * .3 + rnd(-24, 24), ph: Math.random() * 6 }); }
 function burst(p) {
-  const st = `fill:var(--${p.c})`;
-  for (let k = 0; k < p.n; k++) {
-    const Q = parts.find(q => !q.on); if (!Q) break;
-    const a = k / p.n * Math.PI * 2 + rnd(-.08, .08), sp = p.sp * rnd(.85, 1.1);
-    Object.assign(Q, { on: 1, t: 0, x: p.x, y: p.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: rnd(1.5, 2) });
-    setA(Q.e, 'style', st);
+  const K = FWT[p.k], s = p.s, tilt = rnd(-.5, .5), off = Math.random() * 6.283;
+  for (let k = 0; k < K.n; k++) {
+    const a = k / K.n * 6.283 + off + (p.k === 'ring' ? 0 : rnd(-.07, .07));
+    const sp = K.sp * s * (p.k === 'ring' ? 1 : p.k === 'willow' ? rnd(.5, 1.05) : rnd(.9, 1.06));
+    let vx = Math.cos(a) * sp, vy = Math.sin(a) * sp;
+    if (p.k === 'ring') { vy *= .36; const c = Math.cos(tilt), sn = Math.sin(tilt); [vx, vy] = [vx * c - vy * sn, vx * sn + vy * c]; }
+    if (p.k === 'palm') vy -= 50;
+    spark(p.x, p.y, vx, vy, K, p.c);
   }
-  flashK = Math.max(flashK, .05);
-  sfx(t => { noiseBurst(t, .9, .12, 140, 'lowpass'); for (let k = 0; k < 5; k++) noiseBurst(t + .3 + k * .08 + Math.random() * .05, .03, .025, 5000, 'highpass'); });
+  if (p.c2 && (p.k === 'peony' || p.k === 'chrys' || p.k === 'ring')) for (let k = 0; k < FWT.inner.n; k++) { const a = k / FWT.inner.n * 6.283 + off, sp = FWT.inner.sp * s * rnd(.8, 1.1); spark(p.x, p.y, Math.cos(a) * sp, Math.sin(a) * sp, FWT.inner, p.c2); }
+  const Gl = grab(fwGlows); if (Gl) { Object.assign(Gl, { on: 1, t: 0, x: p.x, y: p.y, s }); setA(Gl.e, 'fill', `url(#g-${p.c})`); }
+  const Co = grab(fwCores); if (Co) Object.assign(Co, { on: 1, t: 0, x: p.x, y: p.y, s });
+  if (s >= .9) for (let k = 0; k < 2; k++) { const S = grab(smokes); if (S) Object.assign(S, { on: 1, t: -.5 - k * .3, x: p.x + rnd(-40, 40) * s, y: p.y + rnd(-30, 30) * s, s }); }
+  if (s >= .9) fans.forEach(f => { if (Math.random() < .3) f.cheer = Math.max(f.cheer, rnd(.8, 1.4)); });
+  sfx(t => { noiseBurst(t, .9, .07 + s * .06, 140, 'lowpass'); for (let k = 0; k < 5; k++) noiseBurst(t + .3 + k * .08 + Math.random() * .05, .03, .025, 5000, 'highpass'); });
+}
+function clearFire() {
+  [parts, rockets, glits, fwCores, fwGlows, smokes].forEach(a => a.forEach(q => { q.on = 0; setA(q.e, 'opacity', '0'); }));
+  fwFount = [];
 }
 
 /* ---------------- ④ 動畫：表演（篷車大賽、大看台煙火） ---------------- */
@@ -923,7 +1019,7 @@ function endShow(natural) {
   $('btnRace').classList.remove('on'); $('btnFire').classList.remove('on');
   show.on = '';
   wagons.forEach(w => setA(w.stove, 'opacity', '0'));
-  parts.forEach(q => { q.on = 0; setA(q.e, 'opacity', '0'); }); rockets.forEach(r => { r.on = 0; setA(r.e, 'opacity', '0'); });
+  clearFire(); litQ = -1;
   if (natural && show.pre) restoreState(show.pre);
   show.pre = null;
 }
@@ -960,7 +1056,7 @@ onAct(cityHit, () => say(1000, 160, nextLine('city', ['卡加利市中心', '牛
 onAct(wheelHit, () => { wheelBoost = 4; sfx(t => [74, 78, 81].forEach((n, i) => tone(hz(n), t + i * .12, .4, .015, sfxBus, 'triangle'))); say(1470, 80, nextLine('wheel', ['牛仔節園區的遊樂園', '晚上摩天輪的燈全部亮起來', '摩天輪轉快一點！'])); });
 onAct(dropHit, () => { dropKick = 1; say(1343, 110, nextLine('drop', ['自由落體：升到頂端……', '一口氣掉下來！'])); });
 onAct(mtnHit, () => say(300, 200, nextLine('mtn', ['洛磯山脈：往西開車一個多小時就到', '夏天傍晚，太陽從山後落下', '山頂的雪到七月還沒融完'])));
-onAct(crowdHit, () => { fans.forEach(f => f.cheer = 2 + Math.random() * .6); sparkle(800, 520, 10, 24); sfx(t => { for (let k = 0; k < 8; k++) noiseBurst(t + k * .09, .04, .03, 2600); }); say(800, 500, nextLine('crowd', ['看台上的人都戴牛仔帽', '牛仔節每年七月上旬，一共十天', '揮帽子幫篷車加油！'])); });
+onAct(crowdHit, () => { fans.forEach(f => { f.cheer = 2 + Math.random() * .8; f.big = f.cheer; }); sparkle(800, 520, 10, 24); sfx(t => { for (let k = 0; k < 8; k++) noiseBurst(t + k * .09, .04, .03, 2600); }); say(800, 500, nextLine('crowd', ['看台上的人都戴牛仔帽', '牛仔節每年七月上旬，一共十天', '揮帽子幫篷車加油！', '大看台坐滿了人，還有人舉著楓葉旗'])); });
 onAct(skyHit, () => { if (darkK > .6) { say(800, 110, '亞伯達的夏夜，天黑得很晚'); return; } magpies.forEach(m => m.boost = 2.4); say(800, 110, nextLine('sky', ['黑嘴喜鵲：卡加利很常見的鳥', '黑白分明，尾巴很長'])); sfx(t => [0, .14, .28].forEach(k => tone(hz(84), t + k, .07, .008, sfxBus, 'square'))); });
 onAct(roofHit, () => { roofFlash = 1.2; say(800, 60, nextLine('roof', ['大看台的屋頂，晚上打燈照亮賽道', '篷車賽之後還有大看台的夜間表演'])); });
 onAct(trackHit, e => { const p = svgPt(e) || [800, 480]; for (let k = 0; k < 5; k++) puff(p[0] + rnd(-20, 20), p[1], 1); say(p[0], p[1] - 50, nextLine('track', ['半英里長的泥土賽道', '被叫作「地獄半英里」', '每晚分好幾輪比賽'])); sfx(t => noiseBurst(t, .3, .04, 400, 'lowpass')); });
@@ -1052,13 +1148,17 @@ function frame(now) {
       if (tb > 11.2 && show.said === 3) { show.said = 4; say(800, 400, '最後衝刺，從大看台前面衝過！'); }
       if (show.winner < 0 && tb > 10.6) wagons.forEach((w, i) => { if (show.winner < 0 && frontX(i, tb - 10.6) + 125 * (.86 + i * .04) > finishX) { show.winner = i; say(finishX, 400, `${TEAM[i][2]} 號篷車第一個衝過終點！`); sparkle(finishX, 400, 12, 30); } });
       // 篷車經過看台前，觀眾跳起來揮帽子
-      if (tb > 10.6 && tb < 19) wagons.forEach((w, i) => { const fx = frontX(i, tb - 10.6) + 60; fans.forEach(f => { if (Math.abs(f.x - fx) < 110) f.cheer = Math.max(f.cheer, 1.2); }); });
+      if (tb > 10.6 && tb < 19) wagons.forEach((w, i) => { const fx = frontX(i, tb - 10.6) + 60; fans.forEach(f => { if (Math.abs(f.x - fx) < 170) { f.cheer = Math.max(f.cheer, 1.4); f.big = Math.max(f.big || 0, .6); } }); });
       // 蹄聲（音效）：篷車在前直線時最大聲
       if (actx && soundOn) { hoofT -= dt; if (hoofT < 0) { hoofT = .42; const near = tb > 10.8 && tb < 18.5 ? .09 : tb > 3.4 && tb < 10.5 ? .035 : 0; if (near) sfx(t => gallop(t, near)); } }
     } else {
       setCine(Math.min(1, k / 2.5, (show.dur - k) / 2.5), 800, 160);
       fwPlan.forEach(p => { if (!p.launched && tb >= p.t - 1) { p.launched = 1; launch(p); sfx(t => noiseBurst(t, .6, .02, 3000, 'highpass')); } });
-      if (tb > 15 && show.said === 0) { show.said = 1; say(800, 300, '最後一波，整片天空都是煙火！'); fans.forEach(f => f.cheer = 3); }
+      // 放煙火時看台的燈先暗下來，天空才漂亮
+      const fk = Math.min(1, k / 2.5, (show.dur - k) / 2), L0 = clamp((darkK - .05) / .45, 0, 1);
+      standLights.forEach(s => setA(s.e, 'opacity', (L0 * (1 - .8 * fk)).toFixed(2)));
+      if (tb > 9.9 && show.said === 0) { show.said = 1; say(800, 300, '內場的噴泉煙火也點起來了！'); }
+      if (tb > 13.9 && show.said === 1) { show.said = 2; say(800, 330, '最後一波，整片天空都是煙火！'); fans.forEach(f => { f.cheer = 5.5; f.big = 5.5; }); }
     }
     if (k >= show.dur) { endShow(true); setCine(0); }
   } else {
@@ -1117,7 +1217,7 @@ function frame(now) {
     wheelBulbs.forEach((b, i) => setA(b, 'opacity', (.55 + lit * .45 * ((i + step + (wheelBoost > 0 ? 1 : 0)) % 2 ? 1 : .6)).toFixed(2)));
   }
   roofFlash = Math.max(0, roofFlash - dt);
-  if (roofFlash > 0 || lit < 1) standLights.forEach((s, i) => setA(s.e, 'opacity', Math.max(lit, roofFlash > 0 ? .8 : 0).toFixed(1)));
+  if (show.on !== 'fire' && (roofFlash > 0 || lit < 1)) standLights.forEach((s, i) => setA(s.e, 'opacity', Math.max(lit, roofFlash > 0 ? .8 : 0).toFixed(1)));
   // —— 篷車與騎手 ——
   wagons.forEach((w, i) => placeWagon(w, wagonPath(i, showTb), dt, slow));
   riders.forEach((r, i) => {
@@ -1142,30 +1242,80 @@ function frame(now) {
     D.x += D.vx * dt; D.y -= 7 * dt;
     setA(D.e, 'cx', f1(D.x)); setA(D.e, 'cy', f1(D.y)); setA(D.e, 'r', f1((5 + u * 16) * D.s * 1.4)); setA(D.e, 'opacity', (.55 * (1 - u)).toFixed(2));
   });
-  // —— 看台上的觀眾：揮帽子加油；下雨時按住帽子 ——
+  // —— 看台上的觀眾：平常東張西望、三三兩兩舉手歡呼，偶爾玩波浪舞；下雨時按住帽子 ——
+  const fireOn = show.on === 'fire' && darkK > .5;
+  if (!reduced.matches) {
+    crowdT -= dt; if (crowdT < 0) { crowdT = rnd(.18, .5) * (rainK > .5 ? 4 : 1); const f = fans[(Math.random() * fans.length) | 0]; f.cheer = Math.max(f.cheer, rnd(.8, 1.5)); }
+    waveT -= dt; if (waveT < 0) { waveT = rnd(17, 26); if (!show.on && rainK < .5) { waveX = -80; } }
+    if (waveX != null) { waveX += 560 * dt; fans.forEach(f => { if (Math.abs(f.x - waveX) < 50) f.cheer = Math.max(f.cheer, .75), f.big = .75; }); if (waveX > 1700) waveX = null; }
+  }
+  let nCheer = 0;
+  vendor.x += vendor.dir * 30 * dt * slow; if (vendor.x > 1500) vendor.dir = -1; if (vendor.x < 100) vendor.dir = 1;
+  setA(vendor.g, 'transform', `translate(${f1(vendor.x)} ${f1(531 - Math.abs(Math.sin(ts * 5.4)) * 1.6)}) scale(${vendor.dir} 1)`);
   fans.forEach((f, i) => {
-    f.cheer = Math.max(0, f.cheer - dt);
-    const c = f.cheer > 0 ? 1 : 0, wave = Math.sin(ts * 9 + f.ph);
-    const hold = rainK > .5 && !c;
-    const aR = c ? 150 + wave * 18 : hold ? 165 : 8 + Math.sin(ts * .8 + f.ph) * 4;
-    const aL = c && i % 2 ? 140 - wave * 16 : 6;
+    f.cheer = Math.max(0, f.cheer - dt); f.big = Math.max(0, (f.big || 0) - dt);
+    const c = f.cheer > 0 ? 1 : 0; if (c) nCheer++;
+    f.k += (c - f.k) * Math.min(1, dt * 9);
+    const k = f.k, wave = Math.sin(ts * 9 + f.ph), slowW = Math.sin(ts * .8 + f.ph);
+    const hold = rainK > .5 && !c && f.hatG;
+    const up = f.prop ? 1 : (f.phone && fireOn ? 1 : 0);
+    if (f.phone) setA(f.phone, 'opacity', up ? '1' : '0');
+    const rest = hold ? 165 : up ? 150 + Math.round(slowW * 8) : 8 + Math.round(slowW * 4);
+    const aR = lerp(rest, 150 + wave * 18, k * (f.phone && fireOn ? 0 : 1));
+    const aL = f.both || f.big > 0 ? k * (140 - wave * 16) + 6 : 6;
     setA(f.arms[1], 'transform', `translate(10 -24) rotate(${f1(-aR)})`);
     setA(f.arms[0], 'transform', `translate(-10 -24) rotate(${f1(aL)})`);
-    if (f.hatG) setA(f.hatG, 'transform', c && i % 3 === 0 ? `translate(${f1(14 + wave * 4)} -14) rotate(${f1(wave * 20)} 0 -44)` : 'translate(0 0)');
-    setA(f.inner, 'transform', `translate(0 ${f1(c ? -Math.abs(Math.sin(ts * 7 + f.ph)) * 4 : 0)})`);
+    if (f.hatG) setA(f.hatG, 'transform', f.waveHat && k > .5 ? `translate(${f1(14 + wave * 4)} -14) rotate(${f1(wave * 20)} 0 -44)` : 'translate(0 0)');
+    // 頭慢慢轉向旁邊的人聊天；歡呼時整個人跳起來
+    setA(f.hd, 'transform', `translate(${(Math.round(Math.sin(ts * .5 + f.ph * 3) * 3) * .6).toFixed(1)} 0)`);
+    const jump = f.rider ? 0 : -Math.abs(Math.sin(ts * 7 + f.ph)) * (f.big > 0 ? 9 : f.carry ? 2 : 5) * k;
+    setA(f.inner, 'transform', `translate(0 ${f1(jump)})`);
   });
-  // —— 煙火 ——
+  cheerLv += (nCheer / fans.length - cheerLv) * Math.min(1, dt * 3);
+  if (actx && soundOn && cheerLv > .25) { clapT -= dt; if (clapT < 0) { clapT = rnd(.03, .09); sfx(t => noiseBurst(t, .03, .012 + cheerLv * .02, rnd(1800, 3200))); } }
+  walkers.forEach(w => { w.x += w.v * dt * slow; if (w.x > 1612) w.v = -Math.abs(w.v); if (w.x < 1262) w.v = Math.abs(w.v); setA(w.g, 'transform', `translate(${f1(w.x)} ${f1(312 - Math.abs(Math.sin(ts * 6 + w.ph)) * .8)})`); });
+  // —— 煙火（HEAD：在火花最前端多畫一個小圈，看起來頭比尾巴亮） ——
+  const HEAD = 'm-.9 0a.9 .9 0 1 0 1.8 0a.9 .9 0 1 0-1.8 0';
+  if (show.on === 'fire') fwFount.forEach(F => { if (showTb > F.t0 && showTb < F.t1) for (let k = 0; k < (Math.random() < dt * 55 ? 2 : Math.random() < dt * 55 ? 1 : 0); k++) spark(F.x + rnd(-3, 3), 341, rnd(-42, 42), -rnd(225, 335), FWT.gerb, Math.random() < .3 ? 'fw2' : 'fw1'); });
   rockets.forEach(R2 => {
     if (!R2.on) return; R2.t += dt; const u = R2.t;
     if (u >= 1) { R2.on = 0; setA(R2.e, 'opacity', '0'); if (!R2.p.burst) { R2.p.burst = 1; burst(R2.p); } return; }
-    setA(R2.e, 'cx', f1(lerp(R2.x0, R2.p.x, u))); setA(R2.e, 'cy', f1(lerp(440, R2.p.y, 1 - (1 - u) * (1 - u)))); setA(R2.e, 'opacity', '0.9');
+    let d = '';
+    for (let j = 0; j < 4; j++) { const v = Math.max(0, u - j * .05), e = 1 - (1 - v) * (1 - v); d += (j ? 'L' : 'M') + f1(lerp(R2.x0, R2.p.x, v) + Math.sin(v * 10 + R2.ph) * 3 * (1 - v)) + ' ' + f1(lerp(341, R2.p.y, e)); }
+    R2.e.setAttribute('d', d); setA(R2.e, 'opacity', (.95 - u * .5).toFixed(2));
   });
   parts.forEach(Q => {
     if (!Q.on) return; Q.t += dt; const u = Q.t / Q.life;
-    if (u >= 1) { Q.on = 0; setA(Q.e, 'opacity', '0'); return; }
-    Q.vx *= 1 - 1.3 * dt; Q.vy = Q.vy * (1 - 1.3 * dt) + 34 * dt;
-    Q.x += Q.vx * dt; Q.y += Q.vy * dt;
-    setA(Q.e, 'cx', f1(Q.x)); setA(Q.e, 'cy', f1(Q.y)); setA(Q.e, 'opacity', (1 - u * u).toFixed(2));
+    if (u >= 1) { Q.on = 0; setA(Q.e, 'opacity', '0'); if (Q.glit && Math.random() < .55) glitter(Q.x, Q.y, Q.c); return; }
+    Q.acc += dt; if (Q.acc >= .05) { Q.acc = 0; Q.hx.unshift(Q.x); Q.hy.unshift(Q.y); if (Q.hx.length > Q.n) { Q.hx.pop(); Q.hy.pop(); } }
+    const dk = Math.exp(-Q.drag * dt); Q.vx *= dk; Q.vy = Q.vy * dk + Q.grav * dt; Q.x += Q.vx * dt; Q.y += Q.vy * dt;
+    let d = 'M' + f1(Q.x) + ' ' + f1(Q.y) + HEAD + 'M' + f1(Q.x) + ' ' + f1(Q.y); for (let j = 0; j < Q.hx.length; j++) d += 'L' + f1(Q.hx[j]) + ' ' + f1(Q.hy[j]);
+    Q.e.setAttribute('d', d);
+    if (Q.hot && u > .1) { Q.hot = 0; setA(Q.e, 'style', `stroke:var(--${Q.c})`); }
+    let op = u < .5 ? 1 : 1 - (u - .5) / .5; if (Q.glit && u > .45 && Math.sin(ts * 38 + Q.seed) < 0) op *= .3;
+    setA(Q.e, 'opacity', op.toFixed(2)); setA(Q.e, 'stroke-width', (Q.w * (1 - u * .45)).toFixed(1));
+  });
+  glits.forEach(G => {
+    if (!G.on) return; G.t += dt; const u = G.t / G.life;
+    if (u >= 1) { G.on = 0; setA(G.e, 'opacity', '0'); return; }
+    G.y += 16 * dt;
+    setA(G.e, 'transform', `translate(${f1(G.x)} ${f1(G.y)}) scale(${((Math.sin(ts * 30 + G.seed) > 0 ? 1 : .35) * (1 - u * .6)).toFixed(2)})`); setA(G.e, 'opacity', '1');
+  });
+  fwCores.forEach(Co => {
+    if (!Co.on) return; Co.t += dt; const u = Co.t / .32;
+    if (u >= 1) { Co.on = 0; setA(Co.e, 'opacity', '0'); return; }
+    setA(Co.e, 'transform', `translate(${f1(Co.x)} ${f1(Co.y)}) scale(${((.3 + u * 1.5) * Co.s).toFixed(2)}) rotate(${f1(u * 30)})`); setA(Co.e, 'opacity', (1 - u * u).toFixed(2));
+  });
+  fwGlows.forEach(Gl => {
+    if (!Gl.on) return; Gl.t += dt; const u = Gl.t / 1.4;
+    if (u >= 1) { Gl.on = 0; setA(Gl.e, 'opacity', '0'); return; }
+    setA(Gl.e, 'cx', f1(Gl.x)); setA(Gl.e, 'cy', f1(Gl.y)); setA(Gl.e, 'r', f1((130 + 110 * Math.sqrt(u)) * Gl.s)); setA(Gl.e, 'opacity', (Math.min(1, u * 14) * (1 - u)).toFixed(2));
+  });
+  smokes.forEach(S => {
+    if (!S.on) return; S.t += dt; if (S.t < 0) return; const u = S.t / 5;
+    if (u >= 1) { S.on = 0; setA(S.e, 'opacity', '0'); return; }
+    S.x += 9 * dt; S.y += 3 * dt;
+    setA(S.e, 'cx', f1(S.x)); setA(S.e, 'cy', f1(S.y)); setA(S.e, 'r', f1((34 + u * 46) * S.s)); setA(S.e, 'opacity', (.09 * Math.sin(u * Math.PI)).toFixed(3));
   });
   // —— 火花 ——
   [...$('sparks').children].forEach(c => { if (c.__t == null) return; c.__t += dt; const k = c.__t / .7; c.setAttribute('cx', f1(c.__x + Math.cos(c.__a) * c.__r * k)); c.setAttribute('cy', f1(c.__y + Math.sin(c.__a) * c.__r * k)); c.setAttribute('opacity', (1 - k).toFixed(2)); if (k >= 1) c.remove(); });
