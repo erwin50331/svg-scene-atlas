@@ -256,7 +256,7 @@
   $("statScenes").textContent = SCENES.length;
   // 總數不設上限：分母跟著作品數放大；觀眾許願的作品另外註明
   const goal = Math.max(SITE.goal || 0, SCENES.length), wishN = SCENES.filter((s) => s.wish).length;
-  $("statGoal").textContent = goal ? `／${goal}` : "";
+  $("statGoal").textContent = " 組";   // 不顯示分母（2026-12-14 作者決定：總數不設目標）
   if ($("statWish")) $("statWish").textContent = wishN ? `含 ${wishN} 組觀眾許願` : "";
   $("statStyles").textContent = usedStyles.length;
   $("statRegions").textContent = regions.filter((r) => !["原創地點", "太空", "深海", "高空"].includes(r)).length;
