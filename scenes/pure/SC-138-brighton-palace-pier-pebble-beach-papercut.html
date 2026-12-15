@@ -665,11 +665,12 @@ const polyY = (pts, x) => { if (x <= pts[0][0]) return pts[0][1]; for (let i = 1
 const BT = [[-40, 396], [560, 396], [660, 405], [780, 422], [920, 437], [1100, 445], [1660, 449]];      // 海灘的上緣（左邊接步道，右邊是水邊）
 const beachTop = x => polyY(BT, x);
 const RB = ['r1', 'r2', 'r3', 'r4', 'r5', 'r6'];   // 彩虹六色
-// 人物描邊：依物件的縮放反算擴邊半徑，遠近的人外框都一樣細
+// 人物投影：跟其他剪紙一樣往右下投一片柔和的影子，人像紙片浮在卵石上（依縮放反算，遠近影子差不多大）
 const INK = {};
-function inkF(sc) { const r = (.6 / sc).toFixed(2); if (!INK[r]) { const id = 'ink' + r.replace('.', '_'), f = el('filter', { id, x: '-30%', y: '-30%', width: '160%', height: '160%', 'color-interpolation-filters': 'sRGB' }, $('scene').querySelector('defs'));
-  el('feMorphology', { in: 'SourceAlpha', operator: 'dilate', radius: r, result: 'd' }, f); el('feFlood', { style: 'flood-color:var(--ink)', result: 'c' }, f); el('feComposite', { in: 'c', in2: 'd', operator: 'in', result: 'o' }, f);
-  const m = el('feMerge', {}, f); el('feMergeNode', { in: 'o' }, m); el('feMergeNode', { in: 'SourceGraphic' }, m); INK[r] = `url(#${id})`; } return INK[r]; }
+function inkF(sc) { const r = (1 / Math.sqrt(sc)).toFixed(2); if (!INK[r]) { const id = 'psh' + r.replace('.', '_'), f = el('filter', { id, x: '-30%', y: '-30%', width: '170%', height: '170%', 'color-interpolation-filters': 'sRGB' }, $('scene').querySelector('defs'));
+  el('feOffset', { in: 'SourceAlpha', dx: f1(2.8 * r), dy: f1(3.4 * r), result: 'o' }, f); el('feGaussianBlur', { in: 'o', stdDeviation: f1(.9 * r), result: 'b' }, f);
+  el('feFlood', { style: 'flood-color:var(--shadow)', 'flood-opacity': .7, result: 'c' }, f); el('feComposite', { in: 'c', in2: 'b', operator: 'in', result: 's' }, f);
+  const m = el('feMerge', {}, f); el('feMergeNode', { in: 's' }, m); el('feMergeNode', { in: 'SourceGraphic' }, m); INK[r] = `url(#${id})`; } return INK[r]; }
 const ell = (x, y, r, ry) => `M${f1(x - r)} ${f1(y)} a${f1(r)} ${f1(ry)} 0 1 0 ${f1(r * 2)} 0 a${f1(r)} ${f1(ry)} 0 1 0 ${f1(-r * 2)} 0Z`;
 
 /* ---------------- ② 場景：天空（星星、紙雲） ---------------- */
@@ -898,7 +899,7 @@ const TOWEL = [['m1'], ['m2'], ['m9'], ['m7'], ['m1', 'm6', 'm1'], ['m9', 'm6', 
 const bathers = [];
 function sunbather(parent, x, y, s, dir, pose) {
   const g = G(parent, { transform: `translate(${f1(x)} ${f1(y)}) scale(${f1(s * dir)} ${f1(s)})` }), sk = pick(SKIN), tr = pick(TRUNK), hr = pick(HAIR), top = srnd() < .3;
-  const mat = G(g); E(0, 1, 40, 4, 'f-shadow', mat, { opacity: .3 }); const cols = pick(TOWEL); cols.forEach((c, i) => P(`M${f1(-38 + i * (76 / cols.length))} 1 l7 -10 h${f1(76 / cols.length)} l-7 10Z`, 'f-' + c, mat));
+  const mat = G(g, { filter: inkF(s) }); const cols = pick(TOWEL); cols.forEach((c, i) => P(`M${f1(-38 + i * (76 / cols.length))} 1 l7 -10 h${f1(76 / cols.length)} l-7 10Z`, 'f-' + c, mat));
   const mk = () => { const q = G(g, { opacity: 0, filter: inkF(s) }); return [q, (d, c, w) => P(d, 's-' + c, q, { fill: 'none', 'stroke-width': w, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' })]; };
   const [lie, a] = mk(), [sit, b] = mk();
   if (pose === 0) {                     // 仰躺，一手枕在頭後
