@@ -166,13 +166,6 @@ body>.wrap>.stage{width:100%!important;max-width:100%!important;margin:0!importa
   <figure class="stage">
   <svg id="scene" viewBox="0 0 1600 600" role="img" aria-label="剪紙層疊風格的英國布萊頓海濱：近處是滿地鵝卵石的海灘與藍白條紋躺椅，左邊是薄荷綠欄杆的海濱大道、拱廊小店與攝政時期的白色旅館，皇宮碼頭從岸邊伸進英吉利海峽，上面有圓頂遊樂廳、螺旋溜滑梯和雲霄飛車；街上掛著彩虹旗與彩虹三角旗">
     <defs>
-      <!-- 人物描邊：把形狀往外擴一圈，填深色墊在底下（海灘上的人才不會跟卵石混在一起） -->
-      <filter id="inkOl" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB">
-        <feMorphology in="SourceAlpha" operator="dilate" radius="1.3" result="d"/>
-        <feFlood style="flood-color:var(--ink)" result="c"/>
-        <feComposite in="c" in2="d" operator="in" result="o"/>
-        <feMerge><feMergeNode in="o"/><feMergeNode in="SourceGraphic"/></feMerge>
-      </filter>
       <linearGradient id="skyG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="sc-sky1"/><stop offset=".56" class="sc-sky2"/></linearGradient>
       <radialGradient id="sunGlow"><stop offset=".15" style="stop-color:var(--sun);stop-opacity:.8"/><stop offset="1" style="stop-color:var(--sun);stop-opacity:0"/></radialGradient>
       <radialGradient id="moonGlow"><stop offset=".3" style="stop-color:var(--moon);stop-opacity:.35"/><stop offset="1" style="stop-color:var(--moon);stop-opacity:0"/></radialGradient>
@@ -672,6 +665,11 @@ const polyY = (pts, x) => { if (x <= pts[0][0]) return pts[0][1]; for (let i = 1
 const BT = [[-40, 396], [560, 396], [660, 405], [780, 422], [920, 437], [1100, 445], [1660, 449]];      // 海灘的上緣（左邊接步道，右邊是水邊）
 const beachTop = x => polyY(BT, x);
 const RB = ['r1', 'r2', 'r3', 'r4', 'r5', 'r6'];   // 彩虹六色
+// 人物描邊：依物件的縮放反算擴邊半徑，遠近的人外框都一樣細
+const INK = {};
+function inkF(sc) { const r = (.75 / sc).toFixed(2); if (!INK[r]) { const id = 'ink' + r.replace('.', '_'), f = el('filter', { id, x: '-30%', y: '-30%', width: '160%', height: '160%', 'color-interpolation-filters': 'sRGB' }, $('scene').querySelector('defs'));
+  el('feMorphology', { in: 'SourceAlpha', operator: 'dilate', radius: r, result: 'd' }, f); el('feFlood', { style: 'flood-color:var(--ink)', result: 'c' }, f); el('feComposite', { in: 'c', in2: 'd', operator: 'in', result: 'o' }, f);
+  const m = el('feMerge', {}, f); el('feMergeNode', { in: 'o' }, m); el('feMergeNode', { in: 'SourceGraphic' }, m); INK[r] = `url(#${id})`; } return INK[r]; }
 const ell = (x, y, r, ry) => `M${f1(x - r)} ${f1(y)} a${f1(r)} ${f1(ry)} 0 1 0 ${f1(r * 2)} 0 a${f1(r)} ${f1(ry)} 0 1 0 ${f1(-r * 2)} 0Z`;
 
 /* ---------------- ② 場景：天空（星星、紙雲） ---------------- */
@@ -813,23 +811,23 @@ const bulbB = P(BULB, '', bulbs, { fill: 'none', style: 'stroke:var(--lamp)', 's
 strips.push({ g: waveStrip($('wavesFront'), 394, 'sea3', 12), a: 24, v: .36, ph: 4 }, { g: waveStrip($('wavesFront'), 420, 'sea4', 12), a: 28, v: .3, ph: 1 });
 const seaHit = HIT(600, 384, 1000, 62, $('wavesFront'), '海浪');
 const swim = $('swim');
-const swimmers = [[700, 436], [760, 430], [900, 438], [980, 432], [1030, 440], [1090, 426], [1130, 436], [1180, 438], [1240, 436], [1300, 428], [1370, 438], [1420, 430], [1470, 440], [1530, 438], [1580, 428], [1260, 420]].map(([x, y], i) => { const g = G(swim, { filter: 'url(#inkOl)' }); P('M-9 2 q4.5 -4 9 0 q4.5 -4 9 0', 's-foam', g, { fill: 'none', 'stroke-width': 1.6, 'stroke-linecap': 'round' }); C(0, -3, 4.2, 'f-' + ['skin1', 'skin2', 'skin1', 'skin3', 'skin1'][i % 5], g); P('M-4 -5 Q0 -10 4 -5Z', 'f-' + ['m2', 'hair1', 'm3', 'hair1', 'hair2'][i % 5], g); return { g, x, y, ph: sr(0, 6) }; });
-const sups = [[1160, 414, 'm6', 'skin1', 1], [1340, 420, 'c3', 'skin4', -1], [820, 418, 'm2', 'skin2', 1], [1480, 412, 'm6', 'skin1', -1]].map(([x, y, bc, cc, dir]) => { const g = G(swim), inn = G(g, { filter: 'url(#inkOl)' }); P('M-24 0 Q0 5 24 0 Q0 -4 -24 0Z', 'f-' + bc, inn); P('M-2 -1 V-12 M3 -1 V-12', 's-pants', inn, { 'stroke-width': 2.6, 'stroke-linecap': 'round' }); R(-4, -25, 9, 14, 'f-' + cc, inn, { rx: 3 }); R(-4, -16, 9, 5, 'f-m1', inn); C(.5, -29, 4, 'f-' + cc, inn); P('M-3.5 -31 Q.5 -36 4.5 -31Z', 'f-hair1', inn); const pad = P('M4 -22 L14 6', 's-wood', inn, { 'stroke-width': 1.6, 'stroke-linecap': 'round' }); return { g, inn, pad, x, y, dir, wob: 0 }; });
+const swimmers = [[700, 436], [760, 430], [900, 438], [980, 432], [1030, 440], [1090, 426], [1130, 436], [1180, 438], [1240, 436], [1300, 428], [1370, 438], [1420, 430], [1470, 440], [1530, 438], [1580, 428], [1260, 420]].map(([x, y], i) => { const g = G(swim, { filter: inkF(1) }); P('M-9 2 q4.5 -4 9 0 q4.5 -4 9 0', 's-foam', g, { fill: 'none', 'stroke-width': 1.6, 'stroke-linecap': 'round' }); C(0, -3, 4.2, 'f-' + ['skin1', 'skin2', 'skin1', 'skin3', 'skin1'][i % 5], g); P('M-4 -5 Q0 -10 4 -5Z', 'f-' + ['m2', 'hair1', 'm3', 'hair1', 'hair2'][i % 5], g); return { g, x, y, ph: sr(0, 6) }; });
+const sups = [[1160, 414, 'm6', 'skin1', 1], [1340, 420, 'c3', 'skin4', -1], [820, 418, 'm2', 'skin2', 1], [1480, 412, 'm6', 'skin1', -1]].map(([x, y, bc, cc, dir]) => { const g = G(swim), inn = G(g, { filter: inkF(1) }); P('M-24 0 Q0 5 24 0 Q0 -4 -24 0Z', 'f-' + bc, inn); P('M-2 -1 V-12 M3 -1 V-12', 's-pants', inn, { 'stroke-width': 2.6, 'stroke-linecap': 'round' }); R(-4, -25, 9, 14, 'f-' + cc, inn, { rx: 3 }); R(-4, -16, 9, 5, 'f-m1', inn); C(.5, -29, 4, 'f-' + cc, inn); P('M-3.5 -31 Q.5 -36 4.5 -31Z', 'f-hair1', inn); const pad = P('M4 -22 L14 6', 's-wood', inn, { 'stroke-width': 1.6, 'stroke-linecap': 'round' }); return { g, inn, pad, x, y, dir, wob: 0 }; });
 const supHit = HIT(1100, 380, 300, 44, swim, '立槳');
 // 站在及腰海水裡的人（只露出上半身；有人朝岸上揮手）
-const waders = [[690, 436, 1], [746, 440, 0], [880, 437, 0], [950, 441, 1], [1100, 439, 0], [1210, 442, 0], [1290, 437, 1], [1400, 441, 0], [1460, 437, 0], [1560, 441, 1]].map(([x, y, wave], i) => { const g = G(swim, { filter: 'url(#inkOl)' }), sk = ['skin1', 'skin4', 'skin2', 'skin1', 'skin3'][i % 5];
+const waders = [[690, 436, 1], [746, 440, 0], [880, 437, 0], [950, 441, 1], [1100, 439, 0], [1210, 442, 0], [1290, 437, 1], [1400, 441, 0], [1460, 437, 0], [1560, 441, 1]].map(([x, y, wave], i) => { const g = G(swim, { filter: inkF(1) }), sk = ['skin1', 'skin4', 'skin2', 'skin1', 'skin3'][i % 5];
   P('M0 -2 V-17', 's-' + sk, g, { 'stroke-width': 9, 'stroke-linecap': 'round' }); if (i % 3 === 1) P('M-1 -13 V-9', 's-m4', g, { 'stroke-width': 9.4 });
   C(0, -23, 4.6, 'f-' + sk, g); P('M-4.6 -24 Q0 -30 4.6 -24Z', 'f-' + ['hair1', 'hair2', 'hair1', 'm8', 'hair1'][i % 5], g);
   const arm = P(wave ? 'M3 -15 L10 -27' : 'M-3 -14 L-7 -4 M3 -14 L7 -4', 's-' + sk, g, { fill: 'none', 'stroke-width': 3, 'stroke-linecap': 'round' });
   P('M-10 -1 q5 -3 10 0 q5 -3 10 0', 's-foam', g, { fill: 'none', 'stroke-width': 1.8, 'stroke-linecap': 'round' });
   return { g, x, y, arm: wave ? arm : null, ph: sr(0, 6) }; });
 // 划獨木舟的人
-const kayaks = [[1000, 404, 'c3', 1], [1420, 400, 'm2', -1]].map(([x, y, col, dir]) => { const g = G(swim), inn = G(g, { filter: 'url(#inkOl)' });
+const kayaks = [[1000, 404, 'c3', 1], [1420, 400, 'm2', -1]].map(([x, y, col, dir]) => { const g = G(swim), inn = G(g, { filter: inkF(1) });
   P('M-26 0 Q0 6 26 0 Q0 -3 -26 0Z', 'f-' + col, inn); P('M-1 -1 V-11', 's-skin1', inn, { 'stroke-width': 7, 'stroke-linecap': 'round' }); C(0, -16, 3.8, 'f-skin4', inn); P('M-3.8 -17 Q0 -22 3.8 -17Z', 'f-hair1', inn);
   const pad = G(inn); P('M-16 -2 L16 -12', 's-wood', pad, { 'stroke-width': 1.6, 'stroke-linecap': 'round' }); P('M-18 -1 l4 -2 M14 -11 l4 -2', 's-m1', pad, { 'stroke-width': 3.6, 'stroke-linecap': 'round' });
   return { g, inn, pad, x, y, dir }; });
 // 泳圈上漂著的人
-const rings = [[1060, 428], [1340, 434]].map(([x, y], i) => { const g = G(swim, { filter: 'url(#inkOl)' }); E(0, 0, 10, 3.6, 'f-' + ['c1', 'c5'][i], g); E(0, -.6, 5, 1.6, 'f-sea3', g); P('M-3 -2 V-9', 's-skin1', g, { 'stroke-width': 6, 'stroke-linecap': 'round' }); C(-1, -13, 3.6, 'f-skin1', g); P('M-4.6 -14 Q-1 -18 2.6 -14Z', 'f-hair2', g); return { g, x, y, ph: sr(0, 6) }; });
+const rings = [[1060, 428], [1340, 434]].map(([x, y], i) => { const g = G(swim, { filter: inkF(1) }); E(0, 0, 10, 3.6, 'f-' + ['c1', 'c5'][i], g); E(0, -.6, 5, 1.6, 'f-sea3', g); P('M-3 -2 V-9', 's-skin1', g, { 'stroke-width': 6, 'stroke-linecap': 'round' }); C(-1, -13, 3.6, 'f-skin1', g); P('M-4.6 -14 Q-1 -18 2.6 -14Z', 'f-hair2', g); return { g, x, y, ph: sr(0, 6) }; });
 
 /* ---------------- ② 場景：鵝卵石海灘（燧石磨成的褐、橘、灰、米白圓石；後、中、前三層紙） ---------------- */
 function pebbleField(parent, n, topFn, y1, rMin, rMax, detail) {
@@ -884,7 +882,7 @@ function deckchair(parent, x, y, s, col, dir, who) {
   E(4, 1, 26, 4, 'f-shadow', g, { opacity: .22 });
   P('M-16 0 L8 -36 M-10 -32 L20 0 M-12 -14 H18', 's-wood', g, { fill: 'none', 'stroke-width': 2.6, 'stroke-linecap': 'round' });
   P('M-9 -31 Q-6 -10 15 -9', 's-c5', g, { fill: 'none', 'stroke-width': 7.5 }); P('M-9 -31 Q-6 -10 15 -9', 's-' + col, g, { fill: 'none', 'stroke-width': 7.5, 'stroke-dasharray': '4.5 4.5' });
-  if (who) { const p = G(g, { filter: 'url(#inkOl)' }); P('M6 -13 L19 -16 L22 -1', 's-' + who[1], p, { fill: 'none', 'stroke-width': 5.4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }); P('M-6 -27 L6 -13', 's-' + who[1], p, { 'stroke-width': 10, 'stroke-linecap': 'round' }); P('M3 -15.5 L9.5 -14.5', 's-' + who[0], p, { 'stroke-width': 7.4, 'stroke-linecap': 'round' }); if (who[5]) P('M-4.5 -24 L-1 -20.5', 's-' + who[0], p, { 'stroke-width': 7, 'stroke-linecap': 'round' }); C(-10, -35, 5.4, 'f-' + who[1], p); P('M-15.4 -36 Q-11 -43 -5 -37 Q-10 -39 -15.4 -36Z', 'f-' + who[3], p); if (who[4]) { P('M-17 -37.5 H-2', 's-' + who[4], p, { 'stroke-width': 2, 'stroke-linecap': 'round' }); P('M-14.5 -38 Q-10 -45 -5.5 -38Z', 'f-' + who[4], p); } sitters.push(p); }
+  if (who) { const p = G(g, { filter: inkF(s) }); P('M6 -13 L19 -16 L22 -1', 's-' + who[1], p, { fill: 'none', 'stroke-width': 5.4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }); P('M-6 -27 L6 -13', 's-' + who[1], p, { 'stroke-width': 10, 'stroke-linecap': 'round' }); P('M3 -15.5 L9.5 -14.5', 's-' + who[0], p, { 'stroke-width': 7.4, 'stroke-linecap': 'round' }); if (who[5]) P('M-4.5 -24 L-1 -20.5', 's-' + who[0], p, { 'stroke-width': 7, 'stroke-linecap': 'round' }); C(-10, -35, 5.4, 'f-' + who[1], p); P('M-15.4 -36 Q-11 -43 -5 -37 Q-10 -39 -15.4 -36Z', 'f-' + who[3], p); if (who[4]) { P('M-17 -37.5 H-2', 's-' + who[4], p, { 'stroke-width': 2, 'stroke-linecap': 'round' }); P('M-14.5 -38 Q-10 -45 -5.5 -38Z', 'f-' + who[4], p); } sitters.push(p); }
   return g;
 }
 function parasol(parent, x, y, s, c1, c2) { const g = G(parent, { transform: `translate(${x} ${y}) scale(${s})` }); E(6, 1, 30, 4, 'f-shadow', g, { opacity: .2 }); P('M0 0 L-5 -58', 's-wood', g, { 'stroke-width': 2.2 }); Lyr('M-42 -50 Q-8 -84 30 -58 Q-6 -62 -42 -50Z', c1, g, 2, 3, .2); P('M-22 -56 Q-8 -78 -4 -61 Q-12 -60 -22 -56Z M8 -62 Q10 -72 30 -58 Q18 -62 8 -62Z', 'f-' + c2, g); return g; }
@@ -901,7 +899,7 @@ const bathers = [];
 function sunbather(parent, x, y, s, dir, pose) {
   const g = G(parent, { transform: `translate(${f1(x)} ${f1(y)}) scale(${f1(s * dir)} ${f1(s)})` }), sk = pick(SKIN), tr = pick(TRUNK), hr = pick(HAIR), top = srnd() < .3;
   const mat = G(g); E(0, 1, 40, 4, 'f-shadow', mat, { opacity: .3 }); const cols = pick(TOWEL); cols.forEach((c, i) => P(`M${f1(-38 + i * (76 / cols.length))} 1 l7 -10 h${f1(76 / cols.length)} l-7 10Z`, 'f-' + c, mat));
-  const mk = () => { const q = G(g, { opacity: 0, filter: 'url(#inkOl)' }); return [q, (d, c, w) => P(d, 's-' + c, q, { fill: 'none', 'stroke-width': w, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' })]; };
+  const mk = () => { const q = G(g, { opacity: 0, filter: inkF(s) }); return [q, (d, c, w) => P(d, 's-' + c, q, { fill: 'none', 'stroke-width': w, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' })]; };
   const [lie, a] = mk(), [sit, b] = mk();
   if (pose === 0) {                     // 仰躺，一手枕在頭後
     a('M-18 -5 L8 -6', sk, 8); a('M6 -6 L13 -5.8', tr, 8.4); a('M13 -5.6 L30 -4.6', sk, 5); a('M-17 -8 L-26 -13 L-31 -8', sk, 3);
@@ -918,7 +916,7 @@ function sunbather(parent, x, y, s, dir, pose) {
   if (top) b('M-2 -19 L-3 -15', tr, 9.4); C(-3, -32, 5.4, 'f-' + sk, sit); P('M-8.4 -33 Q-3 -40 2.4 -34Z', 'f-' + hr, sit);
   // 站起來走路的樣子（同一個人：同樣的膚色、泳褲、頭髮）
   const h = 62 * s, w = mkPerson(parent, { h, coat: sk, skin: sk, pants: sk, deco: (bd, hh) => { bd.insertBefore(E(0, 0, hh * .26, hh * .05, 'f-shadow', null, { opacity: .22 }), bd.firstChild); P(`M${-hh * .1} ${-hh * .92} Q${-hh * .04} ${-hh * 1.05} ${hh * .1} ${-hh * .93} Q${hh * .02} ${-hh * .98} ${-hh * .1} ${-hh * .92}Z`, 'f-' + hr, bd); } });
-  w.g.setAttribute('filter', 'url(#inkOl)'); R(-h * .13, -h * .5, h * .26, h * .13, 'f-' + tr, w.body); if (top) R(-h * .12, -h * .74, h * .24, h * .09, 'f-' + tr, w.body); op(w.g, 0);
+  w.g.setAttribute('filter', inkF(1)); R(-h * .13, -h * .5, h * .26, h * .13, 'f-' + tr, w.body); if (top) R(-h * .12, -h * .74, h * .24, h * .09, 'f-' + tr, w.body); op(w.g, 0);
   const st0 = srnd();
   const o = { g, mat, lie, sit, arm, w, x, y, s, st: st0 < .78 ? 'lie' : st0 < .9 ? 'sit' : 'gone', t: sr(4, 40), k: 0, wx: 0, wdir: 1, wave: 0, mo: -1, lo: -1, so: -1 };
   bathers.push(o); return g;
@@ -978,7 +976,7 @@ const busk = G(town, { transform: 'translate(560 398)' }); E(0, 0, 9, 2, 'f-shad
 P('M-9 -24 L10 -15', 's-wood', busk, { 'stroke-width': 2, 'stroke-linecap': 'round' }); E(-2, -17, 5.6, 4.4, 'f-wood', busk); const strum = P('M5 -24 L1 -17', 's-c7', busk, { 'stroke-width': 2.6, 'stroke-linecap': 'round' }); P('M10 0 h10 l-2 -4 h-6Z', 'f-pants', busk);
 const buskHit = HIT(-14, -40, 38, 44, busk, '街頭歌手'); let strumT = 9;
 // 水邊打水漂的兩個小孩
-const kids = [[826, 446, 'm2'], [848, 449, 'm4']].map(([x, y, c], i) => { const p = mkW(f1g, 26, { coat: 'skin1', skin: 'skin1', pants: c, deco: pDeco(null) }); p.g.setAttribute('filter', 'url(#inkOl)'); p.x = x; p.y = y; p.dir = 1; placePerson(p); return p; });
+const kids = [[826, 446, 'm2'], [848, 449, 'm4']].map(([x, y, c], i) => { const p = mkW(f1g, 26, { coat: 'skin1', skin: 'skin1', pants: c, deco: pDeco(null) }); p.g.setAttribute('filter', inkF(1)); p.x = x; p.y = y; p.dir = 1; placePerson(p); return p; });
 
 /* ---------------- ② 場景：前景框景（左下：背對我們的兩張條紋躺椅；右下：防波木樁與海鷗） ---------------- */
 const front = $('front');
