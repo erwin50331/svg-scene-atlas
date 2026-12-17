@@ -318,10 +318,7 @@
     $("heroTitle").textContent = `${latest.title}・${latest.place}`;
     $("heroPlate").setAttribute("aria-label", `預覽最新場景：${latest.title}`);
     $("heroPlate").addEventListener("click", () => openViewer(latest));
-    if (!reduceMotion) {
-      let night = false;
-      setInterval(() => { night = !night; $("heroNight").style.opacity = night ? 1 : 0; }, 4200);
-    }
+    // 首頁最新作品的日夜跟著下方「白天／夜晚」切換鈕，不再自動輪播
   }
 
   /* ---------------- 篩選狀態 ---------------- */
@@ -531,6 +528,7 @@
   /* ---------------- 縮圖日夜 ---------------- */
   function setTime(t) {
     $("grid").dataset.time = t;
+    $("heroNight").style.opacity = t === "night" ? 1 : 0;
     $("tDay").setAttribute("aria-pressed", String(t === "day"));
     $("tNight").setAttribute("aria-pressed", String(t === "night"));
     store.set("atlas-time", t);
