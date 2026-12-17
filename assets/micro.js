@@ -61,6 +61,9 @@
     const done = () => plate.classList.add("loaded");
     img.addEventListener("load", done, { once: true }); img.addEventListener("error", done, { once: true });
   }
+  // 首頁「最新」那張不在 #grid 裡，也要標記載入完成，否則白天圖永遠透明
+  const hero = document.getElementById("heroPlate");
+  if (hero) watch(hero);
   const grid = document.getElementById("grid");
   if (grid) {
     grid.querySelectorAll(".plate").forEach(watch);
