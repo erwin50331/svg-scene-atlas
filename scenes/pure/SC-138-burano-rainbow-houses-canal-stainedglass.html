@@ -1,0 +1,1313 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>威尼斯布拉諾島的彩色屋運河</title>
+<style>
+/* =========================================================
+   SC-138 威尼斯布拉諾島的彩色屋運河｜彩繪玻璃
+   地點：義大利威尼斯潟湖的布拉諾島（Burano），五月底的晴天。
+        運河對岸是一整排漆成紅、黃、藍、綠、粉紅的漁夫小屋，
+        白色窗框、綠色百葉窗、門口掛著條紋門簾，屋前晾著衣服；
+        後方是聖馬丁教堂微微傾斜的鐘樓；
+        運河裡停著一艘艘小船，有人站著划威尼斯式的小船（sandolo），
+        也有送貨的小馬達船；岸邊有做蕾絲的老奶奶、補漁網的漁夫與貓。
+   ---------------------------------------------------------
+   【色票 token】--d- 白天、--k- 黃昏、--n- 夜晚；JS 混色後輸出 --名稱，
+   並自動產生 .f-名稱（填色）、.s-名稱（線色）。
+   彩繪玻璃：每塊玻璃之間是深色鉛條（物件鉛條粗、天空與水面鉛條細）；
+   游標是一道光，照到的玻璃會透亮。
+   ========================================================= */
+:root{
+  color-scheme: light;
+  /* —— 天空 —— */
+  --d-skyB:#3f7fc8; --k-skyB:#4a3c8a; --n-skyB:#0a1030;
+  --d-sky1:#4f8fd4; --k-sky1:#5a4a98; --n-sky1:#101a46;
+  --d-sky2:#74acdf; --k-sky2:#9a64a0; --n-sky2:#1a2a60;
+  --d-sky3:#a2cbe8; --k-sky3:#e28a78; --n-sky3:#263a78;
+  --d-sky4:#d6e8f2; --k-sky4:#f6b87a; --n-sky4:#364a88;
+  --d-cloud1:#ffffff; --k-cloud1:#fbd8c4; --n-cloud1:#56628e;
+  --d-cloud2:#e2ecf4; --k-cloud2:#eab4a6; --n-cloud2:#46527e;
+  --d-cloud3:#c2d2e2; --k-cloud3:#c890a0; --n-cloud3:#36426e;
+  /* —— 鐘樓、教堂、屋頂 —— */
+  --d-brick1:#c2714a; --k-brick1:#c27046; --n-brick1:#352630;
+  --d-brick2:#a85c3c; --k-brick2:#af613c; --n-brick2:#2f212d;
+  --d-stone:#e6dcc6; --k-stone:#dbbc9f; --n-stone:#3e3f4d;
+  --d-stone2:#cfc2a6; --k-stone2:#cbaa88; --n-stone2:#383946;
+  --d-roof:#c4623a; --k-roof:#c3653b; --n-roof:#36222d;
+  --d-roof2:#a84e30; --k-roof2:#af5734; --n-roof2:#2f1e2a;
+  --d-far:#8a9ab0; --k-far:#9a8d8f; --n-far:#282f48;
+  /* —— 彩色屋（九種顏色，各兩階深淺） —— */
+  --d-h1a:#e2382e; --k-h1a:#d94732; --n-h1a:#3d192a;
+  --d-h1b:#c82a26; --k-h1b:#c63d2d; --n-h1b:#371628;
+  --d-h2a:#f6c02a; --k-h2a:#e7a830; --n-h2a:#413829;
+  --d-h2b:#e4a61c; --k-h2b:#da9626; --n-h2b:#3d3226;
+  --d-h3a:#24b4b0; --k-h3a:#51a08f; --n-h3a:#113648;
+  --d-h3b:#18989c; --k-h3b:#488c81; --n-h3b:#0e2f43;
+  --d-h4a:#f27aa6; --k-h4a:#e47688; --n-h4a:#412846;
+  --d-h4b:#e05e90; --k-h4b:#d76278; --n-h4b:#3c2240;
+  --d-h5a:#2e6ed0; --k-h5a:#586ea6; --n-h5a:#13254f;
+  --d-h5b:#2258b4; --k-h5b:#4f5e92; --n-h5b:#102049;
+  --d-h6a:#f58a2a; --k-h6a:#e68230; --n-h6a:#412c29;
+  --d-h6b:#e0701c; --k-h6b:#d76f26; --n-h6b:#3c2626;
+  --d-h7a:#5cb83c; --k-h7a:#79a33c; --n-h7a:#1e362d;
+  --d-h7b:#44a02e; --k-h7b:#689132; --n-h7b:#18312a;
+  --d-h8a:#8a52c8; --k-h8a:#9a5aa0; --n-h8a:#281f4d;
+  --d-h8b:#7240b0; --k-h8b:#884d8f; --n-h8b:#231b48;
+  --d-h9a:#d83a8e; --k-h9a:#d14977; --n-h9a:#3b1940;
+  --d-h9b:#be2a78; --k-h9b:#bf3d67; --n-h9b:#34163b;
+  --d-trim:#f6f2e8; --k-trim:#e7ccb7; --n-trim:#414455;
+  --d-win:#34485e; --k-win:#5c5355; --n-win:#141c35;
+  --d-shut1:#2e6a4a; --k-shut1:#586b46; --n-shut1:#132430;
+  --d-shut2:#6a4630; --k-shut2:#835134; --n-shut2:#211c2a;
+  --d-door:#5a3a28; --k-door:#77492e; --n-door:#1d1928;
+  --d-curt1:#e84a3a; --k-curt1:#dd543b; --n-curt1:#3e1d2d;
+  --d-curt2:#2a8ac0; --k-curt2:#55829b; --n-curt2:#122c4c;
+  --d-curt3:#f0c030; --k-curt3:#e3a834; --n-curt3:#40382a;
+  --d-flower1:#e83a5a; --k-flower1:#dd4952; --n-flower1:#3e1934;
+  --d-flower2:#f2a0c0; --k-flower2:#e4919b; --n-flower2:#41314c;
+  --d-leaf:#3e8a3e; --k-leaf:#63823e; --n-leaf:#172c2d;
+  /* —— 運河、堤岸 —— */
+  --d-water1:#2e8a9a; --k-water1:#4a6a92; --n-water1:#10244a;
+  --d-water2:#3ea0a8; --k-water2:#6a7a9a; --n-water2:#162e56;
+  --d-water3:#2a7890; --k-water3:#3e5a86; --n-water3:#0c1c40;
+  --d-quay:#d8ccb4; --k-quay:#d1b192; --n-quay:#3b3b49;
+  --d-quay2:#b0a288; --k-quay2:#b59373; --n-quay2:#31313f;
+  --d-pave:#d8c49c; --k-pave:#d1ab81; --n-pave:#3b3943;
+  --d-pave2:#c6ac84; --k-pave2:#c49a70; --n-pave2:#36343e;
+  --d-pole:#6a4a32; --k-pole:#835435; --n-pole:#211d2b;
+  /* —— 船 —— */
+  --d-boat1:#2a62b0; --k-boat1:#55658f; --n-boat1:#122248;
+  --d-boat2:#e8e4d8; --k-boat2:#ddc2ac; --n-boat2:#3e4151;
+  --d-boat3:#c8342e; --k-boat3:#c64432; --n-boat3:#37182a;
+  --d-boat4:#2e8a5a; --k-boat4:#588252; --n-boat4:#132c34;
+  --d-boatIn:#b08a5a; --k-boatIn:#b58252; --n-boatIn:#312c34;
+  --d-tarp:#3a6a9a; --k-tarp:#606b80; --n-tarp:#162443;
+  --d-crate:#d8a44a; --k-crate:#d19446; --n-crate:#3b3230;
+  /* —— 人物、動物 —— */
+  --d-shirt1:#e8483a; --k-shirt1:#dd533b; --n-shirt1:#3e1c2d;
+  --d-shirt2:#2a7ac8; --k-shirt2:#5576a0; --n-shirt2:#12284d;
+  --d-shirt3:#f2c234; --k-shirt3:#e4aa37; --n-shirt3:#41392b;
+  --d-shirt4:#f4f0e6; --k-shirt4:#e5cbb6; --n-shirt4:#414354;
+  --d-shirt5:#3aa06a; --k-shirt5:#60915d; --n-shirt5:#163138;
+  --d-shirt6:#f08ab0; --k-shirt6:#e3828f; --n-shirt6:#402c48;
+  --d-shirt7:#7a52b8; --k-shirt7:#8e5a95; --n-shirt7:#251f4a;
+  --d-shirt8:#f28a3a; --k-shirt8:#e4823b; --n-shirt8:#412c2d;
+  --d-pants1:#2e3a5a; --k-pants1:#584952; --n-pants1:#131934;
+  --d-pants2:#7a6a52; --k-pants2:#8e6b4c; --n-pants2:#252432;
+  --d-pants3:#e8e0d0; --k-pants3:#ddbfa6; --n-pants3:#3e404f;
+  --d-skin:#f1c9a2; --k-skin:#e3af85; --n-skin:#403a45;
+  --d-skin2:#c8946a; --k-skin2:#c6895d; --n-skin2:#372e38;
+  --d-hair1:#4a3022; --k-hair1:#6c412a; --n-hair1:#1a1727;
+  --d-hair2:#1e1a1e; --k-hair2:#4c3227; --n-hair2:#0f1226;
+  --d-hair3:#c8a45a; --k-hair3:#c69452; --n-hair3:#373234;
+  --d-hair4:#d8d4cc; --k-hair4:#d1b7a3; --n-hair4:#3b3d4e;
+  --d-hat:#e8d49a; --k-hat:#ddb780; --n-hat:#3e3d43;
+  --d-lace:#fbf8f0; --k-lace:#ead0bd; --n-lace:#434557;
+  --d-net:#e06a2a; --k-net:#d76b30; --n-net:#3c2429;
+  --d-cat:#e8922e; --k-cat:#dd8732; --n-cat:#3e2e2a;
+  --d-gull:#f4f4f0; --k-gull:#e5cdbd; --n-gull:#414457;
+  --d-gullW:#8a94a0; --k-gullW:#9a8984; --n-gullW:#282e44;
+  --d-iron:#2e3a3a; --k-iron:#58493b; --n-iron:#13192d;
+  --d-pot:#c86a42; --k-pot:#c66b41; --n-pot:#37242e;
+
+  /* —— 固定色 —— */
+  --lead:#16141c; --sun:#ffd25a; --sunHi:#fff0b0; --moon:#f4f0dc; --star:#fff8e0;
+  --winOn:#ffc85a; --bell:#d4a640; --winOn2:#ffe08a; --lamp:#ffd27a; --lightHi:#fff3c4;
+  --wxDim:#5a6478; --fog:#e4ecf0; --rain:#dfeaf4; --spark:#fff2b0;
+  /* —— 頁面介面 —— */
+  --page-bg:#f2f0ec; --page-fg:#1e1a26; --page-muted:#625a6c;
+  --ui-surface:#ffffff; --ui-line:#ddd8e0; --ui-accent:#1f8a96;
+  --cine-shade:#000000; --cine-light:#fff1d6;
+  --font-ui:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+}
+html,body{background:var(--page-bg);color:var(--page-fg);margin:0}
+body{font-family:var(--font-ui)}
+.wrap{max-width:1600px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-right,0px)) 32px max(16px,env(safe-area-inset-left,0px));
+  display:flex;flex-direction:column;gap:14px}
+.stage{margin:0;border-radius:14px;overflow:hidden;line-height:0;box-shadow:0 2px 12px #0000001f}
+#scene{display:block;width:100%;height:auto;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.panel{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;background:var(--ui-surface);
+  border:1px solid var(--ui-line);border-radius:12px;padding:10px 14px}
+.panel button{font:500 14px/1 var(--font-ui);color:var(--page-fg);background:transparent;border:1px solid var(--ui-line);
+  border-radius:999px;padding:9px 14px;cursor:pointer}
+.panel button:hover{border-color:var(--ui-accent)}
+.panel button[aria-pressed="true"]{background:var(--page-fg);border-color:var(--page-fg);color:#fff;font-weight:700}
+.panel button.big{border-color:var(--ui-accent);color:#fff;background:var(--ui-accent);font-weight:700}
+.panel button:focus-visible,.panel input:focus-visible{outline:2px solid var(--ui-accent);outline-offset:3px}
+.timebox{display:flex;align-items:center;gap:10px;margin-left:auto;font-size:14px;color:var(--page-muted)}
+.timebox input{width:min(240px,40vw);accent-color:var(--ui-accent)}
+.clock{font:700 15px/1 ui-monospace,Menlo,Consolas,monospace;color:var(--page-fg);min-width:3.2em}
+.hint{margin:0;padding-left:1.2em;color:var(--page-muted);font-size:14px;line-height:1.75}
+.hint b{color:var(--page-fg)}
+#scene [role="button"]{cursor:pointer}
+#scene [tabindex]:focus{outline:none}
+body.kbd #scene [tabindex]:focus{outline:2px dashed var(--ui-accent);outline-offset:3px}
+#scene .bubble rect{fill:#fff;fill-opacity:.94;stroke:#1e1a26;stroke-width:1.6}
+#scene .bubble text{fill:#1e1a26;font:700 15px var(--font-ui);text-anchor:middle;dominant-baseline:central}
+/* 鉛條：物件用粗鉛條（ld）、小零件用中鉛條（ls）、天空與水面用細鉛條（lsky） */
+#scene .ld{stroke:var(--lead);stroke-width:2.6;stroke-linejoin:round}
+#scene .ls{stroke:var(--lead);stroke-width:1.6;stroke-linejoin:round}
+#scene .lsky{stroke:var(--lead);stroke-width:1.2;stroke-opacity:.5;stroke-linejoin:round}
+#scene .nf{fill:none}
+/* 透光：游標是一道光，照到的玻璃會亮起來 */
+#scene .glow{fill:var(--lightHi);pointer-events:none}
+#scene #lightSpot{mix-blend-mode:soft-light}
+#scene #lightCore{mix-blend-mode:screen}
+</style>
+<style id="pure-art">
+/* =========================================================
+   純插畫版：只顯示場景畫面，隱藏控制列與說明文字。
+   想恢復完整版，刪掉這整段 <style id="pure-art"> 即可。
+   ========================================================= */
+html,body{height:100%;margin:0!important;overflow:hidden}
+body{display:flex!important;align-items:center;justify-content:center;padding:0!important}
+body>.wrap{width:100%!important;max-width:min(100vw,calc(100vh * 8 / 3))!important;
+  margin:0!important;padding:0!important;gap:0!important;display:block!important}
+body>.wrap>:not(.stage){display:none!important}
+body>.wrap>.stage{width:100%!important;max-width:100%!important;margin:0!important;
+  border:0!important;border-radius:0!important;box-shadow:none!important}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <figure class="stage">
+  <svg id="scene" viewBox="0 0 1600 600" role="img" aria-label="威尼斯潟湖上的布拉諾島：運河對岸一整排紅、黃、藍、綠的彩色漁夫小屋倒映在水面，後方是微微傾斜的聖馬丁教堂鐘樓，運河上有站著划的小船">
+    <defs>
+      <!-- 玻璃的斑駁紋理（靜態，只算一次） -->
+      <filter id="glassTex" x="0" y="0" width="100%" height="100%">
+        <feTurbulence type="fractalNoise" baseFrequency=".045 .06" numOctaves="3" seed="7"/>
+        <feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 -2.2 1.25"/>
+      </filter>
+      <filter id="glassTex2" x="0" y="0" width="100%" height="100%">
+        <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="1" seed="3"/>
+        <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 .05  0 0 0 -1.6 .9"/>
+      </filter>
+      <radialGradient id="glowW"><stop offset="0" style="stop-color:var(--lamp);stop-opacity:.7"/><stop offset="1" style="stop-color:var(--lamp);stop-opacity:0"/></radialGradient>
+      <radialGradient id="sparkG"><stop offset="0" style="stop-color:var(--spark);stop-opacity:1"/><stop offset="1" style="stop-color:var(--spark);stop-opacity:0"/></radialGradient>
+      <radialGradient id="lightG"><stop offset="0" style="stop-color:var(--lightHi);stop-opacity:.95"/><stop offset=".5" style="stop-color:var(--lightHi);stop-opacity:.4"/><stop offset="1" style="stop-color:var(--lightHi);stop-opacity:0"/></radialGradient>
+      <radialGradient id="lightG2"><stop offset="0" style="stop-color:var(--lightHi);stop-opacity:.5"/><stop offset="1" style="stop-color:var(--lightHi);stop-opacity:0"/></radialGradient>
+      <clipPath id="clipFrame"><rect width="1600" height="600"/></clipPath>
+    </defs>
+    <g clip-path="url(#clipFrame)">
+    <!-- ===================== ② 場景：天空（一片片不規則玻璃，細鉛條） ===================== -->
+    <rect width="1600" height="600" class="f-skyB"/>
+    <g id="skyGlass"></g>
+    <g id="stars" pointer-events="none" opacity="0"></g>
+    <g id="sunG" pointer-events="none"></g>
+    <g id="moonG" pointer-events="none"></g>
+    <g id="clouds" pointer-events="none"></g>
+    <g id="gullsSky" pointer-events="none"></g>
+
+    <!-- ===================== ② 場景：遠景（聖馬丁教堂與斜鐘樓） ===================== -->
+    <g id="parFar">
+      <g id="church"></g>
+      <g id="campanile" role="button" tabindex="0" aria-label="聖馬丁教堂的斜鐘樓，點一下敲鐘"></g>
+    </g>
+
+    <!-- ===================== ② 場景：中景（對岸的彩色屋、小橋、堤岸） ===================== -->
+    <g id="parHouses">
+      <g id="sideCanal"></g>
+      <g id="houses"></g>
+      <g id="houseGlow" pointer-events="none"></g>
+      <g id="winLights" pointer-events="none"></g>
+      <g id="laundry" role="button" tabindex="0" aria-label="晾著的衣服，點一下吹起來"></g>
+      <g id="quayFar"></g>
+      <g id="bridge"></g>
+      <g id="lampsFar" pointer-events="none"></g>
+      <g id="peopleFar"></g>
+    </g>
+
+    <!-- ===================== ② 場景：運河（倒影、停泊的小船、划船的人） ===================== -->
+    <g id="parCanal">
+      <g id="water"></g>
+      <g id="refl" pointer-events="none"></g>
+      <g id="reflGlow" pointer-events="none"></g>
+      <g id="lampRefl" pointer-events="none"></g>
+      <g id="glints" pointer-events="none"></g>
+      <g id="moored"></g>
+      <g id="motor" role="button" tabindex="0" aria-label="送貨的小馬達船，點一下"></g>
+      <g id="sandolo" role="button" tabindex="0" aria-label="站著划的小船，點一下"></g>
+      <g id="nearBoats"></g>
+    </g>
+
+    <!-- ===================== ②③ 近景（這一側的堤岸、路燈、人物） ===================== -->
+    <g id="parNear">
+      <g id="pave"></g>
+      <g id="nearLamps"></g>
+      <g id="fisher" role="button" tabindex="0" aria-label="補漁網的漁夫，點一下"></g>
+      <g id="lace" role="button" tabindex="0" aria-label="做蕾絲的奶奶，點一下"></g>
+      <g id="cat" role="button" tabindex="0" aria-label="橘貓，點一下"></g>
+      <g id="peopleNear"></g>
+      <g id="gullsNear" role="button" tabindex="0" aria-label="海鷗，點一下飛起來"></g>
+    </g>
+
+    <!-- ===================== ② 場景：前景框景（天竺葵花盆、大路燈、近處晾的衣服） ===================== -->
+    <g id="parFront" pointer-events="none">
+      <g id="frontL"></g>
+      <g id="frontR"></g>
+    </g>
+
+    <!-- ===================== 天氣 ===================== -->
+    <g id="fogG" pointer-events="none" opacity="0"></g>
+    <g id="rainG" pointer-events="none" opacity="0"></g>
+    <!-- ===================== 光與氛圍 ===================== -->
+    <rect id="wxDim" width="1600" height="600" style="fill:var(--wxDim)" opacity="0" pointer-events="none"/>
+    <!-- 游標的光：一圈柔光＋中心亮點 -->
+    <circle id="lightSpot" r="230" fill="url(#lightG)" opacity="0" pointer-events="none"/>
+    <circle id="lightCore" r="110" fill="url(#lightG2)" opacity="0" pointer-events="none"/>
+    <!-- 玻璃斑駁：整片蓋一層靜態紋理 -->
+    <rect width="1600" height="600" filter="url(#glassTex)" opacity=".14" pointer-events="none" style="mix-blend-mode:soft-light"/>
+    <rect width="1600" height="600" filter="url(#glassTex2)" opacity=".35" pointer-events="none"/>
+    <g id="sparks" pointer-events="none"></g>
+    <g id="bubbles" pointer-events="none"></g>
+    <!-- 表演氛圍（取代寬銀幕黑邊）：四周輕微暗角＋中央微亮 -->
+    <g id="cineFx" opacity="0" pointer-events="none">
+      <defs>
+        <radialGradient id="cineShadeG" cx=".5" cy=".5" r=".72"><stop offset=".52" style="stop-color:var(--cine-shade);stop-opacity:0"/><stop offset="1" style="stop-color:var(--cine-shade);stop-opacity:.4"/></radialGradient>
+        <radialGradient id="cineLightG" cx=".5" cy=".4" r=".5"><stop offset="0" style="stop-color:var(--cine-light);stop-opacity:.1"/><stop offset="1" style="stop-color:var(--cine-light);stop-opacity:0"/></radialGradient>
+      </defs>
+      <rect width="1600" height="600" fill="url(#cineShadeG)"/>
+      <rect width="1600" height="600" fill="url(#cineLightG)"/>
+    </g>
+    </g>
+  </svg>
+  </figure>
+
+  <!-- ===== ⑤ 互動：控制列 ===== -->
+  <div class="panel">
+    <button id="btnShow" class="big" type="button">🔔 黃昏的鐘聲與燈火</button>
+    <button id="btnWeather" type="button">天氣：晴朗</button>
+    <button id="btnSound" type="button" aria-pressed="false">🔇 聲音：關</button>
+    <button id="btnTime" type="button">☀ 時段：白天</button>
+    <button id="btnAuto" type="button" aria-pressed="true">自動播放</button>
+    <label class="timebox" for="timeRange"><span>時間</span>
+      <input id="timeRange" type="range" min="0" max="1000" value="430"><span class="clock" id="clock">10:20</span></label>
+  </div>
+  <ul class="hint">
+    <li><b>滑鼠是一道光</b>：移到哪裡，那裡的玻璃就透亮，水面倒影跟著閃。</li>
+    <li><b>黃昏的鐘聲與燈火</b>：夕陽一棟棟掃過彩色屋，鐘樓敲鐘，窗戶和路燈接著亮起；再按一下停止。</li>
+    <li><b>點一點</b>：鐘樓、晾著的衣服、划船的人、送貨小船、做蕾絲的奶奶、補網的漁夫、貓、海鷗。</li>
+    <li><b>天氣</b>：晴朗、潟湖薄霧、下雨（行人會撐傘）。</li>
+    <li><b>時段</b>：一顆鈕輪播白天、黃昏、夜晚、清晨，也可以拖時間軸。</li>
+  </ul>
+</main>
+
+<script id="showstop">
+/* =========================================================
+   ShowStop｜表演「再按一下優雅停止」共用模組（2026-11-24）
+   用法：放在場景主程式 <script> 之前；主程式最後呼叫
+     ShowStop.init({
+       on:      () => show.on,                  // 表演中回傳真值（多種表演時回傳種類）
+       ff:      () => { show.t = show.dur - .02; },  // （選用）快轉到結尾，讓場景下一幀自己收尾
+       btn:     'btnShow' 或 { fire: 'btnFire', stars: 'btnStars' },
+       save:    () => ({ ... }),                // 表演開始前記下使用者設定（日夜、天氣…）
+       restore: s => { ... },                   // 停止時還原
+       stop:    () => { endShow(); ... },       // 立刻結束表演、清掉秀中物件（有 ff 時：快轉後仍未結束才呼叫）
+       after:   () => { ... },                  // （選用）最後再補的清理
+     });
+   停止時：畫面凍結成一張「殘影」疊在上面 1.8 秒淡出（底下已回到原狀），
+           還沒響的表演音符取消、正在響的長音淡出，表演排程的計時器取消，
+           #cineFx 燈光歸零。播放中按鈕顯示「■ 停止」。
+   ========================================================= */
+(function () {
+  'use strict';
+  const W = window;
+  const FADE = 1.8;                      // 殘影淡出秒數
+  let cfg = null, saved = null, epoch = 0, zone = 0, quiet = null;
+  const reducedQ = W.matchMedia ? W.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+  const isOn = () => { try { return cfg ? cfg.on() : false; } catch (e) { return false; } };
+
+  /* ---------- ① 計時器：記下「表演開始時排程」的 setTimeout / setInterval ---------- */
+  const _st = W.setTimeout, _ct = W.clearTimeout, _si = W.setInterval, _ci = W.clearInterval;
+  const zt = new Map();                  // id → { iv, keep }
+  // 音訊收尾、泡泡移除這類「善後」計時器保留，其餘（放煙火、下一段劇情）停止時取消
+  const KEEP = /\.remove\(\)|disconnect|duck|level\(|\.gain\b|removeChild|classList\.remove/;
+  function wrapFn(fn, ep) {
+    if (typeof fn !== 'function') return fn;
+    return function () {
+      if (ep !== epoch) return;          // 已被停止
+      zone++; try { return fn.apply(this, arguments); } finally { zone--; }
+    };
+  }
+  // 表演進行中排程的「台詞」（say／bubble／narr）也算表演的，停止時一起取消
+  const LINE = /\b(say|bubble|narr)\(/;
+  W.setTimeout = function (fn, ms, ...a) {
+    if (!zone && !(cfg && typeof fn === 'function' && ms > 0 && LINE.test(String(fn)) && isOn())) return _st(fn, ms, ...a);
+    let id; const keep = typeof fn === 'function' && KEEP.test(String(fn)) && String(fn).length < 400;
+    const g = keep ? fn : wrapFn(fn, epoch);
+    id = _st(function () { zt.delete(id); return g.apply(this, arguments); }, ms, ...a);
+    zt.set(id, { iv: false, keep }); return id;
+  };
+  W.clearTimeout = function (id) { zt.delete(id); return _ct(id); };
+  W.setInterval = function (fn, ms, ...a) {
+    if (!zone) return _si(fn, ms, ...a);
+    const id = _si(wrapFn(fn, epoch), ms, ...a); zt.set(id, { iv: true, keep: false }); return id;
+  };
+  W.clearInterval = function (id) { zt.delete(id); return _ci(id); };
+
+  /* ---------- ② 聲音：記下表演期間排程的音符；停止時取消未響的、淡掉長音 ---------- */
+  const srcs = new Set(); const outs = new WeakMap();
+  const SN = W.AudioScheduledSourceNode && W.AudioScheduledSourceNode.prototype;
+  if (SN) {
+    const _start = SN.start, _stop = SN.stop;
+    SN.start = function (when, ...a) {
+      const c = this.context, now = c.currentTime;
+      if (quiet) quiet.push(this);       // 停止過程中（快轉到結尾）冒出的聲音，稍後直接靜音
+      this.__ss = { at: Math.max(now, when || 0), end: Infinity, show: !!(zone || isOn()) };
+      if (this.__ss.show) { srcs.add(this); this.addEventListener('ended', () => srcs.delete(this)); }
+      return _start.call(this, when, ...a);
+    };
+    SN.stop = function (when, ...a) {
+      if (this.__ss) this.__ss.end = Math.max(this.context.currentTime, when || 0);
+      return _stop.call(this, when, ...a);
+    };
+  }
+  const AN = W.AudioNode && W.AudioNode.prototype;
+  if (AN) {   // 所有接到喇叭的線都先經過一顆總音量，停止時可以短暫壓低長音
+    const _conn = AN.connect;
+    AN.connect = function (dest, ...a) {
+      if (dest && dest === this.context.destination && !this.__ssOut) {
+        let g = outs.get(this.context);
+        if (!g) { g = this.context.createGain(); g.__ssOut = true; _conn.call(g, this.context.destination); outs.set(this.context, g); }
+        return _conn.call(this, g, ...a);
+      }
+      return _conn.call(this, dest, ...a);
+    };
+  }
+  function stopAudio() {
+    let longs = [], ctx = null;
+    for (const s of srcs) {
+      const c = s.context, now = c.currentTime, m = s.__ss; ctx = c;
+      if (!m || !m.show) continue;
+      if (m.at > now + .02) { try { s.stop(); } catch (e) {} srcs.delete(s); }      // 還沒響：直接取消
+      else if (isFinite(m.end) && m.end > now + 1.2) longs.push(s);                                     // 長音：淡掉再停
+    }
+    if (longs.length && ctx) {
+      const g = outs.get(ctx), now = ctx.currentTime;
+      if (g) {
+        g.gain.cancelScheduledValues(now); g.gain.setValueAtTime(g.gain.value, now);
+        g.gain.linearRampToValueAtTime(0, now + 1.1); g.gain.setValueAtTime(0, now + 1.2);
+        g.gain.linearRampToValueAtTime(1, now + 1.9);
+      }
+      longs.forEach(s => { try { s.stop(now + 1.15); } catch (e) {} srcs.delete(s); });
+    }
+    srcs.clear();
+  }
+
+  /* ---------- ③ 殘影：把目前畫面凍結複製一份疊上去再淡出 ---------- */
+  let ghostCss = false;
+  function ghost(svg) {
+    if (!svg || reducedQ.matches) return;
+    if (!ghostCss) {
+      ghostCss = true;
+      const st = document.createElement('style');
+      st.textContent = '.ss-ghost,.ss-ghost *{animation-play-state:paused!important;pointer-events:none!important}.ss-ghost{position:absolute!important;margin:0!important;will-change:opacity;transition:opacity ' + FADE + 's cubic-bezier(.4,0,.2,1)}';
+      document.head.appendChild(st);
+    }
+    const cl = svg.cloneNode(true);
+    cl.classList.add('ss-ghost'); cl.removeAttribute('tabindex'); cl.setAttribute('aria-hidden', 'true');
+    // 凍結色票：把目前的 CSS 變數抄到殘影上，底下換色不影響殘影
+    const cs = getComputedStyle(svg);
+    const names = new Set();
+    for (let i = 0; i < cs.length; i++) if (cs[i].startsWith('--')) names.add(cs[i]);
+    try { for (const sh of document.styleSheets) for (const r of sh.cssRules) if (r.style) for (const p of r.style) if (p.startsWith('--')) names.add(p); } catch (e) {}
+    for (const p of document.documentElement.style) if (p.startsWith('--')) names.add(p);
+    names.forEach(p => { const v = cs.getPropertyValue(p); if (v) cl.style.setProperty(p, v); });
+    // 漸層、濾鏡等定義改名，殘影只用自己那份（凍結）
+    const map = {};
+    cl.querySelectorAll('[id]').forEach(e => { const n = e.id + '__ss'; map[e.id] = n; e.id = n; });
+    cl.id = svg.id; delete map[svg.id];
+    const fix = v => v.replace(/url\(\s*['"]?#([^'")\s]+)['"]?\s*\)/g, (m, id) => map[id] ? 'url(#' + map[id] + ')' : m);
+    const all = cl.querySelectorAll('*'), orig = svg.querySelectorAll('*');
+    let needCs = false;
+    try { for (const sh of document.styleSheets) for (const r of sh.cssRules) if (r.cssText.includes('url(#') || r.cssText.includes('url("#')) { needCs = true; break; } } catch (e) {}
+    for (let i = 0; i < all.length; i++) {
+      const e = all[i];
+      for (const a of e.attributes) {
+        if (a.value.includes('url(')) e.setAttribute(a.name, fix(a.value));
+        else if ((a.name === 'href' || a.name === 'xlink:href') && a.value[0] === '#' && map[a.value.slice(1)]) e.setAttribute(a.name, '#' + map[a.value.slice(1)]);
+      }
+      if (needCs && orig[i]) {
+        const o = getComputedStyle(orig[i]);
+        for (const p of ['fill', 'stroke', 'filter', 'clip-path', 'mask']) { const v = o.getPropertyValue(p); if (v && v.includes('url(')) e.style.setProperty(p, fix(v.replace(/url\("?[^#")]*#/g, 'url(#').replace(/"\)/g, ')'))); }
+      }
+    }
+    const par = svg.parentElement;
+    if (getComputedStyle(par).position === 'static') par.style.position = 'relative';
+    const r = svg.getBoundingClientRect(), pr = par.getBoundingClientRect();
+    Object.assign(cl.style, { left: (r.left - pr.left + par.scrollLeft - par.clientLeft) + 'px', top: (r.top - pr.top + par.scrollTop - par.clientTop) + 'px', width: r.width + 'px', height: r.height + 'px', opacity: 1 });
+    svg.after(cl);
+    try { cl.pauseAnimations && cl.pauseAnimations(); } catch (e) {}
+    requestAnimationFrame(() => requestAnimationFrame(() => { cl.style.opacity = 0; }));
+    _st(() => cl.remove(), FADE * 1000 + 300);
+  }
+
+  /* ---------- ④ 秀中冒出的說話泡泡：停止時一起收掉 ---------- */
+  let added = [];
+  const mo = W.MutationObserver ? new MutationObserver(ms => { if (!isOn()) return; for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) added.push(n); }) : null;
+  const BUB = /bubble|say|speech|talk|tip/i;
+  function clearBubbles() {
+    if (mo) for (const m of mo.takeRecords()) for (const n of m.addedNodes) if (n.nodeType === 1) added.push(n);
+    added.forEach(n => {
+      if (!n.isConnected || n.closest('.ss-ghost')) return;
+      const p = n.parentElement;
+      if (BUB.test(n.getAttribute('class') || '') || (p && BUB.test((p.id || '') + ' ' + (p.getAttribute('class') || '')))) n.remove();
+    });
+    added = [];
+  }
+
+  /* ---------- ⑤ 停止 ---------- */
+  let stopping = false;
+  function cancel() {
+    if (stopping) return; stopping = true;
+    const svg = cfg.svg ? document.querySelector(cfg.svg) : (document.getElementById('scene') || document.querySelector('svg'));
+    try { ghost(svg); } catch (e) {}
+    epoch++;
+    for (const [id, z] of zt) if (!z.keep) { z.iv ? _ci(id) : _ct(id); zt.delete(id); }
+    try { stopAudio(); } catch (e) {}
+    quiet = [];
+    zone++;   // 收尾過程中（快轉那幾幀、stop、restore）排出的計時器，例如散場後的鳴笛、煙火，最後一起取消
+    // ff：把表演時間快轉到結尾，讓場景自己的收尾邏輯跑完一幀（殘影蓋著看不到），再補 stop
+    if (cfg.ff) {
+      try { cfg.ff(); } catch (e) { console.warn('ShowStop ff', e); }
+      let n = 0; const wait = () => { if (isOn() && n++ < 8) requestAnimationFrame(wait); else finish(); };
+      requestAnimationFrame(wait);
+    } else finish();
+  }
+  function finish() {
+    try { if (isOn() || !cfg.ff) cfg.stop && cfg.stop(); } catch (e) { console.warn('ShowStop stop', e); }
+    try { if (typeof W.setCine === 'function') W.setCine(0); } catch (e) {}
+    try { if (cfg.cine) cfg.cine(); } catch (e) {}
+    if (saved && cfg.restore) { try { cfg.restore(saved); } catch (e) { console.warn('ShowStop restore', e); } }
+    saved = null;
+    clearBubbles();
+    (quiet || []).forEach(s => { try { s.stop(); } catch (e) {} }); quiet = null;
+    zone = Math.max(0, zone - 1);
+    for (const [id, z] of zt) if (!z.keep) { z.iv ? _ci(id) : _ct(id); zt.delete(id); }
+    try { cfg.after && cfg.after(); } catch (e) {}
+    // 背景配樂（scene-bgm）表演時被壓小聲：停止後很快恢復
+    try { if (W.sceneMusic && W.sceneMusic.playing) W.sceneMusic.duck(.3); } catch (e) {}
+    stopping = false;
+    sync();
+  }
+
+  /* ---------- ⑥ 按鈕：開始時記下設定；表演中再按＝停止；文字顯示「■ 停止」 ---------- */
+  const btns = [];
+  function btnFor(kind) {
+    if (!kind) return null;
+    if (typeof cfg.btn === 'string') return document.getElementById(cfg.btn);
+    const id = cfg.btn[kind] || cfg.btn['*']; return id ? document.getElementById(id) : null;
+  }
+  function sync() {
+    const k = isOn(), act = btnFor(k);
+    btns.forEach(b => {
+      const st = b === act, txt = cfg.label || '■ 停止';
+      if (st && b.disabled) b.disabled = false;   // 有些作品表演中會把按鈕停用，這裡讓它能按「停止」
+      // 作品自己改了按鈕文字（例如收場時換成下一個特效名稱）就記下來，結束時還原成它
+      if (b.classList.contains('ss-stop') && b.textContent !== txt) { b.__ssLabel = b.innerHTML; if (st) b.textContent = txt; }
+      if (st && !b.classList.contains('ss-stop')) {
+        b.__ssLabel = b.innerHTML; b.classList.add('ss-stop');
+        b.textContent = cfg.label || '■ 停止'; b.title = '再按一下停止表演';
+      } else if (!st && b.classList.contains('ss-stop')) {
+        b.classList.remove('ss-stop'); b.innerHTML = b.__ssLabel; b.removeAttribute('title');
+      }
+    });
+  }
+  function loop() { sync(); requestAnimationFrame(loop); }
+
+  W.ShowStop = {
+    init(c) {
+      cfg = c;
+      const ids = typeof c.btn === 'string' ? [c.btn] : Object.values(c.btn);
+      [...new Set(ids)].forEach(id => {
+        const b = document.getElementById(id); if (!b) return;
+        b.__ssLabel = b.innerHTML; btns.push(b);
+        b.addEventListener('click', e => {
+          const k = isOn();
+          if (k && btnFor(k) === b) {
+            e.stopImmediatePropagation(); e.preventDefault();
+            if (e.isTrusted || c.allowSynthetic) cancel();
+            return;
+          }
+          if (!k) {
+            if (c.save) { try { saved = c.save(); } catch (er) { saved = null; } }
+            epoch++; zone++; added = [];
+            // 這次點擊同步排出的計時器都算表演的（點擊處理完就關掉）
+            let done = false; const off = () => { if (!done) { done = true; zone = Math.max(0, zone - 1); W.removeEventListener('click', off); } };
+            W.addEventListener('click', off); _st(off, 0);
+          }
+        }, true);
+      });
+      if (mo) { const s = c.svg ? document.querySelector(c.svg) : (document.getElementById('scene') || document.querySelector('svg')); if (s) mo.observe(s, { childList: true, subtree: true }); }
+      requestAnimationFrame(loop);
+    },
+    cancel: () => { if (isOn()) cancel(); },
+    get saved() { return saved; }
+  };
+})();
+</script>
+<script>
+/* ---- 表演氛圍：k = 0~1（四周輕微暗角＋中央微亮，不用上下黑邊） ---- */
+let cineK = 0;
+function setCine(k, fx, fy) {
+  cineK = k = Math.max(0, Math.min(1, k));
+  document.getElementById('cineFx').setAttribute('opacity', k.toFixed(3));
+  if (fx != null) { const G = document.getElementById('cineLightG'); G.setAttribute('cx', (fx / 1600).toFixed(3)); G.setAttribute('cy', (fy / 600).toFixed(3)); }
+}
+
+/* =========================================================
+   程式區：①工具與色票 ②場景 ③角色 ④動畫 ⑤互動
+   ========================================================= */
+(() => {
+'use strict';
+/* ---------------- ① 工具與色票 ---------------- */
+const $ = id => document.getElementById(id);
+const NS = 'http://www.w3.org/2000/svg';
+const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const rnd = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, k) => a + (b - a) * k;
+const ease = k => k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+const smooth = (a, b, v) => { const k = clamp((v - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
+const f1 = v => v.toFixed(1);
+const pick = (a, i) => a[((i % a.length) + a.length) % a.length];
+let seed = 1380; const srnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;   // 固定亂數：每次打開畫面一樣
+
+// 色票：讀出 --d-（白天）、--k-（黃昏）、--n-（夜晚），混色後寫回 --名稱；並產生 .f-名稱（填色）、.s-名稱（線色）
+const rootCss = getComputedStyle(document.documentElement);
+const hex = v => { const h = rootCss.getPropertyValue(v).trim().slice(1); return [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16)); };
+const TOK = {};
+for (const sh of document.styleSheets) { try { for (const r of sh.cssRules) if (r.style) for (const p of r.style) { const m = p.match(/^--d-(.+)$/); if (m) TOK[m[1]] = null; } } catch (e) {} }
+Object.keys(TOK).forEach(n => { TOK[n] = { d: hex('--d-' + n), k: hex('--k-' + n), n: hex('--n-' + n) }; });
+const tokSt = document.createElement('style');
+tokSt.textContent = Object.keys(TOK).map(n => `.f-${n}{fill:var(--${n})}.s-${n}{stroke:var(--${n})}`).join('');
+document.head.appendChild(tokSt);
+const mixc = (a, b, k) => a.map((x, i) => x + (b[i] - x) * k);
+const tokCache = {};
+function paint(d, dk, gray) {
+  const rs = document.documentElement.style;
+  d = Math.round(d * 40) / 40; dk = Math.round(dk * 40) / 40; gray = Math.round(gray * 40) / 40;
+  const key = d + '|' + dk + '|' + gray; if (paint.key === key) return; paint.key = key;
+  for (const n in TOK) {
+    const c = TOK[n]; let v = mixc(c.d, c.n, d);
+    v = mixc(v, c.k, dk);
+    if (gray) { const g = (v[0] + v[1] + v[2]) / 3; v = v.map(x => x + (g * .92 + 14 - x) * gray); }
+    const s = 'rgb(' + v.map(x => Math.round(clamp(x, 0, 255))).join(',') + ')';
+    if (tokCache[n] !== s) { tokCache[n] = s; rs.setProperty('--' + n, s); }
+  }
+}
+// 一片玻璃：多邊形＋鉛條
+const pd = pts => 'M' + pts.map(p => f1(p[0]) + ' ' + f1(p[1])).join(' L') + 'Z';
+const P = (pts, cls, parent, lead = 'ld', extra = {}) => el('path', Object.assign({ d: pd(pts), class: (cls ? cls + ' ' : '') + lead }, extra), parent);
+// 一塊長方形切成幾片玻璃（牆面、鋪石用），交錯兩種深淺
+function panes(x, y, w, h, cols, rows, clsA, clsB, parent, lead = 'ls', jit = 0) {
+  const X = [], Y = [];
+  for (let c = 0; c <= cols; c++) X.push(x + w * c / cols + (c && c < cols ? (srnd() - .5) * jit : 0));
+  for (let r = 0; r <= rows; r++) Y.push(y + h * r / rows + (r && r < rows ? (srnd() - .5) * jit : 0));
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++)
+    el('rect', { x: f1(X[c]), y: f1(Y[r]), width: f1(X[c + 1] - X[c]), height: f1(Y[r + 1] - Y[r]), class: ((r + c) % 2 ? clsA : clsB) + ' ' + lead }, parent);
+}
+// 一大片玻璃（天空、海水）：抖動網格切成三角形，依高度分色帶
+function glassField(parent, x0, y0, w, h, C, R, bands, lead = 'lsky') {
+  const W = w / C, H = h / R, pts = [];
+  for (let r = 0; r <= R; r++) { pts[r] = []; for (let c = 0; c <= C; c++) pts[r][c] = [x0 + c * W + (r && r < R && c && c < C ? (srnd() - .5) * W * .62 : 0), y0 + r * H + (r && r < R ? (srnd() - .5) * H * .52 : 0)]; }
+  for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
+    const a = pts[r][c], b = pts[r][c + 1], cc = pts[r + 1][c + 1], d = pts[r + 1][c];
+    const tris = srnd() < .5 ? [[a, b, cc], [a, cc, d]] : [[a, b, d], [b, cc, d]];
+    tris.forEach(t => {
+      const cy = (t[0][1] + t[1][1] + t[2][1]) / 3;
+      const band = clamp(Math.floor((cy - y0) / h * bands.length + (srnd() - .5) * .9), 0, bands.length - 1);
+      P(t, 'f-' + bands[band], parent, lead, { 'fill-opacity': (.84 + srnd() * .16).toFixed(2) });
+    });
+  }
+}
+// 透光片：疊在玻璃上的亮片，光（游標）靠近時亮起來
+const glows = [];
+function glow(pts, parent, max = .42, lead = '') {
+  const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length, cy = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+  const e = el('path', { d: pd(pts), class: 'glow' + (lead ? ' ' + lead : ''), opacity: 0 }, parent);
+  const g = { e, x: cx, y: cy, max, cur: 0, ox: 0, oy: 0 }; glows.push(g); return g;
+}
+// 夜裡會亮的窗、燈
+const winLits = [];
+function lit(node, th) { node.__th = th == null ? srnd() : th; node.setAttribute('opacity', 0); winLits.push(node); return node; }
+function sparkle(x, y, n = 10, r = 26) {
+  for (let i = 0; i < n; i++) { const a = Math.PI * 2 * i / n, c = el('circle', { cx: x, cy: y, r: 3.4, fill: 'url(#sparkG)' }, $('sparks')); c.__a = a; c.__r = r; c.__t = 0; c.__x = x; c.__y = y; }
+}
+
+/* ---------------- ⑤ 互動：聲音（音樂軌、音效軌分開；全部即時合成） ---------------- */
+let actx = null, master = null, sfxBus = null, musBus = null, soundOn = false, noiseBuf = null;
+const loops = {};
+function ensureAudio() {
+  if (!actx) {
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+    actx = new AC();
+    master = actx.createGain(); master.gain.value = soundOn ? .55 : 0;
+    const comp = actx.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 3;
+    master.connect(comp); comp.connect(actx.destination);
+    sfxBus = actx.createGain(); sfxBus.connect(master);
+    musBus = actx.createGain(); musBus.gain.value = .64; musBus.connect(master);   // 音樂軌主音量 0.64
+    const len = actx.sampleRate * 2; noiseBuf = actx.createBuffer(1, len, actx.sampleRate); const ch = noiseBuf.getChannelData(0);
+    for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+    (SC.loops || []).forEach(([name, f, q, type]) => {   // 環境聲：濾波噪音，音量由場景每幀決定
+      const s = actx.createBufferSource(); s.buffer = noiseBuf; s.loop = true; const bf = actx.createBiquadFilter(); bf.type = type || 'lowpass'; bf.frequency.value = f; bf.Q.value = q;
+      const g = actx.createGain(); g.gain.value = 0; s.connect(bf); bf.connect(g); g.connect(sfxBus); s.start(); loops[name] = g;
+    });
+  }
+  if (actx.state === 'suspended') actx.resume();
+  return actx;
+}
+const hz = n => 440 * Math.pow(2, (n - 69) / 12);
+function tone(f, t, d, v, bus, type = 'sine') {
+  const o = actx.createOscillator(), g = actx.createGain(); o.type = type; o.frequency.value = f;
+  g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+  o.connect(g); g.connect(bus); o.start(t); o.stop(t + d + .05);
+}
+function bell(f, t, d, v, bus) { [1, 2, 3, 4].forEach((k, i) => tone(f * k, t, d / (i + 1), v / (i * 1.6 + 1), bus)); }   // 鐘：只用整數泛音
+function pluck(f, t, d, v, bus) { tone(f, t, d, v, bus, 'triangle'); tone(f * 2, t, d * .5, v * .3, bus); }              // 撥弦
+function pad(f, t, d, v, bus) {                                                                                        // 柔和的長音
+  const o = actx.createOscillator(), g = actx.createGain(); o.type = 'sine'; o.frequency.value = f;
+  g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + d * .3); g.gain.linearRampToValueAtTime(v * .8, t + d * .7); g.gain.linearRampToValueAtTime(.0001, t + d);
+  o.connect(g); g.connect(bus); o.start(t); o.stop(t + d + .05);
+}
+function noiseBurst(t, d, v, f, type = 'bandpass', bus) {
+  const n = actx.createBufferSource(), b = actx.createBuffer(1, Math.max(1, actx.sampleRate * d | 0), actx.sampleRate), c = b.getChannelData(0);
+  for (let i = 0; i < c.length; i++) c[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / c.length, 2);
+  n.buffer = b; const bf = actx.createBiquadFilter(); bf.type = type; bf.frequency.value = f; const g = actx.createGain(); g.gain.value = v;
+  n.connect(bf); bf.connect(g); g.connect(bus || sfxBus); n.start(t);
+}
+function sfx(fn) { if (actx && soundOn) fn(actx.currentTime + .02); }
+// 音樂響起時，音效軌轉小聲
+function duckSfx(sec) { if (!actx) return; const n = actx.currentTime; sfxBus.gain.cancelScheduledValues(n); sfxBus.gain.setValueAtTime(sfxBus.gain.value, n); sfxBus.gain.linearRampToValueAtTime(.4, n + .6); sfxBus.gain.setValueAtTime(.4, n + sec); sfxBus.gain.linearRampToValueAtTime(1, n + sec + 1.5); if (window.sceneMusic && window.sceneMusic.duck) window.sceneMusic.duck(sec); }
+
+/* ---------------- ⑤ 互動：小提醒泡泡、點擊與鍵盤 ---------------- */
+function say(x, y, text, sec = 1.8) {
+  const g = el('g', { class: 'bubble', transform: `translate(${clamp(x, 130, 1470)} ${clamp(y, 30, 570)})` }, $('bubbles'));
+  const w = text.length * 16 + 28;
+  el('rect', { x: -w / 2, y: -18, width: w, height: 36, rx: 18 }, g); el('text', {}, g).textContent = text;
+  setTimeout(() => g.remove(), sec * 1000);
+}
+function onAct(node, fn) {
+  node.addEventListener('click', e => { e.stopPropagation(); if (show.on) { say(800, 90, SC.busy); return; } fn(e); });
+  node.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (show.on) { say(800, 90, SC.busy); return; } fn(e); } });
+}
+// 游標＝一道光。游標不在畫面上時，光會自己慢慢游走
+const svgEl = $('scene');
+const ptr = { x: 800, y: 300, in: false, sx: 800, sy: 300, px: 0, pxS: 0 };
+svgEl.addEventListener('pointermove', e => { const r = svgEl.getBoundingClientRect(); ptr.x = (e.clientX - r.left) / r.width * 1600; ptr.y = (e.clientY - r.top) / r.height * 600; ptr.in = true; ptr.px = ptr.x / 1600 - .5; });
+svgEl.addEventListener('pointerleave', () => { ptr.in = false; ptr.px = 0; });
+const show = { on: false, t: 0, dur: 20, from: 0, pre: null };
+const T = { t: .5, auto: true, target: null };
+let wx = 0; const wxK = [1, 0, 0];
+let SC = {};
+
+/* ---------------- ② 場景：天空（抖動網格切成三角形玻璃，四條色帶） ---------------- */
+seed = 1380;
+glassField($('skyGlass'), -20, 0, 1640, 336, 21, 6, ['sky1', 'sky2', 'sky3', 'sky4']);
+for (let i = 0; i < 56; i++) { const x = srnd() * 1600, y = srnd() * 230, r = 1.4 + srnd() * 2; el('path', { d: `M${f1(x)} ${f1(y - r * 1.6)} L${f1(x + r)} ${f1(y)} L${f1(x)} ${f1(y + r * 1.6)} L${f1(x - r)} ${f1(y)}Z`, style: 'fill:var(--star)', opacity: (.5 + srnd() * .5).toFixed(2) }, $('stars')); }
+// 太陽：放射狀切片；月亮：兩片玻璃
+for (let i = 0; i < 12; i++) { const a0 = i / 12 * Math.PI * 2, a1 = (i + 1) / 12 * Math.PI * 2; P([[0, 0], [Math.cos(a0) * 30, Math.sin(a0) * 30], [Math.cos(a1) * 30, Math.sin(a1) * 30]], '', $('sunG'), 'ls', { style: `fill:var(--${i % 2 ? 'sun' : 'sunHi'})` }); }
+for (let i = 0; i < 12; i++) { const a = (i + .5) / 12 * Math.PI * 2; P([[Math.cos(a - .1) * 34, Math.sin(a - .1) * 34], [Math.cos(a) * 50, Math.sin(a) * 50], [Math.cos(a + .1) * 34, Math.sin(a + .1) * 34]], '', $('sunG'), 'ls', { style: 'fill:var(--sun)' }); }
+el('path', { d: 'M0 -24 A24 24 0 1 1 0 24 A24 24 0 1 1 0 -24Z', class: 'ld', style: 'fill:var(--moon)' }, $('moonG'));
+el('path', { d: 'M-9 -21 Q-20 0 -9 21', class: 'ls nf' }, $('moonG'));
+// 雲：拉長的玻璃片
+const clouds = [];
+for (let i = 0; i < 5; i++) {
+  const g = el('g', {}, $('clouds')), w = 80 + srnd() * 80;
+  P([[-w, 10], [-w * .6, -12], [-w * .1, -20], [w * .4, -14], [w, 8]], 'f-cloud2', g, 'ls');
+  P([[-w * .6, -12], [-w * .2, -34], [w * .25, -30], [w * .4, -14], [-w * .1, -20]], 'f-cloud1', g, 'ls');
+  P([[-w, 10], [w, 8], [w * .5, 18], [-w * .5, 18]], 'f-cloud3', g, 'ls');
+  clouds.push({ g, x: srnd() * 1900, y: 50 + srnd() * 110, sp: 5 + srnd() * 5, s: .7 + srnd() * .5 });
+}
+
+/* ---------------- ② 場景：聖馬丁教堂與斜鐘樓（磚造塔身、白石鐘室、尖頂十字架） ---------------- */
+let bellT = 0;
+(() => {
+  const C = $('church');
+  P([[892, 300], [892, 232], [958, 190], [1024, 232], [1024, 300]], 'f-stone', C);
+  P([[958, 190], [1024, 232], [1024, 300], [958, 300]], 'f-stone2', C, 'ls');
+  el('circle', { cx: 958, cy: 226, r: 9, class: 'f-win ls' }, C);
+  const T0 = el('g', { transform: 'rotate(-3.6 1068 388)' }, $('campanile'));
+  panes(1045, 120, 46, 270, 2, 7, 'f-brick1', 'f-brick2', T0, 'ls', 6);
+  el('rect', { x: 1045, y: 120, width: 46, height: 270, class: 'ld nf' }, T0);
+  [150, 210, 270].forEach(y => el('rect', { x: 1064, y, width: 8, height: 14, class: 'f-win ls' }, T0));
+  P([[1040, 120], [1040, 84], [1096, 84], [1096, 120]], 'f-stone', T0);
+  [1048, 1071].forEach((x, i) => {
+    el('path', { d: `M${x} 116 V98 A8.5 8.5 0 0 1 ${x + 17} 98 V116Z`, class: 'f-win ls' }, T0);
+    const b = el('g', { class: 'bell' }, T0);
+    P([[x + 3.5, 112], [x + 5, 101], [x + 12, 101], [x + 13.5, 112]], '', b, 'ls', { style: 'fill:var(--bell)' });
+    b.__cx = x + 8.5; b.__i = i;
+  });
+  el('rect', { x: 1037, y: 78, width: 62, height: 7, class: 'f-stone2 ls' }, T0);
+  P([[1050, 78], [1050, 66], [1086, 66], [1086, 78]], 'f-brick1', T0, 'ls');
+  P([[1046, 66], [1068, 22], [1090, 66]], 'f-roof', T0);
+  P([[1068, 22], [1090, 66], [1068, 66]], 'f-roof2', T0, 'ls');
+  el('path', { d: 'M1068 22 V6 M1062 12 H1074', class: 'ld nf' }, T0);
+  lit(el('path', { d: 'M1048 116 V98 A8.5 8.5 0 0 1 1065 98 V116Z M1071 116 V98 A8.5 8.5 0 0 1 1088 98 V116Z', style: 'fill:var(--winOn)', 'fill-opacity': .55 }, T0), .3);
+  glow([[1045, 120], [1091, 120], [1091, 300], [1045, 300]], T0, .34);
+  el('rect', { x: 1030, y: 0, width: 80, height: 300, fill: 'transparent' }, $('campanile'));
+})();
+
+/* ---------------- ② 場景：對岸的彩色屋（每棟一個顏色、白窗框、百葉窗、條紋門簾） ---------------- */
+// [x, 寬, 屋頂高度, 顏色編號, 樓層數]
+const HS = [[-30, 150, 238, 1, 2], [120, 120, 262, 2, 2], [240, 145, 226, 3, 3], [475, 125, 250, 4, 2], [600, 150, 222, 5, 3], [750, 115, 258, 6, 2],
+  [865, 145, 232, 7, 3], [1010, 120, 264, 8, 2], [1130, 150, 236, 9, 3], [1280, 120, 256, 2, 2], [1400, 140, 228, 3, 3], [1540, 120, 250, 1, 2]];
+const houseFx = [];
+function windowAt(cx, y, i, k) {
+  const G = $('houses'), sh = (i + k) % 3 === 0 ? 'shut2' : 'shut1';
+  el('rect', { x: cx - 13, y: y - 3, width: 26, height: 36, class: 'f-trim ls' }, G);
+  el('rect', { x: cx - 10, y, width: 20, height: 30, class: 'f-win ls' }, G);
+  const L = lit(el('rect', { x: cx - 10, y, width: 20, height: 30, class: 'ls', style: `fill:var(--${srnd() < .3 ? 'winOn2' : 'winOn'})` }, $('winLights'))); L.__x = cx;
+  el('path', { d: `M${cx} ${y}v30`, class: 'ls nf' }, $('winLights'));
+  el('rect', { x: cx - 24, y, width: 10, height: 30, class: `f-${sh} ls` }, G); el('rect', { x: cx + 14, y, width: 10, height: 30, class: `f-${sh} ls` }, G);
+  if ((i * 3 + k) % 4 < 2) {   // 窗台的花箱
+    P([[cx - 13, y + 33], [cx + 13, y + 33], [cx + 11, y + 40], [cx - 11, y + 40]], 'f-pot', G, 'ls');
+    for (let j = 0; j < 3; j++) el('circle', { cx: cx - 8 + j * 8, cy: y + 31, r: 3.6, class: `f-${(i + j) % 2 ? 'flower1' : 'flower2'} ls` }, G);
+  }
+}
+function doorAt(cx, i) {
+  const G = $('houses');
+  el('rect', { x: cx - 16, y: 336, width: 32, height: 52, class: 'f-trim ls' }, G);
+  for (let j = 0; j < 4; j++) el('rect', { x: cx - 12 + j * 6, y: 341, width: 6, height: 47, class: `f-${j % 2 ? 'trim' : 'curt' + (i % 3 + 1)} lsky` }, G);   // 條紋門簾
+  el('rect', { x: cx - 12, y: 341, width: 24, height: 47, class: 'ls nf' }, G);
+}
+HS.forEach(([x, w, top, ci, st], i) => {
+  const G = $('houses'), H = 388 - top, sh = H / st;
+  panes(x, top, w, H, 2, st, `f-h${ci}a`, `f-h${ci}b`, G, 'ls', 12);
+  P([[x - 6, top + 2], [x + 5, top - 11], [x + w - 5, top - 11], [x + w + 6, top + 2]], 'f-roof', G);
+  P([[x + w * .5, top - 11], [x + w - 5, top - 11], [x + w + 6, top + 2], [x + w * .56, top + 2]], 'f-roof2', G, 'ls');
+  if (i % 3 !== 1) { const cx = x + w * (.25 + (i % 2) * .5); P([[cx - 6, top - 11], [cx - 6, top - 26], [cx - 11, top - 37], [cx + 11, top - 37], [cx + 6, top - 26], [cx + 6, top - 11]], 'f-stone', G, 'ls'); }   // 威尼斯式的喇叭口煙囪
+  el('rect', { x, y: top + 2, width: w, height: 5, class: 'f-trim ls' }, G);
+  el('rect', { x, y: top + 2, width: w, height: H - 2, class: 'ld nf' }, G);
+  const n = w > 128 ? 3 : 2, doorK = i % n;
+  for (let r = 0; r < st; r++) for (let k = 0; k < n; k++) {
+    const cx = x + w * (k + .5) / n;
+    if (r === st - 1 && k === doorK) doorAt(cx, i); else windowAt(cx, top + r * sh + sh * .5 - 15, i, r * 2 + k);
+  }
+  const g1 = glow([[x, top + 2], [x + w / 2, top + 2], [x + w / 2, 388], [x, 388]], $('houseGlow'), .44);
+  const g2 = glow([[x + w / 2, top + 2], [x + w, top + 2], [x + w, 388], [x + w / 2, 388]], $('houseGlow'), .44);
+  houseFx.push({ x, w, top, ci, gl: [g1, g2], pulse: 0 });
+});
+
+/* ---------------- ② 場景：晾在屋前的衣服（會隨風擺動） ---------------- */
+const cloths = []; let flapT = 0;
+const CLOTH = [
+  [[-9, 0], [-14, 4], [-11, 9], [-8, 7], [-8, 24], [8, 24], [8, 7], [11, 9], [14, 4], [9, 0]],   // 上衣
+  [[-12, 0], [12, 0], [12, 26], [-12, 26]],                                                     // 床單
+  [[-8, 0], [8, 0], [9, 26], [2, 26], [0, 10], [-2, 26], [-9, 26]],                             // 褲子
+  [[-7, 0], [7, 0], [7, 18], [-7, 18]]];                                                        // 毛巾
+function clothLine(parent, x0, y0, x1, y1, sag, n, sc, colOff) {
+  el('path', { d: `M${x0} ${y0} Q${(x0 + x1) / 2} ${(y0 + y1) / 2 + sag * 2} ${x1} ${y1}`, class: 'ls nf' }, parent);
+  for (let k = 0; k < n; k++) {
+    const t = (k + .7) / (n + .4), cx = lerp(x0, x1, t), cy = lerp(y0, y1, t) + sag * 4 * t * (1 - t);
+    const g = el('g', {}, parent), sh = CLOTH[(k + colOff) % 4];
+    P(sh.map(p => [p[0] * sc, p[1] * sc]), 'f-shirt' + ((k * 3 + colOff) % 8 + 1), g, sc > 1.5 ? 'ld' : 'ls');
+    cloths.push({ g, cx, cy, ph: srnd() * 6, big: sc > 1.5 });
+  }
+}
+clothLine($('laundry'), 606, 296, 744, 296, 5, 5, 1, 0);
+clothLine($('laundry'), 1136, 302, 1274, 302, 5, 5, 1, 2);
+el('rect', { x: 600, y: 286, width: 150, height: 44, fill: 'transparent' }, $('laundry')); el('rect', { x: 1130, y: 292, width: 150, height: 44, fill: 'transparent' }, $('laundry'));
+
+/* ---------------- ② 場景：岔出去的小運河、拱橋、對岸堤岸 ---------------- */
+const bridgeY = x => x > 372 && x < 488 ? -30 * Math.sin(Math.PI * (x - 372) / 116) : 0;
+(() => {
+  const S = $('sideCanal');
+  P([[385, 390], [385, 300], [402, 288], [420, 300], [420, 322], [446, 312], [475, 324], [475, 390]], 'f-far', S, 'ls');
+  P([[390, 410], [418, 338], [442, 338], [470, 410]], 'f-water3', S, 'lsky');
+  const Q = $('quayFar');
+  panes(-20, 388, 408, 13, 7, 1, 'f-quay', 'f-quay2', Q, 'ls'); panes(472, 388, 1148, 13, 19, 1, 'f-quay', 'f-quay2', Q, 'ls');
+  el('rect', { x: -20, y: 401, width: 408, height: 9, class: 'f-quay2 ls' }, Q); el('rect', { x: 472, y: 401, width: 1148, height: 9, class: 'f-quay2 ls' }, Q);
+  // 磚拱橋：橋面是弧形的，行人走上去會跟著上坡下坡
+  const B = $('bridge'), top = [], arch = [];
+  for (let t = 0; t <= 10; t++) { const x = 372 + 116 * t / 10; top.push([x, 401 + bridgeY(x)]); }
+  for (let t = 0; t <= 10; t++) { const x = 392 + 76 * t / 10; arch.push([x, 410 - 24 * Math.sin(Math.PI * t / 10)]); }
+  P(top.concat([[488, 410], [372, 410]]), 'f-brick1', B);
+  P(arch, 'f-water3', B, 'ls');
+  P(top.concat(top.slice().reverse().map(p => [p[0], p[1] - 5])), 'f-stone', B, 'ls');
+  el('path', { d: 'M' + top.map(p => f1(p[0]) + ' ' + f1(p[1] - 19)).join(' L'), class: 'ls nf' }, B);
+  top.forEach((p, i) => { if (i % 2 === 0) el('path', { d: `M${f1(p[0])} ${f1(p[1] - 5)} v-14`, class: 'ls nf' }, B); });
+  // 對岸牆上的小路燈
+  [208, 700, 1215, 1506].forEach(x => {
+    const L = $('lampsFar');
+    el('path', { d: `M${x} 399 V352`, class: 's-iron', 'stroke-width': 3 }, L);
+    P([[x - 6, 352], [x - 4, 340], [x + 4, 340], [x + 6, 352]], 'f-win', L, 'ls');
+    lit(P([[x - 6, 352], [x - 4, 340], [x + 4, 340], [x + 6, 352]], '', L, 'ls', { style: 'fill:var(--winOn2)' }), .08).__x = x;
+    el('circle', { cx: x, cy: 346, r: 30, fill: 'url(#glowW)', opacity: 0, class: 'lampGlow' }, L);
+    P([[x - 5, 412], [x + 5, 412], [x + 2, 452], [x - 2, 452]], '', $('lampRefl'), 'lsky', { style: 'fill:var(--lamp)', opacity: 0, class: 'lampRf lsky' });
+  });
+})();
+
+/* ---------------- ② 場景：運河水面與倒影（彩色屋倒映成一段段晃動的色帶） ---------------- */
+glassField($('water'), -20, 404, 1640, 122, 16, 3, ['water3', 'water1', 'water2']);
+const refl = [];
+HS.forEach(([x, w, top, ci], i) => {
+  const hs = [20, 23, 26, 29]; let y = 410;
+  hs.forEach((h, j) => {
+    const r = el('rect', { x: x + 3 + j, y, width: w - 6 - j * 2, height: h, class: `f-h${ci}${j % 2 ? 'b' : 'a'} lsky`, 'fill-opacity': [.8, .66, .52, .38][j] }, $('refl'));
+    refl.push({ r, ph: i * 1.7 + j * .9, amp: 2 + j * 1.8 }); y += h;
+  });
+  houseFx[i].rg = glow([[x + 4, 410], [x + w - 4, 410], [x + w - 8, 508], [x + 8, 508]], $('reflGlow'), .26);
+});
+[[1050, 508, 36, 8, 'brick1'], [1054, 516, 28, 8, 'stone'], [1061, 524, 14, 6, 'roof']].forEach(([x, y, w, h, c], j) => { const r = el('rect', { x, y, width: w, height: h, class: `f-${c} lsky`, 'fill-opacity': .5 }, $('refl')); refl.push({ r, ph: j, amp: 4 + j * 2 }); });   // 鐘樓倒影（比屋子高，所以落在更靠近的水面）
+const glints = [];
+for (let i = 0; i < 30; i++) { const x = srnd() * 1600, y = 416 + srnd() * 100, w = 6 + srnd() * 10; glints.push({ e: el('path', { d: `M${f1(x - w)} ${f1(y)} L${f1(x)} ${f1(y - 2.4)} L${f1(x + w)} ${f1(y)} L${f1(x)} ${f1(y + 2.4)}Z`, style: 'fill:var(--lightHi)', opacity: 0 }, $('glints')), x, y, ph: srnd() * 6, cur: 0 }); }
+
+/* ---------------- ② 場景：靠岸停著的小船與木樁 ---------------- */
+const moored = [];
+[60, 205, 545, 690, 835, 985, 1185, 1335, 1485].forEach((x, i) => {
+  const M = $('moored');
+  P([[x + 44, 426], [x + 45, 392], [x + 51, 392], [x + 52, 426]], 'f-pole', M, 'ls'); el('rect', { x: x + 44, y: 389, width: 8, height: 5, class: 'f-trim ls' }, M);
+  const g = el('g', {}, M), c = ['boat1', 'boat2', 'boat3', 'boat4'][i % 4];
+  P([[-36, -9], [-30, 4], [28, 4], [38, -11], [26, -7], [-32, -7]], 'f-' + c, g);
+  if (i % 3 === 0) P([[-30, -7], [-22, -14], [18, -14], [26, -7]], 'f-tarp', g, 'ls');
+  else { P([[-30, -7], [26, -7], [24, -3], [-29, -3]], 'f-boatIn', g, 'ls'); el('rect', { x: -40, y: -15, width: 6, height: 12, class: 'f-iron ls' }, g); }
+  moored.push({ g, x, ph: srnd() * 6 });
+});
+
+// 這一側岸邊也停著幾艘（比較近、比較大，船身被堤岸擋住一半）
+[168, 640, 1070, 1396].forEach((x, i) => {
+  const M = $('nearBoats');
+  P([[x + 84, 530], [x + 85, 474], [x + 95, 474], [x + 96, 530]], 'f-pole', M); el('rect', { x: x + 83, y: 469, width: 14, height: 7, class: 'f-trim ls' }, M);
+  const g = el('g', {}, M), c = ['boat3', 'boat1', 'boat4', 'boat2'][i];
+  P([[-70, -16], [-60, 8], [56, 8], [74, -20], [52, -13], [-62, -13]], 'f-' + c, g);
+  if (i % 2) P([[-58, -13], [-44, -25], [36, -25], [52, -13]], 'f-tarp', g, 'ls');
+  else { P([[-58, -13], [52, -13], [48, -6], [-56, -6]], 'f-boatIn', g, 'ls'); el('rect', { x: -76, y: -28, width: 9, height: 20, class: 'f-iron ls' }, g); el('rect', { x: -20, y: -22, width: 16, height: 10, class: 'f-crate ls' }, g); }
+  moored.push({ g, x, ph: srnd() * 6, y: 520 });
+});
+
+/* ---------------- ③ 角色：行人（五月的短袖、草帽；下雨會撐傘） ---------------- */
+const people = [];
+const H_PX = 64;
+function makePerson(layer, o) {
+  const g = el('g', {}, layer);
+  const legL = el('path', { d: 'M-3 -20 V0', 'stroke-width': 5.5, 'stroke-linecap': 'round', class: 's-' + o.pants + ' nf' }, g);
+  const legR = el('path', { d: 'M3 -20 V0', 'stroke-width': 5.5, 'stroke-linecap': 'round', class: 's-' + o.pants + ' nf' }, g);
+  P([[-9, -18], [-8, -44], [8, -44], [9, -18]], 'f-' + o.shirt, g, 'ls');
+  if (o.skirt) P([[-9, -28], [9, -28], [12, -10], [-12, -10]], 'f-' + o.skirt, g, 'ls');
+  const arm = el('g', {}, g);
+  el('path', { d: 'M0 -41 L2 -25', 'stroke-width': 5, 'stroke-linecap': 'round', class: 's-' + o.skin + ' nf' }, arm);
+  if (o.cam) el('rect', { x: 0, y: -27, width: 9, height: 6, class: 'f-iron ls' }, arm);
+  el('circle', { cx: 0, cy: -52, r: 7.5, class: `f-${o.skin} ls` }, g);
+  if (o.hat) { P([[-13, -56], [13, -56], [7, -59], [6, -64], [-6, -64], [-7, -59]], 'f-hat', g, 'ls'); }
+  else P([[-8, -52], [-7.5, -58], [0, -62], [7.5, -58], [8, -52], [4, -56], [-6, -55]], 'f-' + o.hair, g, 'ls');
+  el('circle', { cx: 3.6, cy: -52, r: 1, style: 'fill:#1a1420' }, g);
+  if (o.bag) P([[-13, -42], [-8, -42], [-8, -26], [-13, -28]], 'f-' + o.bag, g, 'ls');
+  // 雨傘（下雨才出現）
+  const umb = el('g', { opacity: 0 }, g);
+  el('path', { d: 'M3 -34 V-74', class: 'ls nf' }, umb);
+  P([[-22, -70], [-13, -83], [3, -88], [19, -83], [28, -70]], 'f-' + o.umb, umb, 'ls'); el('path', { d: 'M3 -88 L-6 -70 M3 -88 L12 -70', class: 'lsky nf' }, umb);
+  const p = Object.assign({ ph: Math.random() * 6 }, o, { g, legL, legR, arm, umbG: umb });
+  people.push(p); return p;
+}
+const SHIRTS = ['shirt1', 'shirt2', 'shirt3', 'shirt4', 'shirt5', 'shirt6', 'shirt7', 'shirt8'], PANTS = ['pants1', 'pants2', 'pants3'], HAIRS = ['hair1', 'hair2', 'hair3', 'hair4'];
+function crowd(layer, n, y, s0, s1, far) {
+  for (let i = 0; i < n; i++) {
+    const kid = i % 6 === 4;
+    makePerson(layer, { x: (i + srnd() * .8) / n * 1680 - 40, y: y + (far ? 0 : srnd() * 8), s: (kid ? .72 : 1) * (s0 + srnd() * (s1 - s0)), dir: srnd() < .5 ? -1 : 1, far,
+      shirt: pick(SHIRTS, i * 3 + (far ? 0 : 5)), pants: pick(PANTS, i), skirt: i % 4 === 1 ? pick(SHIRTS, i + 2) : null, skin: i % 5 === 2 ? 'skin2' : 'skin', hair: pick(HAIRS, i + (far ? 1 : 0)),
+      hat: i % 4 === 3, bag: i % 3 === 0 ? pick(SHIRTS, i + 4) : null, umb: pick(SHIRTS, i * 5 + 1) });
+  }
+}
+crowd($('peopleFar'), 14, 400, .58, .68, true);
+crowd($('peopleNear'), 11, 590, 1.12, 1.36, false);
+// 站著拍照的遊客（對著彩色屋）
+makePerson($('peopleNear'), { x: 905, y: 586, s: 1.2, dir: 1, shirt: 'shirt3', pants: 'pants1', skin: 'skin', hair: 'hair1', hat: true, cam: true, umb: 'shirt2', still: true, photo: true });
+people.forEach(p => { p.v = p.still ? 0 : H_PX * p.s * rnd(.56, .72) * (p.s < .5 ? .85 : 1); });   // 步速：每秒約 0.56～0.72 個身高
+
+/* ---------------- ③ 角色：站著划的小船（sandolo，船夫面向前方）、送貨的小馬達船 ---------------- */
+const sandolo = { x: 300, y: 478, dir: 1, v: 15, wave: 0 };
+(() => {
+  const g = el('g', { id: 'sandoloB' }, $('sandolo'));
+  P([[-58, -7], [-48, 5], [46, 5], [62, -10], [44, -5], [-50, -4]], 'f-pole', g);
+  P([[-50, -4], [44, -5], [46, -1], [-49, 0]], 'f-crate', g, 'ls');
+  // 坐著的乘客
+  P([[4, -5], [5, -23], [17, -23], [18, -5]], 'f-shirt6', g, 'ls'); el('circle', { cx: 11, cy: -30, r: 6.5, class: 'f-skin ls' }, g);
+  P([[0, -34], [22, -34], [16, -37], [15, -41], [7, -41], [6, -37]], 'f-hat', g, 'ls');
+  // 船夫：站在船尾、面向船頭，槳在右後方
+  el('path', { d: 'M-39 -5 L-38 -28 M-33 -5 L-34 -28', 'stroke-width': 5, 'stroke-linecap': 'round', class: 's-pants1 nf' }, g);
+  P([[-43, -26], [-42, -50], [-30, -50], [-29, -26]], 'f-shirt4', g, 'ls');
+  el('circle', { cx: -36, cy: -58, r: 7, class: 'f-skin ls' }, g); P([[-43, -59], [-42, -65], [-36, -68], [-30, -65], [-29, -59]], 'f-hair2', g, 'ls');
+  el('circle', { cx: -32.6, cy: -58, r: 1, style: 'fill:#1a1420' }, g);
+  const oar = el('g', { id: 'oar' }, g);
+  el('path', { d: 'M-22 -34 L-74 10', 'stroke-width': 3.4, 'stroke-linecap': 'round', class: 's-crate nf' }, oar);
+  P([[-70, 4], [-84, 14], [-80, 18], [-66, 9]], 'f-crate', oar, 'ls');
+  el('path', { d: 'M-36 -46 L-24 -35', 'stroke-width': 5, 'stroke-linecap': 'round', class: 's-skin nf' }, oar);
+  const wv = el('g', { id: 'rowWave', opacity: 0 }, g);
+  el('path', { d: 'M-36 -46 L-30 -68', 'stroke-width': 5, 'stroke-linecap': 'round', class: 's-skin nf' }, wv);
+  el('rect', { x: -90, y: -72, width: 160, height: 84, fill: 'transparent' }, $('sandolo'));
+})();
+const motor = { x: 1250, y: 452, dir: -1, v: 34, boost: 0 };
+(() => {
+  const g = $('motor');
+  P([[-44, -8], [-38, 5], [34, 5], [46, -10], [30, -6], [-40, -6]], 'f-boat2', g);
+  P([[-41, -1], [38, -3], [34, 5], [-38, 5]], 'f-boat1', g, 'ls');
+  [['crate', -8], ['shirt5', 4], ['shirt1', 16]].forEach(([c, x]) => el('rect', { x, y: -18, width: 11, height: 12, class: `f-${c} ls` }, g));
+  P([[-32, -6], [-31, -22], [-20, -22], [-19, -6]], 'f-shirt2', g, 'ls'); el('circle', { cx: -25, cy: -29, r: 6, class: 'f-skin ls' }, g);
+  P([[-31, -30], [-30, -35], [-22, -36], [-16, -31]], 'f-boat3', g, 'ls');
+  el('rect', { x: -51, y: -12, width: 7, height: 14, class: 'f-iron ls' }, g);
+  const w = el('g', { id: 'motorWake' }, g);
+  [[-56, 2, 12], [-74, 3, 9], [-90, 3, 7]].forEach(([x, y, s]) => P([[x, y - 3], [x - s, y + 2], [x, y + 3], [x + s * .4, y + 1]], 'f-trim', w, 'lsky', { 'fill-opacity': .8 }));
+  el('rect', { x: -60, y: -40, width: 112, height: 50, fill: 'transparent' }, g);
+})();
+
+/* ---------------- ② 場景：這一側的堤岸（鋪石、路燈） ---------------- */
+panes(-20, 522, 1640, 10, 22, 1, 'f-quay', 'f-quay2', $('pave'), 'ls');
+panes(-20, 532, 1640, 70, 13, 2, 'f-pave', 'f-pave2', $('pave'), 'ls', 16);
+function lamp(parent, x, base, top, sc) {
+  el('path', { d: `M${x} ${base} V${top}`, class: 's-iron nf', 'stroke-width': 5 * sc, 'stroke-linecap': 'round' }, parent);
+  el('path', { d: `M${x - 9 * sc} ${base} h${18 * sc}`, class: 's-iron nf', 'stroke-width': 6 * sc, 'stroke-linecap': 'round' }, parent);
+  const pts = [[x - 12 * sc, top], [x - 8 * sc, top - 30 * sc], [x + 8 * sc, top - 30 * sc], [x + 12 * sc, top]];
+  P(pts, 'f-win', parent); el('path', { d: `M${x} ${top} v${-30 * sc}`, class: 'ls nf' }, parent);
+  P([[x - 14 * sc, top - 30 * sc], [x, top - 44 * sc], [x + 14 * sc, top - 30 * sc]], 'f-iron', parent, 'ls');
+  lit(P(pts, '', parent, 'ld', { style: 'fill:var(--winOn2)' }), .04).__x = x;
+  el('circle', { cx: x, cy: top - 15 * sc, r: 64 * sc, fill: 'url(#glowW)', opacity: 0, class: 'lampGlow' }, parent);
+}
+[[690, 'flower1'], [1310, 'flower2'], [150, 'flower2']].forEach(([x, c]) => {   // 岸邊的花盆
+  const N = $('nearLamps');
+  for (let i = 0; i < 5; i++) { const a = -2.5 + i * .47; P([[x, 572], [x + Math.cos(a) * 20 - 5, 572 + Math.sin(a) * 22], [x + Math.cos(a) * 20 + 5, 572 + Math.sin(a) * 22 - 3]], 'f-leaf', N, 'ls'); }
+  [[-12, -22], [0, -30], [12, -22], [-5, -14], [7, -13]].forEach(([dx, dy]) => el('circle', { cx: x + dx, cy: 572 + dy, r: 5, class: `f-${c} ls` }, N));
+  P([[x - 13, 572], [x + 13, 572], [x + 10, 592], [x - 10, 592]], 'f-pot', N);
+});
+[318, 1262].forEach(x => { lamp($('nearLamps'), x, 596, 392, 1); P([[x - 3, 462], [x + 3, 462], [x + 8, 522], [x - 8, 522]], '', $('lampRefl'), 'lsky', { style: 'fill:var(--lamp)', opacity: 0, class: 'lampRf lsky' }); });
+
+/* ---------------- ③ 角色：補漁網的漁夫、做蕾絲的奶奶、橘貓、海鷗 ---------------- */
+let fisherT = 0, laceT = 0;
+(() => {
+  const g = el('g', { transform: 'translate(470 590) scale(1.25)' }, $('fisher'));
+  P([[-14, 0], [-14, -16], [12, -16], [12, 0]], 'f-crate', g, 'ls');
+  el('path', { d: 'M4 -18 L22 -18 L24 0', 'stroke-width': 7, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', class: 's-pants1 nf' }, g);
+  P([[-9, -16], [-8, -44], [8, -44], [9, -16]], 'f-shirt2', g, 'ls');
+  el('circle', { cx: 1, cy: -53, r: 8, class: 'f-skin2 ls' }, g); P([[-8, -54], [-7, -61], [5, -63], [14, -56], [8, -56]], 'f-boat1', g, 'ls');
+  el('circle', { cx: 5, cy: -53, r: 1, style: 'fill:#1a1420' }, g);
+  const net = el('g', { id: 'fisherNet' }, g);
+  P([[14, 0], [22, -15], [46, -22], [72, -12], [82, 0]], 'f-net', net); P([[8, -22], [30, -26], [42, -14], [16, -12]], 'f-net', net, 'ls');
+  el('path', { d: 'M24 -14 L40 0 M38 -19 L58 0 M54 -18 L72 0 M30 0 L50 -20 M48 0 L64 -15', class: 'lsky nf' }, net);
+  [[28, -3], [56, -6], [70, -3]].forEach(([x, y]) => el('circle', { cx: x, cy: y, r: 3.2, class: 'f-trim ls' }, net));
+  const arm = el('g', { id: 'fisherArm' }, g);
+  el('path', { d: 'M2 -40 L18 -26', 'stroke-width': 5, 'stroke-linecap': 'round', class: 's-skin2 nf' }, arm);
+  el('rect', { x: -20, y: -66, width: 106, height: 68, fill: 'transparent' }, g);
+  // 做蕾絲的奶奶：腿上放著圓筒墊（tombolo），旁邊的藍布架上掛著蕾絲
+  const L = el('g', { transform: 'translate(1118 590) scale(1.25)' }, $('lace'));
+  P([[-13, 0], [-13, -34], [-9, -34], [-9, -18], [10, -18], [10, 0], [6, 0], [6, -13], [-9, -13], [-9, 0]], 'f-pole', L, 'ls');
+  P([[-8, -18], [14, -18], [16, -2], [-6, -2]], 'f-shirt7', L, 'ls');
+  P([[-9, -18], [-8, -44], [8, -44], [9, -18]], 'f-shirt6', L, 'ls'); P([[-10, -44], [10, -44], [12, -32], [-12, -32]], 'f-trim', L, 'ls');
+  el('circle', { cx: 1, cy: -53, r: 8, class: 'f-skin ls' }, L); P([[-8, -53], [-7, -60], [1, -63], [8, -59], [9, -54], [3, -57]], 'f-hair4', L, 'ls'); el('circle', { cx: -8, cy: -58, r: 4, class: 'f-hair4 ls' }, L);
+  el('circle', { cx: 5, cy: -53, r: 1, style: 'fill:#1a1420' }, L);
+  el('rect', { x: 4, y: -30, width: 22, height: 11, rx: 5, class: 'f-shirt3 ls' }, L); P([[8, -30], [22, -30], [20, -22], [10, -22]], 'f-lace', L, 'ls');
+  const la = el('g', { id: 'laceArm' }, L); el('path', { d: 'M2 -40 L14 -28', 'stroke-width': 5, 'stroke-linecap': 'round', class: 's-skin nf' }, la);
+  P([[36, -4], [36, -74], [104, -74], [104, -4]], 'f-boat1', L); el('path', { d: 'M40 -4 V4 M100 -4 V4', class: 'ld nf' }, L);
+  for (let i = 0; i < 6; i++) {
+    const cx = 52 + (i % 3) * 18 + (i > 2 ? 4 : 0), cy = -58 + Math.floor(i / 3) * 34, d = el('g', { class: 'doily' }, L);
+    let s = ''; for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2, a2 = (k + .5) / 10 * Math.PI * 2; s += (k ? 'L' : 'M') + f1(cx + Math.cos(a) * 9) + ' ' + f1(cy + Math.sin(a) * 9) + 'L' + f1(cx + Math.cos(a2) * 12) + ' ' + f1(cy + Math.sin(a2) * 12); }
+    el('path', { d: s + 'Z', class: 'f-lace ls' }, d); el('circle', { cx, cy, r: 5, class: 'lsky nf' }, d); el('circle', { cx, cy, r: 1.6, class: 'f-boat1' }, d);
+  }
+  el('rect', { x: -18, y: -78, width: 126, height: 84, fill: 'transparent' }, L);
+  // 橘貓
+  const c = el('g', { id: 'catB' }, $('cat'));
+  el('path', { id: 'catTail', d: 'M-8 -3 Q-22 -4 -20 -18', 'stroke-width': 4.5, 'stroke-linecap': 'round', class: 's-cat nf' }, c);
+  P([[-10, 0], [-9, -15], [0, -21], [9, -15], [10, 0]], 'f-cat', c, 'ls');
+  P([[-7, -24], [-8, -34], [-2, -30], [2, -30], [8, -34], [7, -24], [0, -18]], 'f-cat', c, 'ls');
+  el('circle', { cx: -3, cy: -26, r: 1, style: 'fill:#1a1420' }, c); el('circle', { cx: 3, cy: -26, r: 1, style: 'fill:#1a1420' }, c);
+  P([[-3, -5], [3, -5], [2, -13], [-2, -13]], 'f-trim', c, 'lsky');
+  el('rect', { x: -24, y: -38, width: 40, height: 40, fill: 'transparent' }, c);
+})();
+const cat = { x: 772, y: 588, j: 0 };
+// 海鷗（潟湖的黃腳銀鷗）：站著的三隻可以點，天上還有幾隻在飛
+const gulls = [];
+function makeGull(layer, x, y, s, sky) {
+  const g = el('g', {}, layer);
+  const legs = el('path', { d: 'M-2 0 V-6 M3 0 V-6', class: 'ls nf', stroke: '#e0a020' }, g);
+  P([[-12, -9], [-3, -15], [8, -12], [14, -7], [5, -4], [-6, -4]], 'f-gull', g, 'ls');
+  const fold = P([[-11, -9], [-2, -13], [6, -9], [-2, -6]], 'f-gullW', g, 'ls');
+  el('circle', { cx: 10, cy: -14, r: 4.4, class: 'f-gull ls' }, g); P([[13.5, -15], [19, -13.5], [13.5, -12]], '', g, 'lsky', { style: 'fill:#f0b020' });
+  el('circle', { cx: 11, cy: -15, r: .9, style: 'fill:#1a1420' }, g);
+  const wing = el('g', { opacity: 0 }, g);
+  P([[-4, -10], [2, -32], [8, -30], [6, -10]], 'f-gullW', wing, 'ls'); P([[2, -32], [0, -44], [6, -40], [8, -30]], 'f-gull', wing, 'ls');
+  const o = { g, legs, fold, wing, x, y, x0: x, y0: y, s, sky, fly: sky ? 1 : 0, t: srnd() * 10, dir: srnd() < .5 ? -1 : 1, v: 40 + srnd() * 24, ph: srnd() * 6 };
+  gulls.push(o); return o;
+}
+[[566, 523], [1012, 523], [1424, 523]].forEach(([x, y]) => makeGull($('gullsNear'), x, y, 1.15, false));
+el('rect', { x: 540, y: 496, width: 52, height: 30, fill: 'transparent' }, $('gullsNear')); el('rect', { x: 986, y: 496, width: 52, height: 30, fill: 'transparent' }, $('gullsNear')); el('rect', { x: 1398, y: 496, width: 52, height: 30, fill: 'transparent' }, $('gullsNear'));
+for (let i = 0; i < 5; i++) makeGull($('gullsSky'), srnd() * 1600, 60 + srnd() * 130, .7 + srnd() * .3, true);
+
+/* ---------------- ② 場景：前景框景（天竺葵花盆、大路燈、近處晾的衣服） ---------------- */
+(() => {
+  const L = $('frontL');
+  clothLine(L, -20, 18, 380, 50, 6, 4, 2.7, 1);
+  for (let i = 0; i < 9; i++) { const a = -2.6 + i * .28, r = 44 + (i % 3) * 14; P([[46, 552], [46 + Math.cos(a) * r - 10, 552 + Math.sin(a) * r], [46 + Math.cos(a) * r + 10, 552 + Math.sin(a) * r - 6]], 'f-leaf', L, 'ls'); }
+  [[14, 500], [44, 478], [78, 494], [30, 520], [66, 516], [96, 524], [4, 532]].forEach(([x, y], i) => { el('circle', { cx: x, cy: y, r: 11, class: 'f-flower1 ld' }, L); el('circle', { cx: x, cy: y, r: 4, class: 'f-flower2 ls' }, L); });
+  P([[2, 600], [-6, 548], [98, 548], [90, 600]], 'f-pot', L); el('rect', { x: -10, y: 540, width: 112, height: 12, class: 'f-pot ld' }, L);
+  lamp($('frontR'), 1560, 606, 160, 1.9);
+})();
+
+/* ---------------- ② 場景：天氣（潟湖薄霧、雨） ---------------- */
+const fogs = [];
+for (let i = 0; i < 11; i++) { const x = srnd() * 1700 - 50, y = 150 + (i % 6) * 54 + srnd() * 20, w = 260 + srnd() * 260, h = 16 + srnd() * 14; fogs.push({ e: P([[-w, 0], [-w * .5, -h], [w * .5, -h], [w, 0], [w * .5, h], [-w * .5, h]], '', $('fogG'), 'lsky', { style: 'fill:var(--fog)', 'fill-opacity': (.3 + srnd() * .22).toFixed(2) }), x, y, ph: i * 1.3 }); }
+const rainP = [];
+(() => { let d = ''; for (let i = 0; i < 170; i++) d += `M${f1(srnd() * 1800 - 60)} ${f1(srnd() * 600)}l-5 17`; for (let k = 0; k < 2; k++) rainP.push(el('path', { d, style: 'stroke:var(--rain)', 'stroke-width': 1.5, 'stroke-opacity': .7, fill: 'none' }, $('rainG'))); })();
+
+/* ---------------- ④ 動畫：黃昏鐘聲的配樂（原創，D 大調 6/8 船歌） ---------------- */
+function playShowMusic() {
+  if (!ensureAudio() || !soundOn) return;
+  duckSfx(21);
+  // 一個八分音符 0.28 秒、一小節 1.68 秒，共 12 小節
+  // 和弦：D G D A | Bm G A D | G D A D
+  // 旋律（撥弦）只用當下和弦的組成音；低音走根音與五度；鐘聲只用八度泛音
+  const E = .28, bar = 6 * E, t0 = actx.currentTime + .7;
+  const prog = ['D', 'G', 'D', 'A', 'Bm', 'G', 'A', 'D', 'G', 'D', 'A', 'D'];
+  const CH = { D: [74, 78, 81, 86], G: [74, 79, 83, 86], A: [73, 76, 81, 85], Bm: [74, 78, 83, 86] };
+  const MID = { D: [62, 66, 69], G: [62, 67, 71], A: [61, 64, 69], Bm: [62, 66, 71] };
+  const ROOT = { D: 50, G: 43, A: 45, Bm: 47 }, FIFTH = { D: 57, G: 50, A: 52, Bm: 54 }, BELL = { D: 62, G: 62, A: 57, Bm: 62 };
+  const PAT = [[1, null, 2, 3, null, 2], [2, null, 1, 0, null, 1], [1, null, 2, 3, null, 3], [3, null, 2, 1, null, 0]];
+  prog.forEach((c, i) => {
+    const t = t0 + i * bar, last = i === prog.length - 1;
+    if (last) { CH.D.forEach((n, j) => pluck(hz(n), t + j * E * .5, 2.4, .05, musBus)); }
+    else PAT[i % 4].forEach((k, j) => { if (k != null) pluck(hz(CH[c][k]), t + j * E, j % 3 === 0 ? E * 2.6 : E * 1.4, j % 3 === 0 ? .055 : .04, musBus); });
+    tone(hz(ROOT[c]), t, E * 3.2, .1, musBus, 'triangle'); if (!last) tone(hz(FIFTH[c]), t + 3 * E, E * 3, .075, musBus, 'triangle');
+    if (!last) [1, 2, 4, 5].forEach(j => tone(hz(MID[c][j % 2 ? 1 : 2]), t + j * E, E * 1.2, .022, musBus, 'triangle'));
+    if (i < 8 || last) [1, 2, 4].forEach((k, q) => tone(hz(BELL[c]) * k, t, 2.4 / (q + 1), .05 / (q * 1.5 + 1), musBus));
+  });
+}
+
+/* ---------------- ⑤ 互動：點一點 ---------------- */
+onAct($('campanile'), () => { bellT = 3; sparkle(1062, 40, 10, 30); sfx(t => [62, 57, 62].forEach((n, i) => bell(hz(n), t + i * .7, 2, .05, sfxBus))); });
+onAct($('laundry'), () => { flapT = 2.6; sfx(t => { noiseBurst(t, .5, .05, 700); noiseBurst(t + .3, .5, .04, 900); }); });
+onAct($('sandolo'), () => { sandolo.wave = 2.4; sparkle(sandolo.x - 70 * sandolo.dir, sandolo.y, 6, 18); sfx(t => noiseBurst(t, .5, .05, 500, 'lowpass')); });
+onAct($('motor'), () => { motor.boost = 3; sfx(t => { for (let i = 0; i < 8; i++) noiseBurst(t + i * .09, .07, .05, 160, 'lowpass'); }); });
+onAct($('fisher'), () => { fisherT = 2; sparkle(540, 560, 8, 22); sfx(t => noiseBurst(t, .35, .05, 1400)); });
+onAct($('lace'), () => { laceT = 2.6; sfx(t => [86, 90, 93, 98].forEach((n, i) => pluck(hz(n), t + i * .12, .5, .03, sfxBus))); });
+onAct($('cat'), () => { if (cat.j <= 0) { cat.j = 1; sfx(t => { tone(hz(84), t, .12, .03, sfxBus, 'triangle'); tone(hz(88), t + .1, .16, .03, sfxBus, 'triangle'); }); } });
+onAct($('gullsNear'), () => { gulls.forEach((g, i) => { if (!g.sky && !g.fly) { g.fly = 2; g.t = -i * .25; } }); sfx(t => { for (let i = 0; i < 6; i++) noiseBurst(t + i * .13, .1, .04, 1200); }); });
+
+/* ---------------- ④ 動畫：場景設定（交給共用主迴圈） ---------------- */
+const lampGlows = [...document.querySelectorAll('.lampGlow')], lampRfs = [...document.querySelectorAll('.lampRf')], bells = [...document.querySelectorAll('.bell')], doilies = [...document.querySelectorAll('.doily')];
+let sweepI = -1, flockT = -1;
+SC = {
+  t0: 10.3 / 24, steps: [11, 20.4, 22.5, 6.1], WX: ['晴朗', '潟湖薄霧', '下雨'], wxLabel: '天氣',
+  busy: '鐘聲正在響，等一下喔！', cine: [1060, 220], lightR: 200,
+  par: [['parFar', 5], ['parHouses', 9], ['parCanal', 13], ['parNear', 20], ['parFront', 32]],
+  loops: [['water', 420, .6, 'lowpass'], ['rain', 2600, .4, 'bandpass']],
+  // 布拉諾五月底：約 5:35 日出、20:40 日落
+  darkness: h => h >= 6.4 && h <= 19.8 ? 0 : (h >= 21.4 || h <= 4.8) ? 1 : h < 12 ? (6.4 - h) / 1.6 : (h - 19.8) / 1.6,
+  gray: () => wxK[1] * .34 + wxK[2] * .5,
+  lightStrength: () => (.8 - darkK * .25) * (1 - wxK[1] * .35 - wxK[2] * .45),
+  idleLight: ts => [800 + 640 * Math.sin(ts * .13), 300 + 90 * Math.sin(ts * .21)],
+  apply(h, d) {
+    const sa = (h - 5.6) / 15, hide = Math.max(wxK[1] * .7, wxK[2]);
+    $('sunG').setAttribute('transform', `translate(${f1(120 + sa * 1360)} ${f1(336 - Math.sin(clamp(sa, 0, 1) * Math.PI) * 292)})`);
+    $('sunG').setAttribute('opacity', (sa < -.03 || sa > 1.03 ? 0 : 1 - hide).toFixed(2));
+    const mh = h < 12 ? h + 24 : h, ma = clamp((mh - 20.5) / 9, 0, 1);
+    $('moonG').setAttribute('transform', `translate(${f1(160 + ma * 1250)} ${f1(300 - Math.sin(ma * Math.PI) * 230)})`);
+    $('moonG').setAttribute('opacity', (d * (1 - hide)).toFixed(2));
+    $('stars').setAttribute('opacity', (d * (1 - hide)).toFixed(2));
+    lampGlows.forEach(g => g.setAttribute('opacity', (litK * .9).toFixed(2)));
+    lampRfs.forEach(g => g.setAttribute('opacity', (litK * .42).toFixed(2)));
+  },
+  showStart() { if (wx !== 0) setWx(0); sweepI = -1; flockT = -1; playShowMusic(); },
+  showEnd() { winLits.forEach(w => { w.__force = false; w.__o = null; }); houseFx.forEach(h => { h.pulse = 0; h.gl.forEach(g => g.force = 0); h.rg.force = 0; }); bellT = 0; },
+  showLight: k => k > 2.3 && k < 11.8 ? [-60 + (k - 2.3) / 9.2 * 1720, 300] : null,
+  showTick(k) {
+    // 開場：轉到夕陽 → 夕照一棟棟掃過 → 天黑、窗戶與路燈由左到右亮起
+    if (k < 2.5) T.t = lerp(show.from, 20.15 / 24, ease(k / 2.5));
+    else if (k < 11.5) T.t = lerp(20.15, 20.7, (k - 2.5) / 9) / 24;
+    else if (k < 17) T.t = lerp(20.7, 21.9, ease((k - 11.5) / 5.5)) / 24;
+    if (k > 2.3 && k < 12) { bellT = Math.max(bellT, .5); const i = Math.floor((k - 2.3) / .78); if (i !== sweepI && i < houseFx.length) { sweepI = i; houseFx[i].pulse = 1; sparkle(houseFx[i].x + houseFx[i].w / 2, houseFx[i].top - 20, 8, 26); } }
+    if (k > 11.5) { const edge = (k - 11.5) / 5 * 1700; winLits.forEach(w => { if (w.__x != null && w.__x < edge && !w.__force) { w.__force = true; } }); }
+    if (k > 12.5 && flockT < 0) { flockT = 0; gulls.forEach((g, i) => { if (!g.sky && !g.fly) { g.fly = 2; g.t = -i * .3; } }); }
+    if (k > 17 && k < 17.1) sparkle(1062, 36, 12, 40);
+  },
+  update(dt, ts, slow) {
+    // —— 雲、霧、雨 ——
+    clouds.forEach(c => { c.x = (c.x + c.sp * dt * slow) % 1900; c.g.setAttribute('transform', `translate(${f1(c.x - 150)} ${c.y}) scale(${c.s})`); });
+    $('clouds').setAttribute('opacity', (.8 + wxK[2] * .2).toFixed(2));
+    $('fogG').setAttribute('opacity', (wxK[1] * .95 + wxK[2] * .25).toFixed(2));
+    if (wxK[1] > .02 || wxK[2] > .02) fogs.forEach(f => f.e.setAttribute('transform', `translate(${f1(f.x + Math.sin(ts * .12 + f.ph) * 90)} ${f1(f.y)})`));
+    $('parFar').setAttribute('opacity', (1 - wxK[1] * .5 - wxK[2] * .2).toFixed(2));
+    $('rainG').setAttribute('opacity', wxK[2].toFixed(2));
+    if (wxK[2] > .02) { const y = (ts * 660 * slow) % 600; rainP[0].setAttribute('transform', `translate(${f1(-y * .3)} ${f1(y)})`); rainP[1].setAttribute('transform', `translate(${f1(-(y - 600) * .3)} ${f1(y - 600)})`); }
+    $('wxDim').setAttribute('opacity', (wxK[2] * .16 + wxK[1] * .06).toFixed(3));
+    if (actx && soundOn) { const n = actx.currentTime; loops.water.gain.setTargetAtTime(.035, n, .5); loops.rain.gain.setTargetAtTime(.1 * wxK[2], n, .5); }
+    // —— 鐘：左右擺 ——
+    bellT = Math.max(0, bellT - dt);
+    bells.forEach(b => b.setAttribute('transform', bellT > 0 ? `rotate(${f1(Math.sin(ts * 5 + b.__i * 1.6) * 22 * Math.min(1, bellT))} ${b.__cx} 100)` : ''));
+    // —— 夕照掃過時，整棟屋子與倒影亮一下 ——
+    houseFx.forEach(h => { if (h.pulse > 0 || h.gl[0].force) { h.pulse = Math.max(0, h.pulse - dt * .8); const v = Math.round(h.pulse * .55 * 20) / 20; h.gl.forEach(g => g.force = v); h.rg.force = v * .7; } });
+    // —— 倒影晃動、水面閃光（光照到的地方更亮） ——
+    const windy = 1 + wxK[2] * .8;
+    refl.forEach(r => r.r.setAttribute('transform', `translate(${f1(Math.sin(ts * 1.1 + r.ph) * r.amp * windy * slow)} 0)`));
+    const LS = SC.lightStrength();
+    glints.forEach(g => { const d = Math.hypot(g.x - ptr.sx, g.y - ptr.sy), near = d < 220 ? 1 - d / 220 : 0; const v = Math.round(clamp((Math.sin(ts * 2.2 + g.ph) * .5 + .5) * (.16 + near * 1.3 * LS) * (1 - darkK * .5), 0, .95) * 20) / 20; if (v !== g.cur) { g.cur = v; g.e.setAttribute('opacity', v); } });
+    // —— 晾著的衣服：隨風擺 ——
+    flapT = Math.max(0, flapT - dt);
+    cloths.forEach(c => { const a = Math.sin(ts * 1.6 + c.ph) * (4 + wxK[2] * 5) + (flapT > 0 && !c.big ? Math.sin(ts * 9 + c.ph) * 24 * Math.min(1, flapT) : 0) - 3; c.g.setAttribute('transform', `translate(${f1(c.cx)} ${f1(c.cy)}) rotate(${f1(a * slow)})`); });
+    // —— 停泊的小船輕輕起伏 ——
+    moored.forEach(m => m.g.setAttribute('transform', `translate(${m.x} ${f1((m.y || 419) + Math.sin(ts * 1.3 + m.ph) * 1.3)}) rotate(${f1(Math.sin(ts * 1.1 + m.ph) * 1.6)})`));
+    // —— 划船：槳往後推一下，船就往前滑一段；船頭朝行進方向 ——
+    const stroke = Math.sin(ts * 2.4);
+    sandolo.x += sandolo.dir * sandolo.v * (.75 + .5 * Math.max(0, stroke)) * dt * slow; if (sandolo.x > 1700) sandolo.x = -100;
+    sandolo.wave = Math.max(0, sandolo.wave - dt);
+    $('sandoloB').setAttribute('transform', `translate(${f1(sandolo.x)} ${f1(sandolo.y + Math.sin(ts * 1.2) * 1)})`);
+    $('sandolo').lastChild.setAttribute('x', f1(sandolo.x - 90)); $('sandolo').lastChild.setAttribute('y', sandolo.y - 72);
+    $('oar').setAttribute('transform', `rotate(${f1(stroke * 9)} -30 -34)`);
+    $('rowWave').setAttribute('opacity', sandolo.wave > 0 ? 1 : 0); if (sandolo.wave > 0) $('rowWave').setAttribute('transform', `rotate(${f1(Math.sin(ts * 9) * 18)} -36 -46)`);
+    // —— 送貨小船：靠對岸那一側往左開，跟划船的人各走各的水道 ——
+    motor.boost = Math.max(0, motor.boost - dt);
+    motor.x += motor.dir * motor.v * (1 + (motor.boost > 0 ? .8 : 0)) * dt * slow; if (motor.x < -120) motor.x = 1720;
+    $('motor').setAttribute('transform', `translate(${f1(motor.x)} ${f1(motor.y + Math.sin(ts * 1.6) * .8)}) scale(${motor.dir} 1)`);
+    $('motorWake').setAttribute('opacity', (.6 + Math.sin(ts * 12) * .3).toFixed(2)); $('motorWake').setAttribute('transform', `scale(${motor.boost > 0 ? 1.5 : 1} 1)`);
+    // —— 漁夫補網、奶奶做蕾絲、貓 ——
+    fisherT = Math.max(0, fisherT - dt); laceT = Math.max(0, laceT - dt);
+    $('fisherArm').setAttribute('transform', `rotate(${f1(Math.sin(ts * (fisherT > 0 ? 9 : 2.2)) * (fisherT > 0 ? 16 : 7))} 2 -40)`);
+    $('fisherNet').setAttribute('transform', fisherT > 0 ? `translate(0 ${f1(-Math.abs(Math.sin(ts * 8)) * 4 * Math.min(1, fisherT))})` : '');
+    $('laceArm').setAttribute('transform', `rotate(${f1(Math.sin(ts * 3.4) * 6)} 2 -40)`);
+    doilies.forEach((d, i) => { const on = laceT > 0 && Math.floor((2.6 - laceT) / .32) === i; if (d.__on !== on) { d.__on = on; d.style.filter = on ? 'brightness(1.5)' : ''; if (on) { const b = d.getBoundingClientRect(), r = svgEl.getBoundingClientRect(); sparkle((b.left + b.width / 2 - r.left) / r.width * 1600, (b.top + b.height / 2 - r.top) / r.height * 600, 6, 16); } } });
+    if (cat.j > 0) cat.j = Math.max(0, cat.j - dt * 1.4);
+    const cj = cat.j > 0 ? Math.sin((1 - cat.j) * Math.PI) : 0;
+    $('catB').setAttribute('transform', `translate(${cat.x} ${f1(cat.y - cj * 34)}) scale(1.2)`);
+    $('catTail').setAttribute('transform', `rotate(${f1(Math.sin(ts * 1.8) * 14)} -8 -3)`);
+    // —— 海鷗：飛的時候拍幾下、滑翔一段；頭朝飛行方向 ——
+    gulls.forEach(g => {
+      g.t += dt * slow;
+      let flying = g.fly > 0, flap = 0, x = g.x, y = g.y, dir = g.dir;
+      if (g.sky) {
+        g.x += g.dir * g.v * dt * slow; if (g.x > 1680) g.x = -70; if (g.x < -80) g.x = 1670;
+        x = g.x; y = g.y + Math.sin(g.t * .7 + g.ph) * 14;
+        flap = Math.sin(g.t * .9 + g.ph) > .2 ? Math.sin(g.t * 9) : .3;
+      } else if (g.fly === 2) {
+        if (g.t < 0) flying = false;
+        else { const k = g.t / 7; if (k >= 1) { g.fly = 0; flying = false; x = g.x0; y = g.y0; } else { x = g.x0 + Math.sin(k * Math.PI * 2) * 190 * g.dir; y = g.y0 - Math.sin(k * Math.PI) * 250; dir = Math.cos(k * Math.PI * 2) * g.dir >= 0 ? 1 : -1; flap = k > .35 && k < .7 ? .3 : Math.sin(g.t * 11); } }
+      }
+      if (g.__fl !== flying) { g.__fl = flying; g.wing.setAttribute('opacity', flying ? 1 : 0); g.fold.setAttribute('opacity', flying ? 0 : 1); g.legs.setAttribute('opacity', flying ? 0 : 1); }
+      if (flying) g.wing.setAttribute('transform', `translate(0 -10) scale(1 ${f1(flap * .9 + .15)}) translate(0 10)`);
+      g.g.setAttribute('transform', `translate(${f1(x)} ${f1(y)}) scale(${(g.s * dir).toFixed(2)} ${g.s})`);
+    });
+    // —— 行人：步速與擺腳連動，站著的不踏步；走上拱橋會上坡；下雨撐傘 ——
+    const umbO = wxK[2] > .5 ? 1 : 0;
+    people.forEach(p => {
+      if (p.__u !== umbO) { p.__u = umbO; p.umbG.setAttribute('opacity', umbO); }
+      let a;
+      if (!p.still) {
+        const spd = p.v * slow;
+        p.x += p.dir * spd * dt; if (p.x > 1650) p.x = -48; if (p.x < -50) p.x = 1648;
+        p.ph += spd / (H_PX * p.s * .42) * Math.PI * dt;
+        a = Math.sin(p.ph) * 22;
+        p.legL.setAttribute('transform', `rotate(${f1(a)} -3 -20)`); p.legR.setAttribute('transform', `rotate(${f1(-a)} 3 -20)`);
+        a = umbO ? -150 : -a * .6;
+      } else a = p.photo ? -78 + Math.sin(ts * .8) * 3 : Math.sin(ts * .7 + p.ph) * 5;
+      p.arm.setAttribute('transform', `rotate(${f1(a)} 0 -41)`);
+      const bob = p.still ? 0 : Math.abs(Math.sin(p.ph)) * 1.2, by = p.far ? bridgeY(p.x) : 0;
+      p.g.setAttribute('transform', `translate(${f1(p.x)} ${f1(p.y + by - bob)}) scale(${(p.s * p.dir).toFixed(3)} ${p.s.toFixed(3)})`);
+    });
+  }
+};
+
+/* ---------------- ④ 動畫：時間與天色 ---------------- */
+let litK = 0, darkK = 0;
+function applyTime() {
+  const h = T.t * 24, d = SC.darkness(h);
+  const dk = (d > 0 && d < 1) ? Math.sin(d * Math.PI) * (h > 12 ? .95 : .7) : 0;
+  darkK = d;
+  paint(d * (SC.nightMix || 1), dk, SC.gray());   // nightMix：水下場景夜裡顏色只暗一半，其餘交給暗幕（手電筒照得出原色）
+  litK = clamp((d - .2) / .4, 0, 1);
+  winLits.forEach(w => { const o = (litK > w.__th * .9 + .05 || w.__force) ? '1' : '0'; if (w.__o !== o) { w.__o = o; w.setAttribute('opacity', o); } });
+  SC.apply(h, d, dk);
+  const hh = Math.floor(h), mm = Math.floor((h - hh) * 60);
+  $('clock').textContent = String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
+  $('timeRange').value = Math.round(T.t * 1000);
+  $('btnTime').textContent = d >= 1 ? '☾ 時段：夜晚' : d <= 0 ? '☀ 時段：白天' : h < 12 ? '🌅 時段：清晨' : '🌇 時段：黃昏';
+}
+
+/* ---------------- ④ 動畫：按大按鈕開始的那一段 ---------------- */
+function startShow() {
+  if (show.on) return;
+  show.on = true; show.t = 0; show.from = T.t; show.pre = { t: T.t, auto: T.auto, wx };
+  T.target = null; T.auto = false; syncAuto();
+  SC.showStart();
+}
+function endShow(natural) {
+  show.on = false;
+  SC.showEnd();
+  if (natural && show.pre) { T.t = show.pre.t; T.auto = show.pre.auto; T.target = null; if (show.pre.wx !== wx) setWx(show.pre.wx); syncAuto(); applyTime(); }
+  show.pre = null;
+}
+
+/* ---------------- ⑤ 互動：控制列 ---------------- */
+$('btnShow').addEventListener('click', () => { if (!show.on) startShow(); });
+function setWx(i) { wx = i; $('btnWeather').textContent = SC.wxLabel + '：' + SC.WX[wx]; }
+$('btnWeather').addEventListener('click', () => { if (show.on) { say(800, 90, SC.busy); return; } setWx((wx + 1) % SC.WX.length); });
+$('btnSound').addEventListener('click', () => {
+  soundOn = !soundOn; ensureAudio();
+  if (master) master.gain.setValueAtTime(soundOn ? .55 : 0, actx.currentTime);   // 關聲音立刻全停
+  $('btnSound').setAttribute('aria-pressed', soundOn); $('btnSound').textContent = soundOn ? '🔊 聲音：開' : '🔇 聲音：關';
+});
+$('btnTime').addEventListener('click', () => {
+  if (show.on) { say(800, 90, SC.busy); return; }
+  const h = T.t * 24, next = SC.steps.find(s => s > h + .5) ?? SC.steps[0];
+  T.target = (next < h ? next + 24 : next) / 24;
+});
+function syncAuto() { $('btnAuto').setAttribute('aria-pressed', T.auto); }
+$('btnAuto').addEventListener('click', () => { T.auto = !T.auto; syncAuto(); });
+$('timeRange').addEventListener('input', e => { if (show.on) return; T.t = e.target.value / 1000; T.target = null; applyTime(); });
+
+/* ---------------- ④ 動畫：主迴圈（只有一個 requestAnimationFrame） ---------------- */
+const parLast = {};
+let last = performance.now(), colorAcc = 0;
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  if (document.hidden) { requestAnimationFrame(frame); return; }
+  const slow = reduced.matches ? .35 : 1, ts = now / 1000;
+  // —— 時間 ——
+  if (show.on) {
+    show.t += dt;
+    setCine(Math.min(1, show.t / 2.5, (show.dur - show.t) / 2.5), SC.cine[0], SC.cine[1]);
+    SC.showTick(show.t, dt, ts);
+    if (show.t >= show.dur) { endShow(true); setCine(0); }
+  } else if (T.target != null) { const d = T.target - T.t; T.t += d * Math.min(1, dt * 1.6); if (Math.abs(d) < .002) { T.t = T.target % 1; T.target = null; } }
+  else if (T.auto) T.t = (T.t + dt / 240 * slow) % 1;
+  // —— 天氣（慢慢過渡） ——
+  for (let i = 0; i < SC.WX.length; i++) wxK[i] += ((wx === i ? 1 : 0) - wxK[i]) * Math.min(1, dt * 1.2);
+  colorAcc += dt; if (colorAcc > .05 || show.on) { colorAcc = 0; applyTime(); }
+  // —— 光：跟著游標；游標不在時自己游走 ——
+  let lx = ptr.x, ly = ptr.y;
+  if (!ptr.in) { const p = SC.idleLight(ts); lx = p[0]; ly = p[1]; }
+  if (show.on && SC.showLight) { const p = SC.showLight(show.t, ts); if (p) { lx = p[0]; ly = p[1]; } }
+  const lk = Math.min(1, dt * (ptr.in ? 9 : 2.2));
+  ptr.sx += (lx - ptr.sx) * lk; ptr.sy += (ly - ptr.sy) * lk;
+  const LS = SC.lightStrength();
+  $('lightSpot').setAttribute('transform', `translate(${f1(ptr.sx)} ${f1(ptr.sy)})`); $('lightCore').setAttribute('transform', `translate(${f1(ptr.sx)} ${f1(ptr.sy)})`);
+  $('lightSpot').setAttribute('opacity', (LS * .9).toFixed(2)); $('lightCore').setAttribute('opacity', (LS * .5).toFixed(2));
+  const R = SC.lightR || 190;
+  for (const g of glows) {
+    const d = Math.hypot(g.x + g.ox - ptr.sx, g.y + g.oy - ptr.sy);
+    const q = d < R ? Math.round(Math.min(1, (1 - d / R) * 1.5) * g.max * LS * 20) / 20 : 0;
+    const v = Math.max(q, g.force || 0);
+    if (v !== g.cur) { g.cur = v; g.e.setAttribute('opacity', v.toFixed(2)); }
+  }
+  // —— 視差 ——
+  ptr.pxS += (ptr.px - ptr.pxS) * Math.min(1, dt * 4);
+  SC.par.forEach(([id, k]) => { const v = f1(-ptr.pxS * k); if (parLast[id] !== v) { parLast[id] = v; $(id).setAttribute('transform', `translate(${v} 0)`); } });
+  // —— 小亮點 ——
+  [...$('sparks').children].forEach(c => { c.__t += dt; const k = c.__t / .7; c.setAttribute('cx', f1(c.__x + Math.cos(c.__a) * c.__r * k)); c.setAttribute('cy', f1(c.__y + Math.sin(c.__a) * c.__r * k)); c.setAttribute('opacity', (1 - k).toFixed(2)); if (k >= 1) c.remove(); });
+  SC.update(dt, ts, slow);
+  requestAnimationFrame(frame);
+}
+T.t = SC.t0; setWx(0); applyTime(); requestAnimationFrame(frame);
+document.body.addEventListener('keydown', e => { if (e.key === 'Tab') document.body.classList.add('kbd'); });
+document.body.addEventListener('pointerdown', () => document.body.classList.remove('kbd'));
+/* ShowStop：再按一下優雅停止表演（共用模組在上方 <script id="showstop">） */
+ShowStop.init({
+  on: () => show.on || null,
+  btn: 'btnShow',
+  save: () => ({ t: T.t, auto: T.auto, wx }),
+  stop: () => { endShow(false); setCine(0); },
+  restore: s => { T.t = s.t; T.auto = s.auto; T.target = null; if (s.wx !== wx) setWx(s.wx); syncAuto(); applyTime(); }
+});
+/* /ShowStop */
+})();
+</script>
+</body>
+</html>
