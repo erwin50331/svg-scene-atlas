@@ -5,6 +5,8 @@
    1. 把場景 HTML 放進 scenes/（檔名：SC-編號-英文代稱.html）
    2. 把縮圖放進 thumbs/（sc-編號-day.jpg、sc-編號-night.jpg，960×360）
    3. 在下面 SCENES 陣列尾端加一筆
+   4. 在網站根目錄依序執行 python3 tools/make-pure.py、node tools/build-seo.js
+      （產生純插畫版，並更新 sitemap.xml 與每頁給搜尋引擎看的資訊）
    欄位說明：
      id         編號，例如 "SC-19"
      title      場景名稱
