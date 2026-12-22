@@ -560,7 +560,7 @@
     nav.addEventListener("click", (e) => { if (e.target.closest("a")) set(false); });
     document.addEventListener("click", (e) => { if (!bar.contains(e.target)) set(false); });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && bar.classList.contains("open")) { set(false); btn.focus(); } });
-    window.addEventListener("resize", () => { if (innerWidth > 560) set(false); });
+    window.addEventListener("resize", () => { if (innerWidth > 700) set(false); });
   })();
 
   /* ---------------- 預覽視窗 ---------------- */
