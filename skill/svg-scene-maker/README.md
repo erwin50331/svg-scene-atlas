@@ -1,6 +1,6 @@
 # svg-scene-maker
 
-目前版本：**v1.2**（2026-11-26）。想知道手上的是不是最新版，打開 `SKILL.md` 看開頭的版本；沒有寫版本的就是 v1.0。更新內容見 [CHANGELOG.md](CHANGELOG.md)，最新版在[網站](https://svg-scene-atlas.pages.dev/#skillStep)下載。
+目前版本：**v1.3**（2026-12-22）。想知道手上的是不是最新版，打開 `SKILL.md` 看開頭的版本；沒有寫版本的就是 v1.0。更新內容見 [CHANGELOG.md](CHANGELOG.md)，最新版在[網站](https://svg-scene-atlas.pages.dev/#skillStep)下載。
 
 讓 Claude 幫你做出像《[SVG 動畫圖鑑](https://svg-scene-atlas.pages.dev/)》那樣的互動 SVG 動畫場景：一個 HTML 檔、會日夜循環、可以點、有一段值得按的「秀」和原創配樂。
 
@@ -21,7 +21,7 @@
 
 > 幫我做一組「京都伏見稻荷的千本鳥居」SVG 動畫場景，用剪紙層疊風格，秀是夜裡鳥居燈籠一路亮上山。
 
-Claude 會先列出內容讓你確認，再照 skill 裡的規則做出單一 HTML 檔。
+Claude 會自己查證在地細節、定好內容，再照 skill 裡的規則做出單一 HTML 檔。
 
 ## 內容
 
@@ -30,7 +30,7 @@ svg-scene-maker/
 ├── SKILL.md                     流程與不能妥協的規則
 ├── CHANGELOG.md                 更新紀錄
 ├── references/
-│   ├── styles.md                20 種畫風的畫法
+│   ├── styles.md                18 種畫風的畫法
 │   ├── show-and-motion.md       秀、表演氛圍、優雅停止、移動物與步態
 │   ├── sound.md                 聲音架構與配樂和聲規則
 │   ├── local-facts.md           在地細節查證
