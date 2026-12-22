@@ -91,6 +91,10 @@
         title="里斯本坡道電車"></iframe>
 ```
 
+網址後面加 `?tz=Asia/Tokyo`，日夜就會跟著那個時區的現在時間；加 `?hour=18.5` 則固定在某個時刻。純插畫版裡有時間軸的 127 組支援。
+
+可以做成什麼樣子，看網站的 [「可以拿去做什麼？」](https://svg-scene-atlas.pages.dev/#uses)：旅遊 app、網站首屏、邀請卡、大廳螢幕、動態桌布、簡報。
+
 **4. 換顏色**：打開檔案，最上面的 `:root` 區塊就是全部顏色，白天與夜晚各一組。
 
 **5. 自己做一組**：每組都有一段「Prompt」，複製後貼到你自己的 Claude 對話，就能生成類似的場景，或換成你想要的地點與風格。網站不會呼叫任何 AI 服務。
@@ -103,6 +107,7 @@
 index.html            網站首頁
 assets/style.css      網站樣式（色票在最上面）
 assets/app.js         網站程式（篩選、預覽、下載、複製 Prompt）
+assets/uses.js/.css   「可以拿去做什麼？」應用演示專區
 data/scenes.js        全部場景資料，新增場景只改這裡
 scenes/               場景完整版（SC-編號-代稱.html）
 scenes/pure/          純插畫版，由 tools/make-pure.py 產生

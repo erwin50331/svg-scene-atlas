@@ -136,6 +136,7 @@
   // ver："pure" 純插畫版（只有動畫畫面）、"full" 完整版（含控制列與說明）
   // 下載前可勾選要不要「點擊音效」與「背景配樂」，下載的檔案會依勾選調整
   const pureUrl = (s) => `scenes/pure/${s.file}`;
+  const liveUrl = (s) => `${pureUrl(s)}?picks=1`;   // 本站播放用：精選場景會自動輪播表演
   const fileUrl = (s, ver) => ver === "pure" ? pureUrl(s) : sceneUrl(s);
   const dlName = (s, ver, quiet) => s.file.replace(/\.html$/, (ver === "pure" ? "-pure" : "") + (quiet ? "-" + quiet : "") + ".html");
   const BGM_RE = /<script id="scene-bgm">[\s\S]*?<\/script>\n?/;
@@ -447,7 +448,7 @@
       liveTimer = setTimeout(() => {   // 滑鼠一進來就立刻開始載入
         const s = SCENES.find((x) => x.id === plate.closest(".card").dataset.id);
         const f = document.createElement("iframe");
-        f.className = "live"; f.src = pureUrl(s); f.tabIndex = -1;
+        f.className = "live"; f.src = liveUrl(s); f.tabIndex = -1;
         f.setAttribute("aria-hidden", "true"); f.title = "";
         f.addEventListener("load", () => f.classList.add("on"));
         plate.appendChild(f);
@@ -625,7 +626,7 @@
     $("picksList").querySelectorAll("button").forEach((b, j) => b.setAttribute("aria-current", String(j === i)));
     if (load || pickVisible) {
       if (pickMusic().playing) pickMusic().stop();
-      $("pickFrame").src = pureUrl(s); pickVisible = true;
+      $("pickFrame").src = liveUrl(s); pickVisible = true;
     }
   }
 

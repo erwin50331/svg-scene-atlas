@@ -2158,5 +2158,35 @@ ShowStop.init({
 /* /ShowStop */
 })();
 </script>
+<script id="atlas-bridge">
+/* =========================================================
+   嵌入小橋：別人把這個檔案放進 iframe 或 WebView 時，可以指定時刻。
+   網址加 ?tz=Asia/Tokyo   跟著那個時區的現在時間，日夜同步
+   網址加 ?hour=18.5       固定在某個時刻（0–24）
+   外層網頁也可以傳 postMessage({ atlasHour: 18.5 }, "*")
+   都沒加就照原本的方式自動日夜循環。
+   ========================================================= */
+(() => {
+  const range = document.getElementById("timeRange"), auto = document.getElementById("btnAuto");
+  if (!range) return;
+  const setHour = h => {
+    if (!(h >= 0 && h <= 24)) return;
+    if (auto && auto.getAttribute("aria-pressed") === "true") auto.click();
+    range.value = Math.round(h / 24 * 1000);
+    range.dispatchEvent(new Event("input", { bubbles: true }));
+    range.dispatchEvent(new Event("change", { bubbles: true }));
+  };
+  const q = new URLSearchParams(location.search), tz = q.get("tz"), hour = q.get("hour");
+  if (tz) {
+    try {
+      const f = new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+      const sync = () => { const [h, m] = f.format(new Date()).split(":").map(Number); setHour(h + m / 60); };
+      sync(); setInterval(sync, 60000);
+    } catch (e) { /* 時區名稱打錯就維持自動日夜循環 */ }
+  } else if (hour) setHour(parseFloat(hour));
+  addEventListener("message", e => { if (e.source === parent && e.data && typeof e.data.atlasHour === "number") setHour(e.data.atlasHour); });
+  if (parent !== window) parent.postMessage({ atlasReady: true }, "*");
+})();
+</script>
 </body>
 </html>
