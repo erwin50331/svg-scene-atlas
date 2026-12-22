@@ -155,6 +155,8 @@
     return { music, sfx: /AudioContext/.test(html.replace(BGM_RE, "")) };
   }
   function shape(html, o) {
+    // 拿掉只給搜尋引擎看的那段（tools/build-seo.js 產生），下載的檔案保持乾淨
+    html = html.replace(/\n?<!-- atlas-seo -->[\s\S]*?<!-- \/atlas-seo -->/, "");
     if (!o.music) html = html.replace(BGM_RE, "").replace(/\n?\s*<button id="btnMusic"[^>]*>[^<]*<\/button>/, "");
     if (!o.sfx) html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (m) => m + "\n" + MUTE) : MUTE + html;
     return html;
