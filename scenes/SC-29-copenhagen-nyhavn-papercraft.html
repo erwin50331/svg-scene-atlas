@@ -802,8 +802,15 @@ function drawHouses() {
       for (let i = 0; i < n; i++) { const x1 = x + w + 4 - (i + 1) * (w - 16) / n; sc += `A${f1((w - 16) / n / 2)} 5 0 0 1 ${f1(x1)} ${B - 28}`; }
       el('path', { d: sc + 'Z', class: 'f-' + ac }, g);
     }
-    if (type !== 'eave') {
-      const capD = type === 'gable' ? `M${x - 3} ${top + 1} L${x + w / 2} ${top - 54} L${x + w + 3} ${top + 1} L${x + w / 2} ${top - 46}Z` : `M${x + w / 2 - 26} ${top - 56} Q${x + w / 2} ${top - 74} ${x + w / 2 + 26} ${top - 56} Q${x + w / 2} ${top - 66} ${x + w / 2 - 26} ${top - 56}Z`;
+    if (type === 'step') {
+      // 階梯山牆：每一階的平台上各積一小條雪
+      const s = w / 7;
+      [[0, 8], [1, 22], [2, 36], [3, 50], [4, 36], [5, 22], [6, 8]].forEach(([i, up]) => {
+        const a = x + i * s - 1.5, b = x + (i + 1) * s + 1.5, y = top - up + 1;
+        el('path', { d: `M${f1(a)} ${y}Q${f1(a)} ${y - 6} ${f1(a + 5)} ${y - 6}L${f1(b - 5)} ${y - 6}Q${f1(b)} ${y - 6} ${f1(b)} ${y}Z`, class: 'f-snow' }, caps);
+      });
+    } else if (type !== 'eave') {
+      const capD = type === 'gable' ? `M${x - 3} ${top + 1} L${x + w / 2} ${top - 54} L${x + w + 3} ${top + 1} L${x + w / 2} ${top - 46}Z` : `M${x + 27} ${top - 50} Q${x + w / 2} ${top - 74} ${x + w - 27} ${top - 50} Q${x + w / 2} ${top - 63} ${x + 27} ${top - 50}Z`;
       el('path', { d: capD, class: 'f-snow' }, caps);
     }
     houses.push(H);
@@ -1575,7 +1582,7 @@ function onAct(node, fn) {
   node.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); userGesture = true; ensureAudio(); fn(e); } });
 }
 function svgPoint(e) {
-  const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY;
+  const p = svg.createSVGPoint(); const q = e.clientX === undefined ? (r => ({ clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 }))((e.currentTarget || svg).getBoundingClientRect()) : e;   /* 用鍵盤觸發時沒有滑鼠座標，改用物件中心 */ p.x = q.clientX; p.y = q.clientY;
   const m = svg.getScreenCTM(); return m ? p.matrixTransform(m.inverse()) : { x: 0, y: 0 };
 }
 const mouse = { x: 800, y: 300, in: false, px: 0, py: 0 };

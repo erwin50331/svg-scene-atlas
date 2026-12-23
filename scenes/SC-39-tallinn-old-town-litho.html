@@ -707,7 +707,11 @@ function drawSky() {
     const minX = -shp[0][2], maxX = shp[shp.length - 1][0] + shp[shp.length - 1][2];
     // 先把幾個圓合成一條外輪廓（只取上半圓弧），再平底收口
     let d = `M${minX} 6`;
-    shp.forEach(([cx, cy, r]) => { d += `L${cx - r} ${Math.min(6, cy)}A${r} ${r} 0 0 1 ${cx + r} ${Math.min(6, cy)}`; });
+    for (let x = minX; x <= maxX; x += 1.5) {
+      let top = 6;
+      shp.forEach(([cx, cy, r]) => { const h = r * r - (x - cx) ** 2; if (h > 0) top = Math.min(top, cy - Math.sqrt(h)); });
+      d += `L${f1(x)} ${f1(top)}`;
+    }
     d += `L${maxX} 6Z`;
     P(g, d, 'f-cloud');
     el('rect', { x: minX + 6, y: 1, width: maxX - minX - 12, height: 5, fill: 'url(#hatch)' }, g);
@@ -863,7 +867,7 @@ const OX = 296;
 function drawOlaf() {
   const g = $('olaf');
   g.setAttribute('class', 'clickable'); g.setAttribute('tabindex', 0); g.setAttribute('role', 'button');
-  g.setAttribute('aria-label', '聖奧拉夫教堂：點一下聽教堂的故事');
+  g.setAttribute('aria-label', '聖奧拉夫教堂');
   // 教堂本堂（往右延伸的長屋頂）
   P(g, 'M318 400 V346 H440 V400 Z', 'f-stone');
   P(g, 'M316 348 L332 316 H426 L442 348 Z', 'f-dark');
@@ -1890,7 +1894,7 @@ function onAct(node, fn) {
   node.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); userGesture = true; ensureAudio(); fn(e); if (reduced) settle(.6); } });
 }
 function svgPoint(e) {
-  const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY;
+  const p = svg.createSVGPoint(); const q = e.clientX === undefined ? (r => ({ clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 }))((e.currentTarget || svg).getBoundingClientRect()) : e;   /* 用鍵盤觸發時沒有滑鼠座標，改用物件中心 */ p.x = q.clientX; p.y = q.clientY;
   return p.matrixTransform(svg.getScreenCTM().inverse());
 }
 svg.addEventListener('pointerdown', () => { userGesture = true; ensureAudio(); document.body.classList.remove('kbd'); });
@@ -1929,12 +1933,12 @@ onAct($('clockHit'), () => {
 // 老湯瑪士
 onAct($('thomas'), () => {
   thomas.spin = 1.5; sfx(click);
-  say(TX, 70, pick(['我是老湯瑪士，從 1530 年就在這裡站崗！', '風從哪裡吹，我就看向哪裡', '守護塔林的老衛兵']), 2.2);
+  say(TX, 70, pick(['從 1530 年就在這裡站崗！', '風從哪裡吹，我就看向哪裡', '守護塔林的老衛兵']), 2.2);
 });
 // 聖奧拉夫教堂
 onAct($('olaf'), () => {
   sfx(t => bell(t, 196, .22, 4));
-  say(OX + 40, 130, pick(['中世紀時，我曾是世界最高的建築之一', '尖塔是水手回港的地標', '可以爬上塔頂看整座舊城喔']), 2.2);
+  say(OX + 40, 130, pick(['我曾是世界最高的建築之一', '尖塔是水手回港的地標', '可以爬上塔頂看整座舊城喔']), 2.2);
 });
 // 聖尼古拉教堂（現在是美術館與音樂廳，常有管風琴音樂會）
 onAct($('nicholas'), () => {
@@ -1990,7 +1994,7 @@ $('walkers').addEventListener('click', e => {
   if (!best || bd > 40) return;
   e.stopPropagation(); userGesture = true;
   best.stop = 2.2;
-  const lines = wx.rain > .5 ? ['又下雨了，波羅的海的天氣就是這樣', '快去咖啡館躲雨'] : wx.fog > .5 ? ['霧好濃，尖塔都不見了！', '海上起霧了'] : wx.snow > .5 ? ['下雪的舊城像童話一樣', '好冷，來杯熱紅酒吧'] :
+  const lines = wx.rain > .5 ? ['又下雨了，波羅的海嘛', '快去咖啡館躲雨'] : wx.fog > .5 ? ['霧好濃，尖塔都不見了！', '海上起霧了'] : wx.snow > .5 ? ['下雪的舊城像童話一樣', '好冷，來杯熱紅酒吧'] :
     best.type === 'photo' ? ['紅屋頂好好拍！', '這是塔林最美的角度'] : best.type === 'tourist' ? ['想去爬聖奧拉夫的塔', '舊城好像童話故事'] : best.type === 'kid' ? ['那隻黑色的鳥是寒鴉！', '我看到渡輪了！'] : best.type === 'dog' ? ['汪！', '牠想去追鴿子'] : ['Tere!（你好！）', 'Aitäh!（謝謝！）', '今天天氣真好'];
   say(best.x + pxCur * 4, best.y - 70 * best.s, pick(lines), 1.8);
   if (reduced) renderStill();

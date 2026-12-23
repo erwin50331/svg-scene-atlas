@@ -2305,10 +2305,10 @@ function drawLabels() {
   path(d, 'M880 524H1130M886 520L880 524L886 528M1124 520L1130 524L1124 528', 'ln');
   dimTxt(1005, 524, HW.dims.wb);
   // 比例尺
-  const sb = el('g', {}, d);
+  const sb = el('g', { transform: 'translate(-16 -10)' }, d);
   rect(sb, 1470, 584, 60, 5, 'fl'); rect(sb, 1530, 584, 60, 5, 'fc'); rect(sb, 1470, 584, 120, 5, 'ln');
   [['0', 1470], ['1', 1530], ['2 m', 1590]].forEach(([s, x]) => { const t = el('text', { x, y: 574, class: 'hand', 'font-size': 13, 'text-anchor': 'middle' }, sb); t.textContent = s; });
-  const sl = el('text', { x: 1440, y: 588, class: 'hand', 'font-size': 13, 'text-anchor': 'middle', 'dominant-baseline': 'central' }, sb); sl.textContent = HW.dims.scale;
+  const sl = el('text', { x: 1530, y: 556, class: 'hand', 'font-size': 13, 'text-anchor': 'middle', 'dominant-baseline': 'central' }, sb); sl.textContent = HW.dims.scale;
 }
 function drawGauge() {
   const g = part($('gauge'), '速度錶', '0～100 km/h', '速度錶：點一下報速度');
@@ -2399,7 +2399,7 @@ function onAct(node, fn) {
   node.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); userGesture = true; ensureAudio(); fn(e); if (reduced) settle(.6); } });
 }
 function svgPoint(e) {
-  const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY;
+  const p = svg.createSVGPoint(); const q = e.clientX === undefined ? (r => ({ clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 }))((e.currentTarget || svg).getBoundingClientRect()) : e;   /* 用鍵盤觸發時沒有滑鼠座標，改用物件中心 */ p.x = q.clientX; p.y = q.clientY;
   return p.matrixTransform(svg.getScreenCTM().inverse());
 }
 svg.addEventListener('pointerdown', () => { userGesture = true; ensureAudio(); document.body.classList.remove('kbd'); });
@@ -2489,7 +2489,7 @@ onAct(B.headlamp, () => { headOn = !headOn; sfx(t => noise(t, .03, 2200, .06, 'b
 onAct(B.cyl, () => { drainCocks(1.8); say(1290, 360, pick(['排水閥打開，把汽缸裡的水噴掉', '嘶——白色蒸汽往兩邊噴']), 2); });
 // 灰盤、排障器、壓力錶、號誌、月台燈
 onAct($('loco').querySelector('[data-name="灰盤"]'), () => { sfx(t => noise(t, .4, 600, .04)); say(730, 450, '煤燒完的灰掉到這裡', 1.6); });
-onAct($('loco').querySelector('[data-name="排障器"]'), () => { sfx(clank); say(1410, 430, '排障器：把軌道上的石頭樹枝推開', 1.8); });
+onAct($('loco').querySelector('[data-name="排障器"]'), () => { sfx(clank); say(1410, 430, '把軌道上的石頭推開', 1.8); });
 onAct(CAB.gaugeG, () => { sfx(t => bell(t, 1600, .03, .4)); say(620, 230, `鍋爐壓力 ${(CAB.press * 15 / .82 > 15 ? 15 : CAB.press * 15 / .82).toFixed(1)} kg/cm²`, 1.8); });
 onAct(SIGNAL.g, () => { sfx(clank); say(Math.min(1500, Math.max(100, mod(1900 - M.D + 120, P) - 120)), 170, SIGNAL.a > .5 ? '號誌放下：可以通過' : '號誌水平：停車', 1.6); });
 onAct(STLAMP.g, () => say(Math.max(100, mod(250 - M.D + 120, P) - 120), 200, nOn > .5 ? '月台燈亮著' : '天黑就會亮燈', 1.4));
@@ -2515,7 +2515,7 @@ function bindPeople() {
     const sx = f.x;
     const L = {
       master: night > .6 ? ['提燈巡月台', '晚班列車注意安全'] : ['嗶——發車！', '各位旅客請退到黃線後'],
-      oiler: ['叮叮！車輪聲音清脆，沒有裂痕', '軸箱的油也加好了'],
+      oiler: ['叮叮！車輪沒有裂痕', '軸箱的油也加好了'],
       fan: ['喀嚓！這張拍得好', '蒸汽火車最好看的是連桿'],
       girl: ['好大的火車！', '噗噗噗～', '火車會噴雲耶！'],
       mom: ['要去外婆家囉', '行李拿好喔'],

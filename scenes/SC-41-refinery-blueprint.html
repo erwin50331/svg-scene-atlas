@@ -2201,7 +2201,7 @@ function onAct(node, fn) {
   node.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); userGesture = true; ensureAudio(); fn(e); if (reduced) settle(.6); } });
 }
 function svgPoint(e) {
-  const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY;
+  const p = svg.createSVGPoint(); const q = e.clientX === undefined ? (r => ({ clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 }))((e.currentTarget || svg).getBoundingClientRect()) : e;   /* 用鍵盤觸發時沒有滑鼠座標，改用物件中心 */ p.x = q.clientX; p.y = q.clientY;
   return p.matrixTransform(svg.getScreenCTM().inverse());
 }
 svg.addEventListener('pointerdown', () => { userGesture = true; ensureAudio(); document.body.classList.remove('kbd'); });
@@ -2252,31 +2252,31 @@ onAct($('moon'), () => goTo(10 / 24));
 onAct(FLARE.g, () => {
   flareBoost = 1;
   sfx(t => roar(t, 2.6, .24));
-  say(120, 150, pick(['燃燒塔把無法回收的廢氣安全燒掉', '火焰變大是在排放多餘的氣體', '平常只留一小簇長明火']), 2.2);
+  say(120, 150, pick(['把多餘的廢氣安全燒掉', '火焰變大是在排放多餘的氣體', '平常只留一小簇長明火']), 2.2);
 });
 // 加熱爐
 onAct(HEATER.g, () => {
   HEATER.boost = 1;
   sfx(t => roar(t, 1.4, .12));
-  say(630, 300, pick(['爐火變旺了！', '原油在爐管裡加熱到約 350°C']), 1.8);
+  say(630, 300, pick(['爐火變旺了！', '原油加熱到約 350°C']), 1.8);
 });
 // 常壓蒸餾塔、側線汽提塔、減壓塔
 onAct(document.querySelector('[data-name="常壓蒸餾塔"]'), () => {
   for (let i = 0; i < 4; i++) setTimeout(() => puff(COL.cx + 8, 146, 3, 18, 2.5, 1, -30), i * 120);
   sfx(t => hiss(t, 1.3, .07));
-  say(COL.cx, 110, pick(['常壓蒸餾塔：依沸點把原油分開', '越往上溫度越低，越輕的油越往上跑', '塔裡有幾十層塔盤']), 2.2);
+  say(COL.cx, 110, pick(['常壓蒸餾塔：依沸點把原油分開', '越輕的油越往上跑', '塔裡有幾十層塔盤']), 2.2);
 });
-onAct(document.querySelector('[data-name="側線汽提塔"]'), () => { sfx(t => hiss(t, .6, .05)); say(738, 270, '用蒸汽把側線產品裡的輕油趕出來', 2); });
+onAct(document.querySelector('[data-name="側線汽提塔"]'), () => { sfx(t => hiss(t, .6, .05)); say(738, 270, '用蒸汽把輕油趕出來', 2); });
 onAct(document.querySelector('[data-name="減壓蒸餾塔"]'), () => {
   sfx(t => hiss(t, .9, .06));
-  say(800, 180, pick(['減壓蒸餾塔：降低壓力，重油在較低溫度就能沸騰', '中間比較粗，因為低壓下油氣體積很大']), 2.4);
+  say(800, 180, pick(['減壓蒸餾塔：讓重油更容易沸騰', '低壓下油氣膨脹，所以塔比較粗']), 2.4);
 });
 onAct(FANBANK.g, () => { fans.filter(f => !f.ct).forEach(f => { f.boost = 1; }); sfx(whir); say(744, 380, '氣冷器：用風扇把塔頂油氣冷卻', 1.8); });
 // 流體化媒裂、裂解爐
 onAct(FCC.g, () => {
   for (let i = 0; i < 5; i++) setTimeout(() => puff(1012 + rand(-3, 3), 148, 4, 26, 4, 1, -24), i * 140);
   sfx(t => noise(t, 1.2, 300, .07, 'lowpass', .7, .2));
-  say(915, 120, pick(['流體化媒裂：觸媒像流體一樣循環', '把重油裂解成汽油和液化石油氣', '再生器把觸媒上的焦炭燒掉，重複使用']), 2.4);
+  say(915, 120, pick(['觸媒像流體一樣循環', '把重油裂解成汽油和液化石油氣', '燒掉焦炭，觸媒重複使用']), 2.4);
 });
 onAct(CRACK.g, () => {
   CRACK.boost = 1;
@@ -2293,7 +2293,7 @@ onAct(CT.g, () => {
 onAct(CTRL.g, () => {
   CTRL.flick = 1.2;
   sfx(t => { click(t); click(t + .12); bell(t + .25, 1320, .04, .4); });
-  say(1200, 400, pick(['控制室 24 小時監控每一座工場', '各單位注意，運轉正常', '防爆牆很厚，平常不開窗']), 2.2);
+  say(1200, 400, pick(['控制室 24 小時監控', '各單位注意，運轉正常', '防爆牆很厚，平常不開窗']), 2.2);
 });
 // 消防隊：出動演練
 onAct(FIRE.g, startDrill);
@@ -2306,7 +2306,7 @@ tanks.forEach(tk => onAct(tk.g, () => {
 // 球形槽
 document.querySelectorAll('[data-name="球形儲槽"]').forEach(s => onAct(s, () => {
   sfx(t => bell(t, 520, .06, 1.4));
-  say(+s.getBBox().x + 40, 330, pick(['液化石油氣加壓成液體，存在球形槽', '球形最能平均承受壓力', '直徑約 14 公尺']), 2.2);
+  say(+s.getBBox().x + 40, 330, pick(['液化石油氣存在球形槽', '球形最能平均承受壓力', '直徑約 14 公尺']), 2.2);
 }));
 // 裝車台
 onAct(LOAD.g, () => { LOAD.armT = 3; sfx(clank); say(LOAD.x, 430, '槽車在這裡裝液化石油氣', 1.8); });

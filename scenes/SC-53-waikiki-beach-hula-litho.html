@@ -920,7 +920,7 @@ function drawShore() {
   el('rect', { x: 598, y: 290, width: 30, height: 46, fill: 'url(#hatch)' }, wh);
   hotels.push(pk, wh);
   // 對岸沙灘線
-  P($('farTrees'), `M-40 ${FAR_SHORE + 4} L-40 ${FAR_SHORE - 3} Q400 ${FAR_SHORE - 6} 760 ${FAR_SHORE - 2} L1450 ${FAR_SHORE - 4} L1450 ${FAR_SHORE + 4} Z`, 'f-farshore', 'key-thin');
+  P($('farTrees'), `M-40 ${FAR_SHORE + 4} L-40 ${FAR_SHORE - 3} Q400 ${FAR_SHORE - 6} 760 ${FAR_SHORE - 2} L1400 ${FAR_SHORE - 4} Q1470 ${FAR_SHORE - 3} 1500 ${FAR_SHORE + 4} Z`, 'f-farshore', 'key-thin');
   // 對岸的椰子樹
   [[30, 60, 6], [72, 78, -8], [110, 54, 4], [415, 70, 10], [438, 52, -6], [640, 76, 8], [676, 60, -4], [712, 82, 12], [760, 56, -6], [820, 70, 6], [900, 58, -8], [1000, 72, 8], [1120, 62, -6], [1240, 74, 8], [1340, 58, -6]].forEach(([x, h, l]) => {
     farFronds.push(palm($('farTrees'), x, FAR_SHORE - 2, h, l, .9));
@@ -1657,10 +1657,14 @@ function applyWeather(dt) {
    surf：大浪衝浪——外海湧進一組組大浪，四位衝浪手輪流乘浪，
          浪花噴得更高，救生員舉起黃旗、獨木舟加速（約 21 秒） */
 const show = { on: '', t: 0, dur: 0 };
+let hulaBack = null;   // 手動開始草裙舞時，記住原本的時間；跳完再回來
 function startHula(auto) {
   if (show.on) { busy(); return; }
   ensureAudio();
   Object.assign(show, { on: 'hula', t: 0, dur: 21 });
+  // 日落草裙舞：不是傍晚的話，先把太陽帶到海平面附近
+  const hNow = T.t * 24;
+  if (!auto && (hNow < 17.8 || hNow > 19.2)) { hulaBack = T.t; goTo(18.3 / 24); }
   $('btnHula').classList.add('on');
   chanter.style.display = ''; chanter.querySelector('.conch').style.display = ''; chanter.querySelector('.kneel').style.display = 'none';
   torches.forEach((tc, i) => { tc.delay = 1.4 + i * .45; });
@@ -1682,6 +1686,7 @@ function endShow() {
   if (show.on === 'hula') {
     [chanter, uke, guitar, crowd].forEach(g => { g.style.display = 'none'; });
     $('btnHula').classList.remove('on');
+    if (hulaBack != null) { goTo(hulaBack); hulaBack = null; }
   } else {
     lifeguard.flag.setAttribute('style', 'fill:var(--red)');
     $('btnSurf').classList.remove('on');
@@ -2109,7 +2114,7 @@ function onAct(node, fn) {
   node.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); userGesture = true; ensureAudio(); fn(e); if (reduced) settle(.6); } });
 }
 function svgPoint(e) {
-  const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY;
+  const p = svg.createSVGPoint(); const q = e.clientX === undefined ? (r => ({ clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 }))((e.currentTarget || svg).getBoundingClientRect()) : e;   /* 用鍵盤觸發時沒有滑鼠座標，改用物件中心 */ p.x = q.clientX; p.y = q.clientY;
   return p.matrixTransform(svg.getScreenCTM().inverse());
 }
 svg.addEventListener('pointerdown', () => { userGesture = true; ensureAudio(); document.body.classList.remove('kbd'); });
@@ -2145,7 +2150,7 @@ let hikeT = 0;
 onAct(dhHit, () => {
   hikeT = 4; hikers.setAttribute('opacity', 1);
   sfx(click);
-  say(1240, 80, pick(['約 30 萬年前噴發形成的火山口', '水手曾把山上的方解石誤認成鑽石', '登頂步道單程約 1.3 公里', '夏威夷語叫 Lēʻahi']), 2.4);
+  say(1240, 80, pick(['約 30 萬年前噴發的火山口', '水手曾把方解石看成鑽石', '登頂步道單程約 1.3 公里', '夏威夷語叫 Lēʻahi']), 2.4);
 });
 // 燈塔：亮一下
 onAct($('lighthouse'), () => { lhBoost = 3; sfx(click); say(1414, 210, pick(['1917 年蓋的鑽石頭山燈塔', '晚上會一閃一閃，提醒船隻']), 2); });
@@ -2160,7 +2165,7 @@ onAct($('whale'), () => {
 onAct($('liner'), () => { sfx(shipHorn); say(liner.x - 20, 230, pick(['從美國本土開來的郵輪', '嘟——進港囉']), 1.8); });
 // 兩棟老旅館
 onAct(hotels[0], () => { sfx(chime); say(260, 210, pick(['1927 年開幕的「粉紅宮殿」', '粉紅色的西班牙摩爾式老旅館']), 2.2); });
-onAct(hotels[1], () => { sfx(chime); say(540, 240, pick(['1901 年開幕，威基基第一家旅館', '白色長廊的殖民式老旅館']), 2.2); });
+onAct(hotels[1], () => { sfx(chime); say(540, 240, pick(['威基基第一家旅館，1901 年', '白色長廊的殖民式老旅館']), 2.2); });
 // 獨木舟：全力划！
 onAct(boats[0].el, () => {
   boats[0].boost = 4; sfx(paddles);
@@ -2206,7 +2211,7 @@ onAct(statue.g, () => {
     for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; el('circle', { cx: f1(601 + Math.cos(a) * (8 + k * 1.5)), cy: f1(458 + k * 3 + Math.sin(a) * 4), r: 1.8, style: `fill:var(--${['lei', 'lei-2', 'red', 'cream'][k]})` }, statue.leis); }
   }
   sfx(chime);
-  say(601, 392, pick(['現代衝浪之父，也是奧運游泳金牌', '大家常幫銅像掛上花環', 'Aloha!']), 2.2);
+  say(601, 392, pick(['現代衝浪之父', '大家常幫銅像掛上花環', 'Aloha!']), 2.2);
 });
 // 衝浪板架
 onAct(rack.g, () => { rack.jiggle = 1.2; sfx(click); say(720, 440, pick(['衝浪板寄放架', '長板最適合威基基的浪']), 1.8); });

@@ -1042,7 +1042,7 @@ function drawLobnoye() {
   el('ellipse', { cx, cy: cy - 1, rx: 42, ry: 7, class: 'f-snow snowy', opacity: .9 }, g);
   for (let i = 0; i <= 10; i++) { const a = Math.PI * i / 10; el('line', { x1: f1(cx + Math.cos(a) * 50), y1: f1(cy + Math.sin(a) * 10), x2: f1(cx + Math.cos(a) * 50), y2: f1(cy + Math.sin(a) * 10 - 9), class: 's-ink', 'stroke-width': 1.4 }, g); }
   el('path', { d: `M${cx - 50} ${cy - 9}Q${cx} ${cy + 3} ${cx + 50} ${cy - 9}`, class: 's-ink', 'stroke-width': 1.2 }, g);
-  clickable(g, '圓形石台：點一下看說明');
+  clickable(g, '圓形石台');
 }
 
 /* =========================================================
@@ -1458,13 +1458,15 @@ function firework(x, y, col, big = 1) {
   tween(.7, k => { const yy = lerp(440, y, 1 - (1 - k) * (1 - k)); trail.setAttribute('y1', f1(Math.min(440, yy + 40))); trail.setAttribute('y2', f1(yy)); }, () => {
     trail.remove();
     const g = el('g', { transform: `translate(${f1(x)} ${f1(y)})` }, $('fwG'));
-    const N = 18, rays = [];
+    const N = 26, rays = [], inner = [];
     for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2 + rand(-.1, .1); rays.push({ a, L: rand(.7, 1.1) * 80 * big, e: el('line', { stroke: `var(--${i % 3 ? col : 'fw-1'})`, 'stroke-width': rand(1.6, 3), 'stroke-linecap': 'round' }, g) }); }
+    for (let i = 0; i < 13; i++) { const a = (i + .5) / 13 * Math.PI * 2; inner.push({ a, e: el('circle', { r: 2.6 * big, fill: i % 2 ? '#fff8e0' : `var(--${col})` }, g) }); }
     const core = el('polygon', { points: P([[0, -14], [5, -4], [14, 0], [5, 4], [0, 14], [-5, 4], [-14, 0], [-5, -4]]), fill: '#fff8e0' }, g);
     if (show.on === 'midnight') { spas.starPulse = .6; }
     tween(1.7, k => {
       const e = 1 - Math.pow(1 - k, 3);
       rays.forEach(r => { const r1 = r.L * e, r0 = r1 * (.3 + k * .5); r.e.setAttribute('x1', f1(Math.cos(r.a) * r0)); r.e.setAttribute('y1', f1(Math.sin(r.a) * r0 + k * k * 22)); r.e.setAttribute('x2', f1(Math.cos(r.a) * r1)); r.e.setAttribute('y2', f1(Math.sin(r.a) * r1 + k * k * 30)); });
+      inner.forEach(r => { const q = 52 * big * e; r.e.setAttribute('cx', f1(Math.cos(r.a) * q)); r.e.setAttribute('cy', f1(Math.sin(r.a) * q + k * k * 24)); });
       g.setAttribute('opacity', f1(1 - k * k)); core.setAttribute('opacity', f1(Math.max(0, 1 - k * 4)));
     }, () => g.remove());
   });
@@ -1619,7 +1621,7 @@ function onAct(node, fn) {
   node.addEventListener('click', e => { e.stopPropagation(); userGesture = true; ensureAudio(); fn(e); });
   node.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); userGesture = true; ensureAudio(); fn(e); } });
 }
-function svgPoint(e) { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; const m = svg.getScreenCTM(); return m ? p.matrixTransform(m.inverse()) : { x: 0, y: 0 }; }
+function svgPoint(e) { const p = svg.createSVGPoint(); const q = e.clientX === undefined ? (r => ({ clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 }))((e.currentTarget || svg).getBoundingClientRect()) : e;   /* 用鍵盤觸發時沒有滑鼠座標，改用物件中心 */ p.x = q.clientX; p.y = q.clientY; const m = svg.getScreenCTM(); return m ? p.matrixTransform(m.inverse()) : { x: 0, y: 0 }; }
 const mouse = { x: 800, y: 300, in: false };
 const birds = [];
 function skyClick(x, y) {
