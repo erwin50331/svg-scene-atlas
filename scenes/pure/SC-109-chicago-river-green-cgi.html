@@ -819,7 +819,7 @@ function makeBoat(i) {
   const nozzle = P('M0 0', '', g, { stroke: '#2a2a2a', 'stroke-width': 3, 'stroke-linecap': 'round' });
   const hit = clickable(P('M0 0', '', g, { fill: 'transparent', stroke: 'transparent', 'stroke-width': 24, 'stroke-linejoin': 'round' }), '撒粉的小船，點一下');
   const b = { g, wake, sil, stripe, deck, bow, cab, win, roof, parts, nozzle, hit, k: .1 + i * .12, side: [-.35, .3, 0][i], dir: 1, th: 0, v: .035 + i * .004, spray: 0, boost: 0, idx: i, x: 0, y: 0, s: 1, cv: 0, tip: [0, 0], tipD: 1, slowF: 1, ord: '' };
-  onAct(hit, () => { b.boost = 3; sfx(t => noiseBurst(t, 1, .05, 1800, 'highpass')); });
+  onAct(hit, () => { b.boost = 3; say(b.x, b.y - 100 * b.s, '撒橘色粉末！'); sfx(t => noiseBurst(t, 1, .05, 1800, 'highpass')); });
   boats.push(b); return b;
 }
 function drawBoat(b, ts) {
@@ -1024,6 +1024,7 @@ function setAmbience() {
 
 /* ---------------- ⑤ 互動：小泡泡 ---------------- */
 function say(x, y, text, sec = 1.9) {
+  $('bubbles').querySelectorAll('.bubble').forEach(b => b.remove());   // 一次只留一句
   const g = el('g', { class: 'bubble', transform: `translate(${clamp(x, 120, 1480)} ${clamp(y, 30, 560)})` }, $('bubbles'));
   const w = text.length * 16 + 28;
   el('rect', { x: -w / 2, y: -18, width: w, height: 36, rx: 18 }, g); el('text', {}, g).textContent = text;
@@ -1038,12 +1039,12 @@ const busyMsg = () => say(800, 200, '表演進行中，等一下喔！');
 /* ---------------- ⑤ 互動：點擊 ---------------- */
 let wrigT = 0, marinaT = 0, wackerT = 0, bhT = 0;
 onAct(wrigHit, () => { wrigT = 3; sparkle(clockX, clockY - 36, 8, 18); sfx(t => [69, 66, 64, 57].forEach((n, i) => bell(hz(n), t + i * .5, 2, .035, sfxBus))); });
-onAct(marinaHit, () => { marinaT = 4; sparkle(xR(.15) + 80, 164, 8, 18); sfx(t => [0, .12].forEach(k => tone(hz(79), t + k, .2, .015, sfxBus))); });
+onAct(marinaHit, () => { marinaT = 4; say(xR(.15) + 80, 140, '馬里納城：玉米棒雙塔'); sfx(t => [0, .12].forEach(k => tone(hz(79), t + k, .2, .015, sfxBus))); });
 onAct(wackerHit, () => { wackerT = 2; sparkle(810, 204, 8, 18); sfx(t => [74, 78, 81].forEach((n, i) => tone(hz(n + 12), t + i * .08, .5, .012, sfxBus))); });
 onAct(bhHit, () => { bhT = 2.5; sparkle(bR - 34 * sB, yB - 200 * sB, 10, 24); sfx(t => bell(hz(62), t, 1.6, .03, sfxBus)); });
 onAct(bridgeHit, () => { bridgeFans.forEach(f => f.wave = 2.4 + Math.random()); sparkle(800, yB - 140 * sB + 24, 8, 18); sfx(t => claps(t, 20, .04)); });
 onAct(walkHit, () => { walkers.forEach(w => w.wave = 2.5); sparkle(300, 404, 8, 18); sfx(t => { for (let i = 0; i < 4; i++) noiseBurst(t + i * .25, .03, .04, 4000); }); });
-onAct(crowdHit, () => { backs.forEach(b => b.wave = 3); bridgeFans.forEach(f => f.wave = 2.4 + Math.random()); sparkle(800, 494, 8, 18); sfx(t => claps(t, 30, .05)); });
+onAct(crowdHit, () => { backs.forEach(b => b.wave = 3); bridgeFans.forEach(f => f.wave = 2.4 + Math.random()); say(800, 470, '綠色的河！'); sfx(t => claps(t, 30, .05)); });
 onAct(skyHit, () => { gulls.forEach(g => { g.v *= 2.2; g.boost = 2; }); sparkle(800, 114, 8, 18); sfx(t => [0, .2, .4].forEach(k => tone(hz(86 - k * 4), t + k, .12, .012, sfxBus, 'triangle'))); });
 $('river').setAttribute('role', 'button'); $('river').setAttribute('tabindex', 0); $('river').setAttribute('aria-label', '河面，點一下');
 onAct($('river'), e => {

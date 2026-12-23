@@ -1834,6 +1834,7 @@ function sparkle(x, y, n = 8, r = 18) {
   }
 }
 function say(x, y, text, dur = 1.6) {
+  $('bubbles').querySelectorAll('.bubble').forEach(b => b.remove());   // 一次只留一句
   const g = el('g', { class: 'bubble' }, $('bubbles'));
   const inner = el('g', { class: 'pop', style: `--dur:${dur}s` }, g);
   const t = el('text', { x: 0, y: 0 }, inner);
@@ -1845,6 +1846,8 @@ function say(x, y, text, dur = 1.6) {
   g.setAttribute('transform', `translate(${f1(x)} ${f1(y)})`);
   setTimeout(() => g.remove(), dur * 1000);
 }
+const sayI = {};
+const nextLine = (k, arr) => { sayI[k] = ((sayI[k] ?? -1) + 1) % arr.length; return arr[sayI[k]]; };
 
 /* ---------------- 動畫主迴圈 ---------------- */
 let last = 0, rafId = 0;
@@ -1898,19 +1901,19 @@ svg.addEventListener('pointerleave', () => { px = 0; });
 onAct($('skyHit'), e => {
   const p = svgPoint(e);
   if (night > .55 && wx.storm < .5) { meteor(clamp(p.x - 100, 80, 1300), clamp(p.y, 20, 120)); sfx(t => glock(t, hz(86), .03)); return; }
-  if (wx.storm > .5) { strike(); sparkle(clamp(p.x, 200, 1300), 184, 8, 18); return; }
+  if (wx.storm > .5) { strike(); say(clamp(p.x, 200, 1300), 160, nextLine('storm', ['CN 塔一年被閃電打中約 75 次', '塔頂有避雷系統，被打中也沒事']), 2.2); return; }
   gullBoost = 2.5; sfx(gullCry);
   sparkle(clamp(p.x, 200, 1300), 164, 8, 18);
 });
 onAct(towerHit, () => {
   ledFlash = 1; sfx(t => chord(t, [74, 78, 81, 86], .025));
-  sparkle(TX + 120, 144, 8, 18);
+  say(TX + 120, 120, nextLine('tower', ['CN 塔：553.3 公尺，1976 年完工', '主觀景台 346 公尺，地上有一塊玻璃地板']), 2.4);
 });
 onAct($('edgeHit'), e => {
   e.stopPropagation();
   edge.lean = 2.4; sfx(t => click(t, .04));
   const on = edge.g.getAttribute('opacity') > .5;
-  sparkle(TX + 150, 164, 8, 18);
+  say(TX + 150, 140, on ? nextLine('edge', ['EdgeWalk：在 356 公尺高的屋頂外緣繞一圈', '身上綁著安全繩，可以往後仰！']) : 'EdgeWalk 現在休息中，白天才開放', 2.4);
 });
 onAct(rogersHit, () => {
   roofT = 5; sfx(t => motor(t, .03, 2));
@@ -1925,7 +1928,7 @@ onAct($('lakeHit'), e => {
 });
 boats.forEach(b => onAct(b.g, () => {
   b.boost = 3;
-  if (b.kind === 'ferry') { sfx(ferryHorn); sparkle(b.x, b.y - 36, 8, 18); }
+  if (b.kind === 'ferry') { sfx(ferryHorn); say(b.x, b.y - 60, nextLine('ferry', ['渡輪：從市區到島上大約 15 分鐘', '雙頭船，靠岸不用掉頭']), 2.2); }
   else if (b.kind === 'sail') { sfx(rustle); sparkle(b.x, b.y - 26, 8, 18); }
   else { sfx(t => motor(t, .05, 1.4)); sparkle(b.x, b.y - 16, 8, 18); }
 }));
@@ -1935,7 +1938,7 @@ onAct($('gulls'), () => { gullBoost = 2.5; sfx(gullCry); sparkle(800, 174, 8, 18
 onAct($('geese'), () => {
   geese.forEach((G, i) => { if (i % 2 === 0) G.flap = 1.2; G.walk = 1.4; });
   sfx(t => { honk(t); flap(t + .1); });
-  sparkle(830, 534, 8, 18);
+  say(830, 510, nextLine('goose', ['加拿大雁：黑脖子、臉頰一條白帶', '嘎——嘎——！別踩我的草']), 2);
 });
 picnics.forEach(p => onAct(p.g, () => {
   p.people.forEach(q => q.ph.setAttribute('opacity', 1)); setTimeout(() => { if (!show.on) p.people.forEach(q => q.ph.setAttribute('opacity', 0)); }, 2200);

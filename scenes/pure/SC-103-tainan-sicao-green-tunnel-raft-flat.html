@@ -38,21 +38,21 @@
   color-scheme: light;
   --d-sky1:#bfeaf6; --k-sky1:#ffc48a; --n-sky1:#1c2a56;
   --d-sky2:#f2fbe0; --k-sky2:#ffe2a8; --n-sky2:#32447a;
-  --d-leaf0:#cfe886; --k-leaf0:#e8c878; --n-leaf0:#24406a;
-  --d-leaf1:#a8d66a; --k-leaf1:#c8b060; --n-leaf1:#1c3458;
-  --d-leaf2:#86c25a; --k-leaf2:#a09850; --n-leaf2:#162c48;
-  --d-leaf3:#62aa4e; --k-leaf3:#7c8446; --n-leaf3:#12263a;
-  --d-leaf4:#48923f; --k-leaf4:#5e703c; --n-leaf4:#0e2030;
-  --d-leaf5:#347a38; --k-leaf5:#465c34; --n-leaf5:#0a1a26;
-  --d-leaf6:#235f30; --k-leaf6:#32482c; --n-leaf6:#07141e;
-  --d-trunk:#8a7a5c; --k-trunk:#8a6a4a; --n-trunk:#1a2028;
-  --d-trunk2:#6a5c44; --k-trunk2:#6a5038; --n-trunk2:#12181e;
-  --d-mud:#8a8068; --k-mud:#8a6e54; --n-mud:#1a2230;
-  --d-mud2:#a2987c; --k-mud2:#a28464; --n-mud2:#222c3a;
-  --d-mud3:#72694f; --k-mud3:#705a44; --n-mud3:#141b26;
-  --d-waterN:#2f7a56; --k-waterN:#4a6a48; --n-waterN:#0c1c2c;
-  --d-waterF:#a8d878; --k-waterF:#e0b870; --n-waterF:#26406a;
-  --d-waterHi:#f0fbd8; --k-waterHi:#ffe6b0; --n-waterHi:#5a78b0;
+  --d-leaf0:#cfe886; --k-leaf0:#e8c878; --n-leaf0:#3c576a;
+  --d-leaf1:#a8d66a; --k-leaf1:#c8b060; --n-leaf1:#304c58;
+  --d-leaf2:#86c25a; --k-leaf2:#a09850; --n-leaf2:#264348;
+  --d-leaf3:#62aa4e; --k-leaf3:#7c8446; --n-leaf3:#1e3a3c;
+  --d-leaf4:#48923f; --k-leaf4:#5e703c; --n-leaf4:#173232;
+  --d-leaf5:#347a38; --k-leaf5:#465c34; --n-leaf5:#112a29;
+  --d-leaf6:#235f30; --k-leaf6:#32482c; --n-leaf6:#0c2122;
+  --d-trunk:#8a7a5c; --k-trunk:#8a6a4a; --n-trunk:#2a2e34;
+  --d-trunk2:#6a5c44; --k-trunk2:#6a5038; --n-trunk2:#1f2327;
+  --d-mud:#8a8068; --k-mud:#8a6e54; --n-mud:#2a303c;
+  --d-mud2:#a2987c; --k-mud2:#a28464; --n-mud2:#333b48;
+  --d-mud3:#72694f; --k-mud3:#705a44; --n-mud3:#22272f;
+  --d-waterN:#2f7a56; --k-waterN:#4a6a48; --n-waterN:#122b35;
+  --d-waterF:#a8d878; --k-waterF:#e0b870; --n-waterF:#36546a;
+  --d-waterHi:#f0fbd8; --k-waterHi:#ffe6b0; --n-waterHi:#647fb0;
   --d-beam:#fff8c8; --k-beam:#ffd890; --n-beam:#8aa6e0;
   --d-dark:#143024; --k-dark:#20281c; --n-dark:#04090e;
 
@@ -543,6 +543,10 @@ const BK = $('banks');
   P(`M${VX + sd * CHAN * .2} ${wy(.2)} L${VX + sd * CHAN * S2} ${wy(S2)} H${VX + sd * 1000} V${wy(.2)}Z`, 'f-mud', BK);
   P(`M${VX + sd * CHAN * .5} ${wy(.5)} L${VX + sd * CHAN * S2} ${wy(S2)} H${VX + sd * (CHAN * S2 + 60)} L${VX + sd * (CHAN * .5 + 10)} ${wy(.5)}Z`, 'f-mud3', BK);              // 水邊濕泥
   for (let k = 0; k < 9; k++) { const s = 1.1 + srnd() * .85, X = CHAN + 60 + srnd() * 260; E(VX + sd * X * s * .86, wy(s) + srnd() * 10, 30 * s, 5 * s, 'f-mud2', BK, { opacity: .7 }); }
+  // 樹腳邊的小灌木：遮住泥灘和樹牆交接的直角
+  [[414, 470, 34, 'f-leaf5'], [332, 429, 26, 'f-leaf4'], [262, 401, 18, 'f-leaf3']].forEach(([dx, y, h, c]) => {
+    const k = h / 34; [[6, 16, 21], [-14, 6, 15], [24, 26, 15], [-30, 4, 10]].forEach(([ox, oy, r]) => E(VX + sd * (dx + ox * k), y + oy * k, r * k * 1.15, r * k, c, BK));
+  });
   // 海茄苳的呼吸根：泥灘上一根根小尖刺
   for (let k = 0; k < 34; k++) { const s = 1.05 + srnd() * .95, X = CHAN + 30 + srnd() * 330, x = VX + sd * X * s * .86, y = wy(s) + 4; if (y > 596) continue; P(`M${f1(x - 1.6 * s)} ${f1(y)} L${f1(x)} ${f1(y - (9 + srnd() * 8) * s)} L${f1(x + 1.6 * s)} ${f1(y)}Z`, 'f-trunk2', BK); }
 });
@@ -650,7 +654,7 @@ function applyTime() {
   const gold = h > 16.4 && h < 18.3 ? Math.sin((h - 16.4) / 1.9 * Math.PI / 2) * .55 : (h > 6 && h < 7.4 ? (7.4 - h) / 1.4 * .5 : 0);
   const dk = (d > 0 && d < 1) ? Math.max(Math.sin(d * Math.PI) * .9, .5 * (1 - d)) : gold;
   paint(d * .85, dk, Math.max(cloudK * .35, rainK * .5));
-  setA($('nightDim'), 'opacity', (d * .34).toFixed(2));
+  setA($('nightDim'), 'opacity', (d * .12).toFixed(2));
   sunK = (1 - d) * clamp(1 - Math.abs(h - 10.5) / 6.5, .15, 1) * (1 - cloudK * .8) * (1 - rainK);       // 上午光線最好
   document.querySelectorAll('#farSky .star').forEach(s => setA(s, 'opacity', (d * (1 - Math.max(cloudK, rainK) * .9)).toFixed(2)));
   setA(moon, 'opacity', (d * (1 - Math.max(cloudK, rainK) * .8)).toFixed(2));

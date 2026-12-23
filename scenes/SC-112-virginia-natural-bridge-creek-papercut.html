@@ -894,6 +894,7 @@ function shootStar(x, y) {
   })();
 }
 function say(x, y, text, sec = 2.1) {
+  $('bubbles').querySelectorAll('.bubble').forEach(b => b.remove());   // 一次只留一句
   const g = el('g', { class: 'bubble', transform: `translate(${clamp(x, 130, 1470)} ${clamp(y, 30, 560)})` }, $('bubbles'));
   const w = text.length * 16 + 28;
   el('rect', { x: -w / 2, y: -18, width: w, height: 36, rx: 18 }, g); el('text', {}, g).textContent = text;
@@ -907,14 +908,14 @@ const busyMsg = () => say(800, 200, '表演進行中，等一下喔！');
 
 /* ---------------- ⑤ 互動：點擊 ---------------- */
 let archT = 0, vultT = 0, cedarT = 0;
-onAct(archHit, () => { archT = 2; sparkle(800, 110, 12, 40); sfx(t => [0, .35, .7, 1.05].forEach((k, i) => tone(hz(55), t + k, .5, .05 / (i + 1), sfxBus, 'triangle'))); });
-onAct(farHit, () => { sparkle(800, 420, 10, 30); sfx(t => noiseBurst(t, 1.2, .04, 1400)); });
+onAct(archHit, () => { archT = 2; sparkle(800, 110, 12, 40); say(800, 30, '石灰岩拱橋，高約 65 公尺'); sfx(t => [0, .35, .7, 1.05].forEach((k, i) => tone(hz(55), t + k, .5, .05 / (i + 1), sfxBus, 'triangle'))); });
+onAct(farHit, () => { sparkle(800, 420, 10, 30); say(800, 250, '沿溪往上游走，可到花邊瀑布'); sfx(t => noiseBurst(t, 1.2, .04, 1400)); });
 onAct(creekHit, e => { const r = $('scene').getBoundingClientRect(); const x = (e.clientX ? (e.clientX - r.left) / r.width * 1600 : 760), y = e.clientY ? (e.clientY - r.top) / r.height * 600 : 560; for (let k = 0; k < 3; k++) ripples.push({ e: E(f1(x), f1(y), 4, 2, '', $('creekFx'), { fill: 'none', class: 's-foam', 'stroke-width': 2 }), x, y, t: -k * .25 }); sfx(t => { noiseBurst(t, .25, .06, 1800); noiseBurst(t + .12, .2, .04, 2600); }); });
 onAct(cedarHit, () => { cedarT = 2; sparkle(120, 184, 8, 18); for (let i = 0; i < 6; i++) dropLeaf(rnd(40, 140), rnd(200, 320)); sfx(t => noiseBurst(t, .8, .03, 2400, 'highpass')); });
 onAct(peopleHit, () => { walkers.forEach(p => { p.wave = 2.2; if (p.opt.cam) p.flash = .25; }); sparkle(1150, 444, 8, 18); sfx(t => [0, .14].forEach(k => noiseBurst(t + k, .05, .04, 3200, 'highpass'))); });
 onAct(leftHit, () => { sitters.forEach(p => p.wave = 2.2); sitters[2].flash = .25; sparkle(360, 444, 8, 18); sfx(t => noiseBurst(t, .06, .05, 3600, 'highpass')); });
 onAct(phoebeHit, () => { phoebe.hop = 1.2; sparkle(640, 494, 8, 18); sfx(t => { [0, .5].forEach((k, i) => { const o = actx.createOscillator(), g = actx.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(i ? 3600 : 4200, t + k); o.frequency.linearRampToValueAtTime(i ? 3300 : 4000, t + k + .22); g.gain.setValueAtTime(.0001, t + k); g.gain.linearRampToValueAtTime(.016, t + k + .02); g.gain.exponentialRampToValueAtTime(.0001, t + k + .26); o.connect(g); g.connect(sfxBus); o.start(t + k); o.stop(t + k + .3); }); }); });
-onAct(flyHit, () => { flutter.forEach(b => b.up = 3); sparkle(240, 444, 8, 18); });
+onAct(flyHit, () => { flutter.forEach(b => b.up = 3); say(240, 420, '虎紋鳳蝶：維吉尼亞州的州蟲'); });
 onAct(skyHit, () => { if (darkK > .6) { shootStar(500 + Math.random() * 600, 50 + Math.random() * 70); return; } vultT = 4; sparkle(800, 134, 8, 18); sfx(t => noiseBurst(t, 1.4, .025, 600, 'lowpass')); });
 onAct(branchHit, () => { for (let i = 0; i < 8; i++) dropLeaf(rnd(20, 300), rnd(20, 80)); sparkle(170, 154, 8, 18); sfx(t => noiseBurst(t, .6, .03, 3000, 'highpass')); });
 // 控制列

@@ -1762,6 +1762,7 @@ function sparkle(x, y, n = 8, r = 18) {
   }
 }
 function say(x, y, text, dur = 1.6) {
+  $('say').querySelectorAll('.bubble').forEach(b => b.remove());   // 一次只留一句
   const g = el('g', { class: 'bubble' }, $('say'));
   const inner = el('g', { class: 'pop', style: `--dur:${dur}s` }, g);
   const t = el('text', { x: 0, y: 0 }, inner);
@@ -1773,6 +1774,8 @@ function say(x, y, text, dur = 1.6) {
   g.setAttribute('transform', `translate(${f1(x)} ${f1(y)})`);
   setTimeout(() => g.remove(), dur * 1000);
 }
+const sayI = {};
+const nextLine = (k, arr) => { sayI[k] = ((sayI[k] ?? -1) + 1) % arr.length; return arr[sayI[k]]; };
 
 /* ---------------- 動畫主迴圈 ---------------- */
 let last = 0, rafId = 0;
@@ -1844,29 +1847,29 @@ onAct($('hallG'), () => {
 onAct($('groundG'), e => {
   const p = svgPoint(e);
   dotFlash = 2.5; sfx(t => [70, 77].forEach((n, i) => glock(t + i * .1, hz(n), .02)));
-  sparkle(clamp(p.x, 200, 1400), 404, 8, 18);
+  say(clamp(p.x, 200, 1400), 380, nextLine('dots', ['表演藝術區的紅色光點：路燈往下打在人行道上', '跟著紅點走，就找得到下一個舞台']), 2.4);
 });
 onAct(fountHit, () => {
   if (wx.storm > .5) { sparkle(1260, 404, 8, 18); return; }
   fountBurst = 1.6; sfx(t => { whoosh(t, .03); splash(t + .25, .06); });
   kids.forEach(K => { K.jump = .5; K.run = 2; });
-  sparkle(1260, 354, 8, 18);
+  say(1260, 330, nextLine('fount', ['節慶廣場的地面噴泉，有兩百多根水柱', '夏天小朋友最愛來這裡玩水']), 2.2);
 });
 onAct($('kidsG'), e => {
   const p = svgPoint(e);
   let best = kids[0], bd = 1e9; kids.forEach(K => { const d = Math.abs(K.x + pxCur * 8 - p.x) + Math.abs(K.y - p.y) * .5; if (d < bd) { bd = d; best = K; } });
   best.jump = .5; sfx(t => splash(t + .15, .05));
-  sparkle(best.x, best.y - 46, 8, 18);
+  say(best.x, best.y - 70, nextLine('kid', ['好涼喔！', '來追我啊！']), 1.6);
 });
 onAct(truck.g, () => {
   truck.puff = 2; sfx(sizzle);
-  sparkle(918, 354, 8, 18);
+  say(918, 330, nextLine('truck', ['肉汁起司薯條（poutine）：魁北克的國民美食', '起司凝乳咬起來會吱吱叫']), 2.4);
 });
 onAct(band.bass.m, () => { band.bass.play = 2.2; if (!quietMusic()) sfx(lickBass); sparkle(250, 224, 8, 18); });
 onAct(band.drum.m, () => { band.drum.play = 1.8; if (!quietMusic()) sfx(lickDrum); sparkle(404, 244, 8, 18); });
 onAct(band.sax.m, () => { band.sax.play = 2; if (!quietMusic()) sfx(lickSax); sparkle(482, 224, 8, 18); });
 onAct(band.keys.m, () => { band.keys.play = 2; if (!quietMusic()) sfx(lickKeys); sparkle(590, 234, 8, 18); });
-onAct(stageHit, () => { beamSweep = 2.5; sfx(t => whoosh(t, .03)); sparkle(420, 144, 8, 18); });
+onAct(stageHit, () => { beamSweep = 2.5; sfx(t => whoosh(t, .03)); say(420, 120, nextLine('stage', ['蒙特婁國際爵士音樂節：每年六月底到七月初', '街道封起來，變成好幾座免費的戶外舞台']), 2.4); });
 onAct($('crowdG'), () => {
   waveT = 0; sfx(t => applause(t, 2.4, .02));
   sparkle(480, 404, 8, 18);
