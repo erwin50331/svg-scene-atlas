@@ -973,7 +973,7 @@ function drawTheater() {
     const beam = el('path', { d: 'M-9 0 L9 0 L95 -900 L-95 -900Z', fill: 'url(#beamGrad)' }, bg);
     const spot = el('ellipse', { cx: x, cy: 205, rx: 64, ry: 16, fill: 'url(#beamSpot)', opacity: 0 }, LG.beamSpots);
     searchlights.push({ g: bg, drum, x, y: y - 36, a: i ? 16 : -16, base: i ? 16 : -16, ph: i * 2.2, spin: 0, v: 0, spot });
-    onAct(sl, () => { searchlights[i].spin = 1; sfx(t => clunk(t)); starPop(x, 120); });
+    onAct(sl, () => { searchlights[i].spin = 1; sfx(t => clunk(t)); say(x, 120, pick(['探照燈：首映夜的招牌光柱', '咻——光柱轉一圈！']), 1.6); });
   });
 
   // 直立招牌（blade sign）：紅底金邊，夜裡字一個個亮起
@@ -1125,7 +1125,7 @@ function drawRoadAndWalk() {
     onAct(g, () => {
       ws.shine = 1; sfx(t => chime(t));
       for (let k = 0; k < 8; k++) sparkle(x + rand(-24, 24), y + rand(-10, 6));
-      starPop(x, 500);
+      say(x, 500, pick(['這裡有 2,700 多顆星星', '粉紅水磨石加黃銅邊', '圓徽代表電影、音樂等類別', '閃亮亮！']), 1.9);
     });
   }
 }
@@ -1158,7 +1158,7 @@ function drawPalms() {
     el('circle', { cx, cy, r: 6, class: 'f-palm-trunk' }, cc);
     const p = { g, crown, x: cx, y: cy, shake: 0, ph: srand(0, 6), i };
     palms.push(p);
-    onAct(g, () => { p.shake = 1; sfx(t => rustle(t)); parrotsFrom(cx, cy); starPop(cx, cy + 40); });
+    onAct(g, () => { p.shake = 1; sfx(t => rustle(t)); parrotsFrom(cx, cy); say(cx, cy + 40, pick(['洛杉磯街頭的野生鸚鵡！', '加州的棕櫚樹又高又瘦', '嘎嘎！']), 1.6); });
   });
   // 人行道上的街燈與路牌
   streetLamp($('props'), 468, 532, 1);
@@ -1400,16 +1400,16 @@ function buildCrowd() {
     const inner = el('g', {}, g); inner.innerHTML = backPersonSVG(o, kind);
     const p = { g, inner, x, y: 446 + (i % 2), s: .6, kind, hop: 0, ph: srand(0, 6), flashT: 0, cool: srand(0, 2) };
     addActor(p, true); press.push(p);
-    onAct(g, () => { p.flashT = .3; flashAt(x, p.y - (kind === 'crouch' ? 46 : 58), 1); sfx(t => shutter(t)); starPop(x, 330); });
+    onAct(g, () => { p.flashT = .3; flashAt(x, p.y - (kind === 'crouch' ? 46 : 58), 1); sfx(t => shutter(t)); say(x, 330, pick(['看鏡頭！', '這邊！往右一點！', '紅毯前的攝影師區', '喀嚓！']), 1.4); });
   });
   // 警衛：黑西裝、墨鏡，站在大門口
   guard = Object.assign(makeFigure({ skin: 'var(--skin-4)', hair: 'var(--hair-1)', hs: 4, coat: 'var(--tux)', pants: 'var(--tux)', tux: true, shades: true }), { x: 880, y: 406, s: .58, dir: -1 });
   addActor(guard, true);
-  onAct(guard.g, () => { guard.wave = 1; sfx(t => tok(t, 400)); starPop(880, 330); });
+  onAct(guard.g, () => { guard.wave = 1; sfx(t => tok(t, 400)); say(880, 330, pick(['請從紅毯這邊進場', '今晚是首映，要有邀請函喔', '保持微笑，閃光燈很多']), 1.6); });
   // 白天：工作人員用吸塵器吸紅毯（真實的首映前準備）
   sweeper = Object.assign(makeFigure({ skin: spick(SK), hair: spick(HR), hs: 0, coat: 'var(--coat-7)', pants: 'var(--pants-1)', uniform: true, hat: 'cap', hatC: '#2a2a34', acc: 'vacuum' }), { x: 700, y: 414, s: .56, dir: 1, v: 26, on: 1 });
   addActor(sweeper, true);
-  onAct(sweeper.g, () => { sfx(t => vacuum(t)); starPop(sweeper.x, 330); });
+  onAct(sweeper.g, () => { sfx(t => vacuum(t)); say(sweeper.x, 330, pick(['首映前要把紅毯吸得乾乾淨淨', '嗡——', '紅毯上不能有一根線頭']), 1.6); });
 }
 function stepCrowd(dt) {
   const prem = show.on === 'premiere';
@@ -1452,7 +1452,7 @@ const celeb = { x: -999, y: 460, on: false, ph: 0, a: null, b: null, fade: 1 };
 function buildCeleb() {
   celeb.a = Object.assign(makeFigure({ skin: 'var(--skin-3)', hair: 'var(--hair-1)', hs: 1, coat: 'var(--gown-2)', gown: true, shades: true, acc: 'clutch', shoe: '#e8c25a', hat: 'tiara' }), { y: 0 });
   celeb.b = Object.assign(makeFigure({ skin: 'var(--skin-1)', hair: 'var(--hair-3)', hs: 0, coat: 'var(--tux)', pants: 'var(--tux)', tux: true, shades: true }), { y: 0 });
-  [celeb.a, celeb.b].forEach(f => { addActor(f, true); f.g.style.display = 'none'; onAct(f.g, () => { flashAt(f.x, f.y - 40, 1); sfx(t => cheer(t, .5)); starPop(f.x, 300); }); });
+  [celeb.a, celeb.b].forEach(f => { addActor(f, true); f.g.style.display = 'none'; onAct(f.g, () => { flashAt(f.x, f.y - 40, 1); sfx(t => cheer(t, .5)); say(f.x, 300, pick(['謝謝大家來看首映！', '今晚的禮服是黏土捏的喔', '電影一定要進戲院看！']), 1.8); }); });
 }
 // 明星的路線：禮車旁 → 上紅毯 → 背板前擺姿勢 → 走到大門 → 進場
 const CELEB_PATH = [[570, 462], [588, 432], [606, 412], [704, 412], [704, 412], [780, 404], [790, 392]];
@@ -1492,7 +1492,7 @@ function buildStatics() {
     <circle cx="190" cy="535" r="1.6" fill="#ffd23a"/><circle cx="198" cy="536" r="1.6" fill="#ffd23a"/><circle cx="204" cy="534" r="1.4" fill="#e8e8f0"/></g>`);
   busker = Object.assign(makeFigure({ skin: 'var(--skin-4)', hair: 'var(--hair-1)', hs: 0, coat: 'var(--coat-4)', pants: 'var(--pants-1)', hat: 'beanie', hatC: '#e8b43a', acc: 'sax', shades: true }), { x: 158, y: 538, s: .7, dir: 1 });
   addActor(busker);
-  onAct(busker.g, () => { saxT = 4; if (audioOK()) { const t0 = actx.currentTime + .05; OUT = newTrack('sfx'); saxRiff(t0); OUT = null; } starPop(158, 450); });
+  onAct(busker.g, () => { saxT = 4; if (audioOK()) { const t0 = actx.currentTime + .05; OUT = newTrack('sfx'); saxRiff(t0); OUT = null; } say(158, 450, pick(['來一段爵士！', '投一枚硬幣，再吹一首', 'Smooth jazz on the boulevard~']), 1.8); });
   // 跪在地上拍星星的觀光客
   tourist = Object.assign(makeFigure({ skin: 'var(--skin-1)', hair: 'var(--hair-5)', hs: 2, coat: 'var(--coat-9)', pants: 'var(--pants-4)', kneel: true, acc: 'phone', hat: 'sunhat', hatC: '#f6f0e4' }), { x: 640, y: 540, s: .68, dir: 1, snap: 0 });
   addActor(tourist);
@@ -1501,7 +1501,7 @@ function buildStatics() {
   cleaner = Object.assign(makeFigure({ skin: 'var(--skin-3)', hair: 'var(--hair-2)', hs: 0, coat: 'var(--coat-3)', pants: 'var(--pants-1)', uniform: true, kneel: true, acc: 'brush', hat: 'cap', hatC: '#2a2a34' }), { x: 1188, y: 540, s: .68, dir: -1, scrub: 0 });
   addActor(cleaner);
   frag($('props'), `<g filter="url(#clayS)"><path d="M1206 540 L1220 540 L1222 524 L1204 524Z" fill="#4a8ac8"/><ellipse cx="1213" cy="524" rx="9" ry="2.6" fill="#8ad0f0"/><path d="M1205 526 Q1213 514 1221 526" stroke="#3a3a44" stroke-width="1.2" fill="none"/></g>`);
-  onAct(cleaner.g, () => { cleaner.scrub = 3; walkStars[14].shine = 1; sfx(t => scrubSound(t)); starPop(1188, 450); });
+  onAct(cleaner.g, () => { cleaner.scrub = 3; walkStars[14].shine = 1; sfx(t => scrubSound(t)); say(1188, 450, pick(['把星星擦得亮晶晶', '黃銅邊要用力擦才會亮', '每顆星星都要照顧好']), 1.8); });
   // 熱狗攤：條紋陽傘、烤盤上的培根捲熱狗（洛杉磯街頭小吃）
   cart = el('g', { class: 'clickable', tabindex: 0, role: 'button', 'aria-label': '熱狗攤：點一下烤熱狗' }, $('props'));
   const cg = clay(cart, {}, 'clayS');
@@ -1520,8 +1520,8 @@ function buildStatics() {
   const vend = Object.assign(makeFigure({ skin: 'var(--skin-3)', hair: 'var(--hair-1)', hs: 0, coat: 'var(--coat-8)', pants: 'var(--pants-1)', hat: 'cap', hatC: '#e8445a' }), { x: 1440, y: 534, s: .66, dir: -1 });
   addActor(vend);
   cart.vend = vend;
-  onAct(cart, () => { steamT = 2.5; vend.wave = 1; sfx(t => sizzle(t)); starPop(1392, 440); });
-  onAct(vend.g, () => { steamT = 2.5; vend.wave = 1; sfx(t => sizzle(t)); starPop(1440, 440); });
+  onAct(cart, () => { steamT = 2.5; vend.wave = 1; sfx(t => sizzle(t)); say(1392, 440, pick(['培根捲熱狗，烤洋蔥加辣椒！', '一份熱狗，馬上好！', '首映散場後最好吃的宵夜']), 1.8); });
+  onAct(vend.g, () => { steamT = 2.5; vend.wave = 1; sfx(t => sizzle(t)); say(1440, 440, 'Hot dogs! 熱騰騰的熱狗喔！', 1.6); });
 }
 function stepStatics(dt) {
   // 街頭藝人：搖擺身體吹奏
@@ -2153,8 +2153,8 @@ function buildCeremony() {
   cer.host = Object.assign(makeFigure({ skin: 'var(--skin-2)', hair: 'var(--hair-4)', hs: 2, coat: 'var(--coat-5)', dress: true, acc: 'card', shades: false }), { x: 730, y: 534, s: .68, dir: 1 });
   cer.hero = Object.assign(makeFigure({ skin: 'var(--skin-1)', hair: 'var(--hair-5)', hs: 3, coat: 'var(--coat-9)', pants: 'var(--coat-9)', tux: true, tie: '#ffd23a', shades: true }), { x: 1010, y: 548, s: .7, dir: -1 });
   [cer.host, cer.hero].forEach(a => { addActor(a); a.g.style.display = 'none'; });
-  onAct(cer.host.g, () => { sfx(t => tok(t, 600)); starPop(730, 440); });
-  onAct(cer.hero.g, () => { flashAt(cer.hero.x, 500, 1); sfx(t => shutter(t)); starPop(cer.hero.x, 440); });
+  onAct(cer.host.g, () => { sfx(t => tok(t, 600)); say(730, 440, '星星會永遠留在大道上', 2); });
+  onAct(cer.hero.g, () => { flashAt(cer.hero.x, 500, 1); sfx(t => shutter(t)); say(cer.hero.x, 440, '好像在做夢！', 2); });
   // 圍觀的人（後排）與蹲在前排的攝影師
   [[672, 1], [700, 1], [952, -1], [980, -1]].forEach(([x, dir]) => {
     const o = randomLook(); o.acc = srand() < .5 ? 'phone' : o.acc;
@@ -2339,7 +2339,7 @@ let obsOpen = 0;
 
 /* ---------------- ⑤ 互動：忙碌提醒與點擊星光 ---------------- */
 const bubbles = [];
-/* 點到東西時的回饋：一小把星光往上飄（不出現文字） */
+/* 路人、車輛等重複的小回應：一小把星光往上飄 */
 function starPop(x, y) {
   const NS = 'http://www.w3.org/2000/svg', box = document.createElementNS(NS, 'g');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches, cols = ['#fff6d0', '#ffd76a', '#ffffff'];
@@ -2358,6 +2358,7 @@ function starPop(x, y) {
 }
 function say(x, y, text, dur = 1.6) {
   const g = el('g', { class: 'bubble' }, $('bubbles'));
+  if (say.last) say.last.remove(); say.last = g;   // 同一時間只留一句，畫面不會太多字
   const w = Math.min(560, [...text].reduce((s, ch) => s + (ch.charCodeAt(0) > 255 ? 15 : 8.4), 0) + 30);
   x = clamp(x, w / 2 + 16, 1600 - w / 2 - 16); y = clamp(y, 30, 560);
   const b = clay(g, {}, 'clayS');
@@ -2401,16 +2402,16 @@ svg.addEventListener('pointermove', e => {
 svg.addEventListener('pointerleave', () => { mouse.in = false; });
 onAct($('sun'), () => { T.auto = false; syncAuto(); goTo(21 / 24); });
 onAct($('moon'), () => { T.auto = false; syncAuto(); goTo(11 / 24); });
-onAct($('observatory'), () => { obsOpen = 3; sfx(t => clunk(t)); starPop(230, 150); });
-onAct($('bigSign'), () => { hawk(); sfx(t => { const o = osc('sine', 2600, t, .9, gainEnv(t, .05, .8, .05)); o.frequency.linearRampToValueAtTime(1500, t + .9); }); starPop(1310, 196); });
-onAct($('marquee'), () => { marqFast = 3; marqueeTitleI = (marqueeTitleI + 1) % TITLES.length; marqueeTitle.textContent = TITLES[marqueeTitleI]; sfx(t => chime(t)); starPop(790, 250); });
+onAct($('observatory'), () => { obsOpen = 3; sfx(t => clunk(t)); say(230, 150, '格里斐斯天文台', 2.2); });
+onAct($('bigSign'), () => { hawk(); sfx(t => { const o = osc('sine', 2600, t, .9, gainEnv(t, .05, .8, .05)); o.frequency.linearRampToValueAtTime(1500, t + .9); }); say(1310, 196, '每個字大約 14 公尺高', 2.2); });
+onAct($('marquee'), () => { marqFast = 3; marqueeTitleI = (marqueeTitleI + 1) % TITLES.length; marqueeTitle.textContent = TITLES[marqueeTitleI]; sfx(t => chime(t)); say(790, 250, pick(['今晚首映：' + TITLES[marqueeTitleI], '跑馬燈的燈泡一圈一圈追著跑']), 1.6); });
 onAct($('blade'), () => { bladeSeq = 0; sfx(t => { for (let i = 0; i < 9; i++) noise(t + i * .11, .04, 1200 + i * 120, .06, 'bandpass', 4); }); });
 onAct($('billboard'), () => { billboard.posters[billboard.i].setAttribute('display', 'none'); billboard.i = (billboard.i + 1) % billboard.posters.length; billboard.posters[billboard.i].setAttribute('display', ''); sfx(t => rustle(t)); });
-onAct($('diner'), () => { neonFlick.diner = 1.2; sfx(t => tok(t, 900)); starPop(470, 200); });
-onAct($('hotel'), () => { neonFlick.hotel = 1.2; sfx(t => tok(t, 640)); starPop(1310, 180); });
-onAct($('gift'), () => { sfx(t => chime(t)); starPop(80, 250); });
-onAct($('carpet'), () => { sfx(t => tok(t, 500)); starPop(800, 360); });
-onAct($('backdrop'), () => { flashAt(688, 366, 1); sfx(t => shutter(t)); starPop(688, 300); });
+onAct($('diner'), () => { neonFlick.diner = 1.2; sfx(t => tok(t, 900)); say(470, 200, pick(['來杯咖啡配鬆餅？', '老派餐館的霓虹招牌', '咖啡續杯！']), 1.6); });
+onAct($('hotel'), () => { neonFlick.hotel = 1.2; sfx(t => tok(t, 640)); say(1310, 180, pick(['老旅館的霓虹招牌閃一閃', '從房間窗戶就看得到山上的大字']), 1.6); });
+onAct($('gift'), () => { sfx(t => chime(t)); say(80, 250, pick(['明信片、T 恤、星星鑰匙圈', '紀念品店：帶一顆星星回家']), 1.6); });
+onAct($('carpet'), () => { sfx(t => tok(t, 500)); say(800, 360, pick(['紅毯從路邊一路鋪到戲院大門', '首映夜才鋪得出這麼長的紅毯']), 1.6); });
+onAct($('backdrop'), () => { flashAt(688, 366, 1); sfx(t => shutter(t)); say(688, 300, '在背板前拍照，是首映的傳統', 1.6); });
 $('skyHit').addEventListener('click', e => {
   userGesture = true; ensureAudio();
   if (night > .5) helicopter(); else plane();

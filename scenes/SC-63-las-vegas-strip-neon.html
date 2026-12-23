@@ -203,6 +203,8 @@ body.kbd #scene [tabindex]:focus{outline:2px solid var(--ui-hot2);outline-offset
 /* ---------- SVG 內的樣式 ---------- */
 #scene .clickable{cursor:pointer}
 #scene .noHit{pointer-events:none}
+#scene .bubble path{fill:#1a1030;stroke:#ff8fd0;stroke-width:1.6}
+#scene .bubble text{fill:#fff4fb;font:700 15px var(--font-ui);text-anchor:middle;dominant-baseline:central}
 #scene .sign{font-family:var(--font-sign);font-weight:800;text-anchor:middle;dominant-baseline:central}
 #scene .script{font-family:var(--font-script);font-style:italic;font-weight:700;text-anchor:middle;dominant-baseline:central}
 @media (prefers-reduced-motion: reduce){ .panel button{transition:none} }
@@ -884,7 +886,7 @@ function drawBuildings() {
   coaster.path = el('path', { d: rcD, fill: 'none' }, ny);
   coaster.L = coaster.path.getTotalLength();
   for (let i = 0; i < 3; i++) { const c = el('g', {}, ny); P(c, 'M-5 -5h10v5h-10Z', '', { fill: i ? '#ffcc33' : '#39c6ff' }); el('circle', { cx: -2, cy: -6.5, r: 1.5, fill: '#f4cfa8' }, c); el('circle', { cx: 2.5, cy: -6.5, r: 1.5, fill: '#6e4a33' }, c); coaster.cars.push(c); }
-  B.luna = { g: ny, x: 321, y: 80, b: 1, tip: '紐約主題飯店：天際線、自由女神與雲霄飛車' };
+  B.luna = { g: ny, x: 321, y: 80, b: 1, tip: '紐約主題飯店' };
 
   /* — STELLA：藍玻璃曲面主樓＋LED 媒體立面（b=3） — */
   const st = el('g', {}, g);
@@ -919,7 +921,7 @@ function drawBuildings() {
     bulbRow(ef, pathPts('M880 400Q893 362 898 334L911 262L922 134', 7), { r: 1.3, speed: 4, gap: 4, b: 3 }),
     bulbRow(ef, pathPts('M970 400Q957 362 952 334L939 262L928 134', 7), { r: 1.3, speed: 4, gap: 4, b: 3 })
   ];
-  B.eiffel = { g: ef, x: 925, y: 104, b: 3, tip: '巴黎主題飯店：半比例的艾菲爾鐵塔' };
+  B.eiffel = { g: ef, x: 925, y: 104, b: 3, tip: '半比例的艾菲爾鐵塔' };
 
   /* — LAGUNA：威尼斯主題飯店，總督宮風格拱廊＋聖馬可鐘樓複製品（b=5） — */
   const ve = el('g', {}, g);
@@ -942,7 +944,7 @@ function drawBuildings() {
   P(ve, 'M1111 152L1125 112L1139 152Z', 'f-spire');
   P(ve, 'M1123.4 112L1125 102L1126.6 112Z', '', { fill: '#e8c050' });
   litOn(el('path', { d: 'M1111 152L1125 112L1139 152M1112 300V188M1138 188V300', fill: 'none', stroke: 'var(--neon-gold)', 'stroke-width': 1.2, filter: 'url(#neon)' }, ve), .7, 5);
-  B.mesa = { g: ve, x: 1125, y: 104, b: 5, tip: '威尼斯主題飯店：聖馬可鐘樓複製品' };
+  B.mesa = { g: ve, x: 1125, y: 104, b: 5, tip: '聖馬可鐘樓的複製品' };
 
   /* — COMET：深色玻璃曲面塔＋斜向 LED 光帶（b=7） — */
   const co = el('g', {}, g);
@@ -1581,7 +1583,7 @@ function setWeather(i) {
 /* ---- 小工具：補間、提醒、星光、粒子 ---- */
 const tweens = [];
 function tween(dur, fn, done) { tweens.push({ t: 0, dur, fn, done }); }
-/* 點到東西時的回饋：一小把星光往上飄（不出現文字） */
+/* 路人、車輛等重複的小回應：一小把星光往上飄 */
 function starPop(x, y) {
   const NS = 'http://www.w3.org/2000/svg', box = document.createElementNS(NS, 'g');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches, cols = ['#fff6d0', '#ffd76a', '#ffffff'];
@@ -1597,6 +1599,14 @@ function starPop(x, y) {
     s.animate([{ transform: `translate(${dx * .3}px,6px) scale(0)`, opacity: 0 }, { transform: `translate(${dx}px,${dy * .6}px) scale(${k}) rotate(20deg)`, opacity: 1, offset: .3 }, { transform: `translate(${dx * 1.3}px,${dy - 12}px) scale(0) rotate(80deg)`, opacity: 0 }], { duration: 700 + i * 90, easing: 'ease-out', fill: 'both' });
   }
   setTimeout(() => box.remove(), 1300);
+}
+function say(x, y, text, dur = 1.8) {
+  const w = text.length * 15 + 26;   // 文字框寬度，靠邊時不超出畫面
+  const g = el('g', { class: 'bubble', transform: `translate(${f1(clamp(x, w / 2 + 8, 1592 - w / 2))} ${f1(Math.max(30, y))})` }, $('say'));
+  if (say.last) say.last.remove(); say.last = g;   // 同一時間只留一句，畫面不會太多字
+  el('path', { d: `M${-w / 2} -16H${w / 2}V16H8L0 26L-8 16H${-w / 2}Z` }, g);
+  T_(g, 0, 0, text);
+  tween(dur, k => g.setAttribute('opacity', f1(k < .1 ? k * 10 : k > .85 ? (1 - k) / .15 : 1)), () => g.remove());
 }
 const parts = [];
 function particle(x, y, fill, vx, vy, life, r, o = {}) {
@@ -1698,7 +1708,7 @@ function setProg(py, kind) {
         if (t < 1.1 + i * .4) { r.textContent = SYM[Math.floor(t * 18 + i * 2) % SYM.length]; r.setAttribute('font-size', r.textContent === 'BAR' ? 9 : 16); }
         else { r.textContent = '7'; r.setAttribute('font-size', 16); }
       });
-      if (t > 2 && !done) { done = true; coinsBurst(py.x, py.sy + 20); starPop(py.x, py.sy - 60); }
+      if (t > 2 && !done) { done = true; coinsBurst(py.x, py.sy + 20); say(py.x, py.sy - 60, 'JACKPOT！777', 2); }
       if (t > 2) bg.setAttribute('fill', Math.floor(t * 8) % 2 ? '#ffcc33' : '#ff3fa4');
       if (t > 4.2) setProg(py, pick(['bars', 'word', 'star']));
     };
@@ -2381,7 +2391,8 @@ function stepStanders(dt, mv) {
 }
 
 /* ---------------- ⑤ 互動：綁定 ---------------- */
-let wheelTip = 0;
+const SIGN_TIPS = ['歡迎來到拉斯維加斯！', '大道上最熱門的合照點', '排隊拍一張：笑一個！'];
+let tipI = 0, wheelTip = 0;
 function bindAll() {
   onAct($('sunG'), () => { sunBump = 14; sfx('chime'); if (show.on) endShow(true); setTime(21.5); });
   onAct($('moonG'), () => { sfx('chime'); if (show.on) endShow(true); setTime(11); });
@@ -2392,34 +2403,34 @@ function bindAll() {
     photoGroup.forEach(p => p.pose = 2.4);
     photographer.arms[1].setAttribute('transform', 'rotate(-80 0 -40)');
     setTimeout(() => { sfx('shutter'); const fl = el('circle', { cx: 430, cy: 556, r: 4, fill: '#fff' }, $('fx')); tween(.35, k => { fl.setAttribute('r', f1(4 + k * 30)); fl.setAttribute('opacity', f1(1 - k)); }, () => fl.remove()); }, 900);
-    starPop(300, 270);
+    say(300, 270, SIGN_TIPS[tipI++ % SIGN_TIPS.length], 2.2);
   });
   pylons.forEach(p => onAct(p.g, () => { if (p.kind === 'reels') return; setProg(p, 'reels'); sfx('jackpot'); }));
   clickable(B.lucky.g, 'LUCKY STAR 招牌：點一下燈泡狂閃');
-  onAct(B.lucky.g, () => { B.lkBulbs.boost = 4; bulbSets.forEach(s => { if (s.b === 2) s.boost = 3; }); setTimeout(() => bulbSets.forEach(s => { if (s.b === 2) s.boost = 0; }), 2600); sfx('coins'); coinsBurst(524, 240); starPop(524, 170); });
-  B.stella.tip = '現代度假飯店：整面 LED 媒體立面'; B.comet.tip = '玻璃帷幕新飯店：斜向光帶';
+  onAct(B.lucky.g, () => { B.lkBulbs.boost = 4; bulbSets.forEach(s => { if (s.b === 2) s.boost = 3; }); setTimeout(() => bulbSets.forEach(s => { if (s.b === 2) s.boost = 0; }), 2600); sfx('coins'); coinsBurst(524, 240); say(524, 170, '老派霓虹：星芒箭頭招牌', 2); });
+  B.stella.tip = '整面牆都是 LED 螢幕'; B.comet.tip = '玻璃帷幕新飯店：斜向光帶';
   [B.oro, B.luna, B.stella, B.eiffel, B.mesa, B.comet].forEach(b => {
     clickable(b.g, '飯店：點一下屋頂燈光掃一遍');
     onAct(b.g, () => {
       sfx(b === B.mesa ? 'bell' : 'chime');
       if (b === B.luna) coaster.boost = 4;
-      starPop(b.x, Math.max(60, b.y - 20));
+      say(b.x, Math.max(60, b.y - 20), b.tip, 2.4);
       const i = b.b;
       tween(1.6, k => { S.bOn[i] = .3 + .7 * Math.abs(Math.cos(k * Math.PI * 3)); applyLights(); }, () => { S.bOn[i] = 1; applyLights(); });
       if (night > .45) launch(b.x, b.y, b.y - 70, pick(NEONS.slice(0, 6)), 'peony');
       for (let j = 0; j < 8; j++) particle(b.x + rand(-30, 30), b.y + rand(0, 20), pick(NEONS), rand(-30, 30), rand(-60, -20), 1.2, 1.6, { g: 40 });
     });
   });
-  onAct($('wheelG'), () => { wheel.rainbow = 6; sfx('chime'); starPop(wheel.cx, wheel.cy - wheel.r - 40); });
+  onAct($('wheelG'), () => { wheel.rainbow = 6; sfx('chime'); say(wheel.cx, wheel.cy - wheel.r - 40, ['轉一圈大約 30 分鐘', '包廂亮起彩虹燈'][wheelTip++ % 2], 2.2); });
   onAct(B.needle.g, () => {
     if (needle.ride > 0) return;
     needle.ride = 6; needle.rideKind = (needle.rideKind + 1) % 2; sfx('whoosh');
-    starPop(needle.x, 150);
+    say(needle.x, 150, needle.rideKind === 0 ? '高空旋轉吊臂：懸在塔外轉圈' : '高空彈射：一口氣衝上天線', 2.4);
   });
   onAct(chapel.g, () => {
     chapel.ring = 2.5; sfx('bell');
     tween(1.6, k => chapel.heart.setAttribute('opacity', f1(Math.floor(k * 8) % 2 ? .3 : 1)), () => chapel.heart.setAttribute('opacity', 1));
-    starPop(chapel.x, 340);
+    say(chapel.x, 340, '24 小時都能結婚的小教堂', 2.2);
   });
   lanes.forEach(L => L.list.forEach(v => bindVehicle(v)));
   WL.forEach(L => L.list.forEach(p => {
@@ -2429,16 +2440,16 @@ function bindAll() {
       const k = p.k;
       if (k.item === 'camera') { sfx('shutter'); starPop(p.x, L.y - 80); }
       else if (k.item === 'drink') { sfx('tap'); starPop(p.x, L.y - 80); }
-      else if (k.hat === 'tiara') { sfx('sparkle'); starPop(p.x, L.y - 80); }
+      else if (k.hat === 'tiara') { sfx('sparkle'); say(p.x, L.y - 80, '單身派對最後一晚！', 1.8); }
       else if (k.hat === 'cowboy') { sfx('tap'); starPop(p.x, L.y - 80); }
       else if (k.item === 'balloon') { sfx('tap'); starPop(p.x, L.y - 70); }
       else if (k.item === 'bags') { sfx('tap'); starPop(p.x, L.y - 80); }
       else { sfx('tap'); starPop(p.x, L.y - 80); }
     });
   }));
-  onAct(showgirl.g, () => { showgirl.pose = 2.6; sfx('sparkle'); starPop(800, 460); for (let i = 0; i < 10; i++) particle(800 + rand(-30, 30), 520 + rand(-20, 20), pick(['#fff', '#ff8fd0', '#ffd54a']), rand(-30, 30), rand(-50, -10), 1.2, 1.4, { g: 30 }); });
+  onAct(showgirl.g, () => { showgirl.pose = 2.6; sfx('sparkle'); say(800, 460, '要一起合照嗎？', 1.8); for (let i = 0; i < 10; i++) particle(800 + rand(-30, 30), 520 + rand(-20, 20), pick(['#fff', '#ff8fd0', '#ffd54a']), rand(-30, 30), rand(-50, -10), 1.2, 1.4, { g: 30 }); });
   onAct(busker.g, () => {
-    busker.play = 2.2; sfx('sax'); starPop(1010, 470);
+    busker.play = 2.2; sfx('sax'); say(1010, 470, '♪ 來一段爵士', 1.8);
     const c = el('circle', { cx: 996 + rand(0, 10), cy: 540, r: 1.6, fill: 'var(--coin)' }, $('fx'));
     tween(.6, k => c.setAttribute('cy', f1(540 + k * 32)), () => { c.remove(); el('circle', { cx: 990 + rand(0, 14), cy: 572, r: 1.4, fill: 'var(--coin)' }, busker.coins); });
   });
@@ -2472,9 +2483,9 @@ function bindVehicle(v) {
   clickable(v.g, '車子：點一下');
   onAct(v.g, () => {
     const L = v.L, y = L.y - 70 * L.s - 20;
-    if (v.kind === 'bus') { v.wave = 2.4; sfx('busbell'); starPop(v.x, L.y - 110 * L.s); return; }
-    if (v.kind === 'limo') { v.wave = 2.6; sfx('sparkle'); starPop(v.x, y - 10); return; }
-    if (v.kind === 'truck') { v.scrK = -1; sfx('chime'); starPop(v.x, L.y - 90 * L.s); return; }
+    if (v.kind === 'bus') { v.wave = 2.4; sfx('busbell'); say(v.x, L.y - 110 * L.s, '雙層觀光巴士：乘客揮手', 2); return; }
+    if (v.kind === 'limo') { v.wave = 2.6; sfx('sparkle'); say(v.x, y - 10, '加長禮車：天窗探出頭歡呼', 2); return; }
+    if (v.kind === 'truck') { v.scrK = -1; sfx('chime'); say(v.x, L.y - 90 * L.s, 'LED 廣告車在大道上繞圈', 2); return; }
     if (v.kind === 'pink') { sfx('cans'); starPop(v.x, y); return; }
     v.stop = 1.6; sfx('beep');
     starPop(v.x, y);

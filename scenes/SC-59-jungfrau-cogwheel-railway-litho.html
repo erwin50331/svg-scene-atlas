@@ -2146,7 +2146,7 @@ function step(dt) {
 }
 
 /* ---------------- ⑤ 互動：忙碌提醒與點擊星光 ---------------- */
-/* 點到東西時的回饋：一小把星光往上飄（不出現文字） */
+/* 路人、車輛等重複的小回應：一小把星光往上飄 */
 function starPop(x, y) {
   const NS = 'http://www.w3.org/2000/svg', box = document.createElementNS(NS, 'g');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches, cols = ['#f5ecd2', '#efc04a', '#fffaf0'];
@@ -2165,6 +2165,7 @@ function starPop(x, y) {
 }
 function say(x, y, text, dur = 1.6) {
   const g = el('g', { class: 'bubble' }, $('bubbles'));
+  if (say.last) say.last.remove(); say.last = g;   // 同一時間只留一句，畫面不會太多字
   const inner = el('g', { class: 'pop', style: `--dur:${dur}s` }, g);
   const t = el('text', { x: 0, y: 0 }, inner);
   t.textContent = text;
@@ -2240,15 +2241,15 @@ onAct($('skyHit'), e => {
   if (night > .5) { meteor(); return; }
   sfx(choughCall);
   if (glider.x > 1650 || glider.x < -60) { glider.x = -80; glider.y = clamp(p.y, 80, 180); }
-  starPop(p.x, p.y + 30);
+  say(p.x, p.y + 30, pick(['黑嘴山鴉在山坳盤旋', '滑翔傘乘著上升氣流飛來了']));
 });
-onAct(PEAK_HIT.eiger, () => { avalanche('eiger'); starPop(330, 120); });
-onAct(PEAK_HIT.monch, () => { avalanche('monch'); starPop(780, 130); });
-onAct(PEAK_HIT.jungfrau, () => { avalanche('jungfrau'); starPop(1172, 110); });
+onAct(PEAK_HIT.eiger, () => { avalanche('eiger'); say(330, 120, '艾格峰北壁，高近 1800 公尺'); });
+onAct(PEAK_HIT.monch, () => { avalanche('monch'); say(780, 130, '僧侶峰：海拔 4107 公尺'); });
+onAct(PEAK_HIT.jungfrau, () => { avalanche('jungfrau'); say(1172, 110, '少女峰：海拔 4158 公尺'); });
 onAct(PEAK_HIT.sphinx, () => {
   sfx(chime);
   const l = $('sxLamp'); l.setAttribute('opacity', 1); setTimeout(() => applyTime(true), 900);
-  starPop(958, 106);
+  say(958, 106, '觀景台，海拔 3571 公尺');
 });
 // 列車：點了鳴笛，停在車站的會馬上出發
 trains.forEach(tr => onAct(tr.g, () => {
@@ -2256,55 +2257,55 @@ trains.forEach(tr => onAct(tr.g, () => {
   if (tr.state === 'wait') tr.t = 0;
   tr.boost = 1.8;
   const p = at(tr.pl, tr.s);
-  starPop(p.x, p.y - 50);
+  say(p.x, p.y - 50, tr.kind === 'wab' ? '齒輪咬著齒軌爬坡' : '開往海拔 3454 公尺的車站');
 }));
 // 牛：哞一聲、抬頭搖牛鈴
 cows.forEach(c => onAct(c.g, () => {
   c.moo = 1.6; c.state = 'graze'; c.t = rand(3, 6);
   sfx(t => moo(t, .9 + c.pitch * .1)); sfx(t => cowbell(t + .1, 600 * c.pitch, .05));
-  starPop(c.x, c.y - 70 * c.s);
+  say(c.x, c.y - 70 * c.s, pick(['哞～', '哞——', '叮噹！哞～']), 1.2);
 }));
 onAct(horn1, () => {
   if (show.on) { busy(); return; }
   if (audioOK()) { hornCall(actx.currentTime + .05); duckSfx(6); duckMusic(7); }
   for (let i = 0; i < 6; i++) setTimeout(() => note(1236 + rand(-6, 6), 470), i * 700);
-  starPop(1330, 420);
+  say(1330, 420, pick(['阿爾卑斯長號，聲音能傳遍山谷', '這支長號有三公尺多長']));
 });
 onAct(marmot.g, () => {
   if (marmot.state !== 'up') return;
   sfx(marmotWhistle);
   marmot.state = 'dive'; marmot.t = 0;
-  starPop(600, 470);
+  say(600, 470, '吱——！土撥鼠吹哨示警', 1.4);
 });
 onAct($('chalet'), () => {
   sfx(knock);
   for (let i = 0; i < 8; i++) { const c = el('circle', { cx: 217, cy: 378, r: 5, class: 'f-cloud-sh' }, $('smoke')); smokes.push({ el: c, x: 217 + rand(-4, 4), y: 378 - i * 6, t: 0, life: 4 }); }
-  starPop(170, 360);
+  say(170, 360, pick(['牧人正在大銅鍋裡煮高山起司', '夏天住在山上的牧場小屋']));
 });
-onAct($('chaletFlag'), () => { const f = $('chaletFlag').querySelector('.fl'); f.dataset.kick = 18; sfx(t => noise(t, .5, 900, .04, 'bandpass', .8, .05)); starPop(330, 360); });
+onAct($('chaletFlag'), () => { const f = $('chaletFlag').querySelector('.fl'); f.dataset.kick = 18; sfx(t => noise(t, .5, 900, .04, 'bandpass', .8, .05)); say(330, 360, '瑞士國旗是正方形的'); });
 onAct($('fountain'), () => {
   sfx(splash);
   for (let i = 0; i < 8; i++) { const c = el('circle', { cx: 364, cy: 510, r: 2.4, style: 'fill:var(--water)' }, $('fireworks')); sparks.push({ el: c, x: 364 + pxCur * 15, y: 510, vx: rand(-60, 60), vy: rand(-140, -60), life: 1, dec: 1.4 }); }
-  starPop(380, 470);
+  say(380, 470, '清涼的山泉水');
 });
-onAct($('signpost'), () => { sfx(knock); starPop(470, 420); });
+onAct($('signpost'), () => { sfx(knock); say(470, 420, pick(['往溫根、格林德瓦、艾格冰河', '黃色路標＝一般健行步道'])); });
 onAct($('hotel'), () => {
   sfx(chime);
   document.querySelectorAll('#hotel .hWin').forEach((w, i) => { if (Math.random() < .5) { w.style.fill = 'var(--lamp)'; setTimeout(() => { w.style.fill = ''; }, 600 + i * 30); } });
-  starPop(590, 220);
+  say(590, 220, '百年老旅館，窗外就是艾格峰北壁');
 });
-onAct($('station'), () => { sfx(t => cowbell(t, 1200, .03)); starPop(732, 290); });
+onAct($('station'), () => { sfx(t => cowbell(t, 1200, .03)); say(732, 290, '小夏德格站，海拔 2061 公尺'); });
 hikers.forEach(h => onAct(h.g, () => {
   sfx(pop); h.lm = h.lm || limbs(h.g);
   const p = at(MIDPATH, h.s);
-  starPop(p.x, p.y - 44);
+  say(p.x, p.y - 44, pick(['Grüezi！', '再走一段就到車站了', '好美的艾格峰！']), 1.4);
 }));
 walkers.forEach(w => onAct(w.g, () => {
   sfx(pop); w.pause = 1.6;
-  starPop(w.x, w.y - 64);
+  say(w.x, w.y - 64, pick(['Grüezi mitenand！', 'Grüezi！', '牛鈴聲好好聽']), 1.4);
 }));
-onAct(document.querySelector('#scene .benchP'), () => { sfx(pop); starPop(190, 430); });
-onAct(glider.g, () => { glider.spin = 1.6; sfx(whoosh); starPop(glider.x, glider.y + 60); });
+onAct(document.querySelector('#scene .benchP'), () => { sfx(pop); say(190, 430, '走累了，在小屋旁喝口水'); });
+onAct(glider.g, () => { glider.spin = 1.6; sfx(whoosh); say(glider.x, glider.y + 60, '轉個圈！'); });
 
 /* ---------------- ⑤ 互動：控制列 ---------------- */
 function syncAuto() { $('btnAuto').setAttribute('aria-pressed', String(T.auto)); $('btnAuto').textContent = T.auto ? '自動播放中' : '自動播放'; }

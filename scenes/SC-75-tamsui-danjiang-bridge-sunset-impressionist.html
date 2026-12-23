@@ -187,6 +187,8 @@ body.kbd #scene [tabindex]:focus{outline:2px solid var(--ui-accent-2);outline-of
 /* ---------- SVG 內的樣式 ---------- */
 #scene .clickable,#scene [role="button"]{cursor:pointer}
 #scene .deco,#scene #reflect,#scene #reflect *{pointer-events:none}
+#scene .bubble path{fill:#fffaf0;stroke:#4a4a5a;stroke-width:1.4}
+#scene .bubble text{fill:#1e2230;font:20px var(--font-hand);text-anchor:middle;dominant-baseline:central}
 #scene .hand{font-family:var(--font-hand);text-anchor:middle;dominant-baseline:central}
 /* 下雨才出現的雨傘：透明度由 JS 寫進 --rain-op */
 #scene .rainwear,.rainwear{opacity:var(--rain-op,0)}
@@ -861,7 +863,7 @@ function drawTown() {
 
   // 紅毛城：紅色的方形城堡，上有雉堞與旗杆（1644 年荷蘭人重建）
   const fort = el('g', {}, g);
-  clickable(fort, '紅毛城：1644 年荷蘭人蓋的石造城堡');
+  clickable(fort, '紅毛城，1644 年荷蘭人蓋的');
   town.fort = fort;
   R(fort, 1328, 238, 42, 30, 'f-fort');
   let cren = ''; for (let x = 1328; x < 1370; x += 6) cren += `M${x} 238h3.6v-4h-3.6z`;
@@ -1426,7 +1428,7 @@ function setWeather(i) {
 /* ---- 小工具：補間、提醒、星光、粒子、漣漪 ---- */
 const tweens = [];
 function tween(dur, fn, done) { tweens.push({ t: 0, dur, fn, done }); }
-/* 點到東西時的回饋：一小把星光往上飄（不出現文字） */
+/* 路人、車輛等重複的小回應：一小把星光往上飄 */
 function starPop(x, y) {
   const NS = 'http://www.w3.org/2000/svg', box = document.createElementNS(NS, 'g');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches, cols = ['#fff6d0', '#ffd76a', '#ffffff'];
@@ -1442,6 +1444,15 @@ function starPop(x, y) {
     s.animate([{ transform: `translate(${dx * .3}px,6px) scale(0)`, opacity: 0 }, { transform: `translate(${dx}px,${dy * .6}px) scale(${k}) rotate(20deg)`, opacity: 1, offset: .3 }, { transform: `translate(${dx * 1.3}px,${dy - 12}px) scale(0) rotate(80deg)`, opacity: 0 }], { duration: 700 + i * 90, easing: 'ease-out', fill: 'both' });
   }
   setTimeout(() => box.remove(), 1300);
+}
+function say(x, y, text, dur = 1.8) {
+  if (show.on && show.kind === 'sunset') return;   // 大橋夕照時不出現對話框，純粹看風景
+  let w = 26; for (const ch of text) w += ch.charCodeAt(0) > 255 ? 19 : 10;   // 文字框寬度，靠邊時不超出畫面
+  const g = el('g', { class: 'bubble', transform: `translate(${f1(clamp(x, w / 2 + 8, 1592 - w / 2))} ${f1(Math.max(30, y))})` }, $('say'));
+  if (say.last) say.last.remove(); say.last = g;   // 同一時間只留一句，畫面不會太多字
+  el('path', { d: `M${f1(-w / 2)} -18H${f1(w / 2)}V18H8L0 28L-8 18H${f1(-w / 2)}Z` }, g);
+  el('text', {}, g).textContent = text;
+  tween(dur, k => g.setAttribute('opacity', f1(k < .1 ? k * 10 : k > .85 ? (1 - k) / .15 : 1)), () => g.remove());
 }
 const parts = [];
 function particle(x, y, fill, vx, vy, life, r, o = {}) {
@@ -2048,43 +2059,43 @@ function bindAll() {
   onAct($('moonG'), () => { sfx('chime'); if (show.on) endShow(true); setTime(14); });
   $('skyHit').addEventListener('click', e => { userGesture = true; ensureAudio(); const p = svgPoint(e); skyClick(p.x, p.y); });
   $('skyHit').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); userGesture = true; ensureAudio(); skyClick(800, 150); } });
-  onAct($('mountain'), () => { sfx('chime'); starPop(300, 90); });
+  onAct($('mountain'), () => { sfx('chime'); say(300, 90, '觀音山：山形像一尊仰臥的觀音', 2.6); });
   onAct($('waterHit'), e => {
     const p = e.clientX ? svgPoint(e) : { x: 800, y: 470 };
     ripple(p.x, p.y, 1); setTimeout(() => ripple(p.x, p.y, .7), 220); sfx('plop');
   });
   onAct(bridge.g, () => {
     bridge.force = 6; bridge.pulse = 0; bridge.mode = (bridge.mode + 1) % 3; bridge.modeDirty = true; sfx('ding');
-    starPop(PX + 40, 60);
+    say(PX + 40, 60, pick(['淡江大橋，塔高 211 公尺', '只靠一座橋塔撐起來', '連接淡水和八里']), 2.6);
   });
-  onAct(town.fort, () => { sfx('drum'); starPop(1350, 200); });
-  onAct(town.church, () => { town.ring = 3.2; sfx('bell'); starPop(1500, 180); });
-  onAct(town.tower, () => { town.cab.ty = 250; town.cab.hold = 0; sfx('chime'); starPop(1224, 200); });
-  onAct(town.lover, () => { town.loverT = 6; sfx('ding'); starPop(1264, 280); });
-  town.signs.forEach(s => onAct(s.g, () => { s.steam = 2.5; sfx('sizzle'); starPop(s.x, 290); }));
-  onAct(folk.bench.g, () => { folk.bench.t = 2; sfx('hello'); starPop(352, 470); });
+  onAct(town.fort, () => { sfx('drum'); say(1350, 200, '紅毛城，1644 年荷蘭人蓋的', 2.6); });
+  onAct(town.church, () => { town.ring = 3.2; sfx('bell'); say(1500, 180, '淡水禮拜堂的鐘聲', 2); });
+  onAct(town.tower, () => { town.cab.ty = 250; town.cab.hold = 0; sfx('chime'); say(1224, 200, '情人塔的旋轉觀景艙升上去囉', 2.2); });
+  onAct(town.lover, () => { town.loverT = 6; sfx('ding'); say(1264, 280, '情人橋：2003 年情人節啟用', 2.2); });
+  town.signs.forEach(s => onAct(s.g, () => { s.steam = 2.5; sfx('sizzle'); say(s.x, 290, s.info, 2.6); }));
+  onAct(folk.bench.g, () => { folk.bench.t = 2; sfx('hello'); say(352, 470, night > .5 ? '月亮出來了' : dusk > .4 ? '夕陽好漂亮' : '等一下來看夕陽', 1.8); });
   onAct(folk.fisher.g, () => {
     if (folk.fisher.t > 0) return;
     folk.fisher.t = 1.6; sfx('reel');
-    setTimeout(() => { const f = el('g', {}, $('fx')); P(f, 'M-6 0Q0 -4 6 0Q0 3 -6 0ZM6 0l4 -3v6z', 'f-water-hi'); tween(1, k => f.setAttribute('transform', `translate(${f1(660 - k * 10)} ${f1(500 - Math.sin(Math.PI * k) * 40 - k * 20)}) rotate(${f1(Math.sin(k * 20) * 30)})`), () => f.remove()); ripple(660, 500, .8); starPop(606, 440); }, 700);
+    setTimeout(() => { const f = el('g', {}, $('fx')); P(f, 'M-6 0Q0 -4 6 0Q0 3 -6 0ZM6 0l4 -3v6z', 'f-water-hi'); tween(1, k => f.setAttribute('transform', `translate(${f1(660 - k * 10)} ${f1(500 - Math.sin(Math.PI * k) * 40 - k * 20)}) rotate(${f1(Math.sin(k * 20) * 30)})`), () => f.remove()); ripple(660, 500, .8); say(606, 440, pick(['釣到一尾小魚！', '又跑掉了……', '今天魚很多']), 1.8); }, 700);
   });
   onAct(folk.busker.g, () => { folk.busker.solo = 2.6; sfx('riff'); });
   onAct(folk.ice.g, () => {
-    folk.ice.t = 1.6; sfx('pop'); starPop(1262, 440);
+    folk.ice.t = 1.6; sfx('pop'); say(1262, 440, '霜淇淋一支 20 幾公分', 2.4);
     const c = el('g', {}, $('fx')); P(c, 'M-3 0L-5 -10H5L3 0Z', 'f-cone'); P(c, 'M-4 -10Q-5 -26 0 -34Q5 -26 4 -10Z', 'f-cream');
     tween(1.6, k => { c.setAttribute('transform', `translate(1250 ${f1(520 - Math.sin(Math.PI * Math.min(k * 2, 1)) * 12)})`); c.setAttribute('opacity', f1(k > .8 ? (1 - k) * 5 : 1)); }, () => c.remove());
   });
-  onAct(folk.cat.g, () => { folk.cat.t = 1; sfx('meow'); starPop(1406, 460); });
+  onAct(folk.cat.g, () => { folk.cat.t = 1; sfx('meow'); say(1406, 460, '喵～', 1.2); });
   egrets.forEach(e => onAct(e.g, () => { egretFly(e); sfx('egret'); }));
   onAct(boats.ferry.g, () => {
     const fe = boats.ferry; sfx('horn');
     if (fe.state === 'dock') fe.wait = 0; else fe.boost = 3;
-    starPop(fe.x, fe.y - 60);
+    say(fe.x, fe.y - 60, '淡水往八里的渡輪，坐船約十分鐘', 2.4);
   });
-  onAct(boats.tour.g, () => { boats.tour.boost = 3; sfx('splash'); starPop(boats.tour.x, boats.tour.y - 50); });
-  onAct(boats.fish.g, () => { boats.fish.boost = 4; sfx('engine'); starPop(boats.fish.x, boats.fish.y - 40); });
+  onAct(boats.tour.g, () => { boats.tour.boost = 3; sfx('splash'); say(boats.tour.x, boats.tour.y - 50, '藍色公路：開往漁人碼頭', 2); });
+  onAct(boats.fish.g, () => { boats.fish.boost = 4; sfx('engine'); say(boats.fish.x, boats.fish.y - 40, '漁船出海囉', 1.6); });
   walkers.forEach(w => onAct(w.g, () => {
-    if (w.kind === 'dog') { sfx('woof'); starPop(w.x, w.lane.y - 56); }
+    if (w.kind === 'dog') { sfx('woof'); say(w.x, w.lane.y - 56, '汪！', 1); }
     else if (w.kind === 'phone') { sfx('shutter'); w.snapT = 1; flash(w.x + w.lane.dir * 4, w.lane.y - 34); }
     else { sfx('hello'); w.wave = 1.6; starPop(w.x, w.lane.y - 76); }
   }));

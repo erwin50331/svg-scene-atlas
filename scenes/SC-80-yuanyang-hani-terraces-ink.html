@@ -634,6 +634,25 @@ let reduced = mq.matches;
 
 /* ---------------- 畫面上的對話（手寫字，只用這裡列出的字） ---------------- */
 /*LINES-START*/
+const LINES = {
+  farmer: ['慢慢走～', '這丘犁完就休息', '水放好了，來犁田'],
+  basket: ['早！', '去田裡囉', '背一簍豬草回家'],
+  hoe: ['去看田水', '水夠了！', '你好！'],
+  herder: ['鴨子回來！', '吃蟲囉', '一隻都不能少'],
+  pipe: ['咕嚕咕嚕', '坐一下嘛', '水煙筒，好抽'],
+  hen: ['咯咯咯！'],
+  dog: ['汪！'],
+  photo: ['咔嚓！', '光來了！', '等雲散開', '拍到了'],
+  tourist: ['好像鏡子！', '雲在腳下', '太美了'],
+  kids: ['轉起來！', '再快一點', '哈哈哈'],
+  house: ['吃飯囉！', '火塘燒起來了', '來家裡坐'],
+  sun: ['日出了！', '水田變金色了'],
+  feast: ['長街宴開席囉！', '乾一杯！', '吃菜吃菜', '跳起來！', '紅米飯香'],
+  harvest: ['紅米收成好', '摜穀子囉', '再一把'],
+  water: ['木刻分水，每家都分到', '水一丘丘往下流'],
+  tree: ['寨神林要好好保護'],
+  buffalo: ['哞～']
+};
 /*LINES-END*/
 
 /* =========================================================
@@ -1359,7 +1378,7 @@ function setWeather(i) {
 /* ---- 小工具：補間、提醒、星光、粒子、墨暈、漣漪 ---- */
 const tweens = [];
 function tween(dur, fn, done) { tweens.push({ t: 0, dur, fn, done }); }
-/* 點到東西時的回饋：一小把星光往上飄（不出現文字） */
+/* 路人、車輛等重複的小回應：一小把星光往上飄 */
 function starPop(x, y) {
   const NS = 'http://www.w3.org/2000/svg', box = document.createElementNS(NS, 'g');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches, cols = ['#fff6d0', '#ffd76a', '#ffffff'];
@@ -1375,6 +1394,14 @@ function starPop(x, y) {
     s.animate([{ transform: `translate(${dx * .3}px,6px) scale(0)`, opacity: 0 }, { transform: `translate(${dx}px,${dy * .6}px) scale(${k}) rotate(20deg)`, opacity: 1, offset: .3 }, { transform: `translate(${dx * 1.3}px,${dy - 12}px) scale(0) rotate(80deg)`, opacity: 0 }], { duration: 700 + i * 90, easing: 'ease-out', fill: 'both' });
   }
   setTimeout(() => box.remove(), 1300);
+}
+function say(x, y, text, dur = 1.8) {
+  const g = el('g', { class: 'bubble', transform: `translate(${f1(clamp(x, 80, 1520))} ${f1(Math.max(30, y))})` }, $('say'));
+  if (say.last) say.last.remove(); say.last = g;   // 同一時間只留一句，畫面不會太多字
+  const w = text.length * 18 + 24;
+  el('path', { d: `M${-w / 2} -16H${w / 2}Q${w / 2 + 6} -16 ${w / 2 + 6} -10V10Q${w / 2 + 6} 16 ${w / 2} 16H8L0 26L-6 16H${-w / 2}Q${-w / 2 - 6} 16 ${-w / 2 - 6} 10V-10Q${-w / 2 - 6} -16 ${-w / 2} -16Z` }, g);
+  el('text', { x: 0, y: 0 }, g).textContent = text;
+  tween(dur, k => g.setAttribute('opacity', f1(k < .1 ? k * 10 : k > .85 ? (1 - k) / .15 : 1)), () => g.remove());
 }
 const parts = [];
 function particle(x, y, fill, vx, vy, life, r, o = {}) {
@@ -1992,29 +2019,29 @@ function bindAll() {
   onAct(TER.hit, e => { const p = svgPoint(e); terraceClick(p.x, p.y); });
   [$('cloudB')].forEach(g => { clickable(g, '山谷的雲霧：點一下雲浪翻湧'); onAct(g, e => { const p = svgPoint(e); puffs.forEach(P => { const d = Math.hypot(P.x - p.x, (P.y - p.y) * 2); if (d < 240) P.lift = Math.max(P.lift, 30 * (1 - d / 240)); }); inkBloom(p.x, p.y, .5); sfx('whoosh'); }); });
   onAct(STREAM.wood, () => {
-    STREAM.boost = 1; sfx('water'); starPop(STREAM.x, contourY(0, STREAM.x) - 40);
+    STREAM.boost = 1; sfx('water'); say(STREAM.x, contourY(0, STREAM.x) - 40, pick(LINES.water), 2.2);
     STREAM.pts.forEach(([x, y], i) => { if (i % 6 === 3) setTimeout(() => { for (let k = 0; k < 4; k++) particle(x, y, 'var(--stream)', rand(-20, 20), rand(-40, -10), .6, 1.4, { g: 160 }); }, i * 40); });
   });
-  onAct(TREE.g, () => { TREE.sway = 2; flockAt(250, 190, 6); sfx('rustle'); starPop(250, 150); });
-  houses.forEach(H => onAct(H.o, () => { spawnSmoke(H, 6); sfx('knock'); starPop(H.x, H.y - 66 * H.s); }));
-  onAct(PLOW.g, () => { PLOW.boost = 1.2; PLOW.moo = 1.2; sfx('moo'); setTimeout(() => starPop(PLOW.wx - PLOW.fx * 60 * depthS(PLOW.wy), PLOW.wy - 80), 600); });
-  onAct(harvest, () => { harvest.k = 1.2; sfx('thump'); const b = harvest.getBBox(); for (let k = 0; k < 14; k++) particle(300 + rand(-10, 10), b.y + b.height * .6, 'var(--gold)', rand(-50, 50), rand(-90, -40), .9, 1.6, { g: 220 }); starPop(300, b.y - 20); });
+  onAct(TREE.g, () => { TREE.sway = 2; flockAt(250, 190, 6); sfx('rustle'); say(250, 150, LINES.tree[0], 2); });
+  houses.forEach(H => onAct(H.o, () => { spawnSmoke(H, 6); sfx('knock'); say(H.x, H.y - 66 * H.s, pick(LINES.house), 1.6); }));
+  onAct(PLOW.g, () => { PLOW.boost = 1.2; PLOW.moo = 1.2; sfx('moo'); setTimeout(() => say(PLOW.wx - PLOW.fx * 60 * depthS(PLOW.wy), PLOW.wy - 80, pick(LINES.farmer), 1.6), 600); });
+  onAct(harvest, () => { harvest.k = 1.2; sfx('thump'); const b = harvest.getBBox(); for (let k = 0; k < 14; k++) particle(300 + rand(-10, 10), b.y + b.height * .6, 'var(--gold)', rand(-50, 50), rand(-90, -40), .9, 1.6, { g: 220 }); say(300, b.y - 20, pick(LINES.harvest), 1.6); });
   onAct(HERD.ducksG, () => { ducks.forEach((D, i) => setTimeout(() => D.flap = .8, i * 60)); sfx('quack'); ducks.forEach(D => { if (Math.random() < .4) ripple(D.x, bandY(HERD.band, D.x, D.lane), .6); }); });
-  onAct(HERD.W, () => { HERD.pause = 1.4; sfx('greet'); starPop(HERD.x, contourY(HERD.band, HERD.x) - 70 * depthS(contourY(HERD.band, HERD.x))); setTimeout(() => sfx('quack'), 500); });
+  onAct(HERD.W, () => { HERD.pause = 1.4; sfx('greet'); say(HERD.x, contourY(HERD.band, HERD.x) - 70 * depthS(contourY(HERD.band, HERD.x)), pick(LINES.herder), 1.6); setTimeout(() => sfx('quack'), 500); });
   egrets.forEach(E => onAct(E.g, () => { egretFly(E); sfx('flap'); }));
-  walkers.forEach(A => onAct(A.W, () => { A.pause = 1.2; sfx('greet'); const y = contourY(A.band, A.x); starPop(A.x, y - 66 * A.s); }));
-  vwalk.forEach(A => onAct(A.W, () => { A.pause = 1.2; sfx('greet'); starPop(A.x, VSTREET(A.x) - 40); }));
+  walkers.forEach(A => onAct(A.W, () => { A.pause = 1.2; sfx('greet'); const y = contourY(A.band, A.x); say(A.x, y - 66 * A.s, pick(LINES[A.lines]), 1.5); }));
+  vwalk.forEach(A => onAct(A.W, () => { A.pause = 1.2; sfx('greet'); say(A.x, VSTREET(A.x) - 40, pick(LINES.basket), 1.4); }));
   onAct(elder.g.parentNode, () => {
     elder.t = 2.2; sfx('bubble');
     setTimeout(() => { for (let k = 0; k < 5; k++) setTimeout(() => particle(elder.ex + 4, elder.ey, 'var(--ink-far)', rand(4, 12), rand(-16, -8), 2.4, 2, { g: -2, grow: 4, op: .5 }), k * 120); }, 900);
-    starPop(elder.ex, elder.ey - 26);
+    say(elder.ex, elder.ey - 26, pick(LINES.pipe), 1.6);
   });
   onAct(feeder.g.parentNode, () => { feeder.t = 2.4; hens.forEach(C => C.t = 1); for (let k = 0; k < 10; k++) particle(feeder.fx - 6, feeder.fy - 18, 'var(--gold)', rand(-40, -5), rand(-30, -5), .7, 1, { g: 150 }); sfx('cluck'); });
-  hens.forEach(C => onAct(C.g, () => { C.t = 1.2; sfx('cluck'); starPop(C.x, VSTREET(C.x) - 28); }));
-  onAct(dog, () => { dog.t = 2; sfx('bark'); starPop(214, VSTREET(214) - 30); });
-  onAct(moqiu.g, () => { moqiu.boost = 1.6; sfx('creak'); starPop(moqiu.x, moqiu.y - 70); });
-  shooters.forEach(S => onAct(S.W, () => { S.ft = .5; sfx('shutter'); starPop(S.x - 10, S.y - 84 * S.s); }));
-  onAct(tourist.W, () => { tourist.t = 2.2; sfx('greet'); starPop(tourist.x - 20, tourist.y - 84); });
+  hens.forEach(C => onAct(C.g, () => { C.t = 1.2; sfx('cluck'); say(C.x, VSTREET(C.x) - 28, LINES.hen[0], 1.2); }));
+  onAct(dog, () => { dog.t = 2; sfx('bark'); say(214, VSTREET(214) - 30, LINES.dog[0], 1.2); });
+  onAct(moqiu.g, () => { moqiu.boost = 1.6; sfx('creak'); say(moqiu.x, moqiu.y - 70, pick(LINES.kids), 1.6); });
+  shooters.forEach(S => onAct(S.W, () => { S.ft = .5; sfx('shutter'); say(S.x - 10, S.y - 84 * S.s, pick(LINES.photo), 1.4); }));
+  onAct(tourist.W, () => { tourist.t = 2.2; sfx('greet'); say(tourist.x - 20, tourist.y - 84, pick(LINES.tourist), 1.8); });
   // 滑鼠：劃過水田一路起漣漪、劃過稻田吹起稻浪；靠近雲會被推開
   svg.addEventListener('pointermove', e => {
     const p = svgPoint(e); mouse.x = p.x; mouse.y = p.y; mouse.in = true;

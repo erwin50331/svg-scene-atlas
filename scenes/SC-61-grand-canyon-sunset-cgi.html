@@ -209,6 +209,8 @@ body.kbd #scene [tabindex]:focus{outline:2px solid #ffe4c8;outline-offset:3px}
 /* ---------- SVG 內的樣式 ---------- */
 #scene .clickable{cursor:pointer}
 #scene .noHit{pointer-events:none}
+#scene .bubble path{fill:rgba(20,14,12,.84);stroke:rgba(255,210,170,.55);stroke-width:1}
+#scene .bubble text{fill:#fff4ea;font:700 15px var(--font-ui);text-anchor:middle;dominant-baseline:central}
 #scene .screen{mix-blend-mode:screen}
 #scene .soft{mix-blend-mode:soft-light}
 #scene .mult{mix-blend-mode:multiply}
@@ -1645,7 +1647,7 @@ let drizzle = null;      // 點雲飄下的一陣雨幕：{x, y, t}
 /* ---- 小工具：補間、提醒、星光、落石、揚塵 ---- */
 const tweens = [];
 function tween(dur, fn, done) { tweens.push({ t: 0, dur, fn, done }); }
-/* 點到東西時的回饋：一小把星光往上飄（不出現文字） */
+/* 路人、車輛等重複的小回應：一小把星光往上飄 */
 function starPop(x, y) {
   const NS = 'http://www.w3.org/2000/svg', box = document.createElementNS(NS, 'g');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches, cols = ['#fff6d0', '#ffd76a', '#ffffff'];
@@ -1661,6 +1663,14 @@ function starPop(x, y) {
     s.animate([{ transform: `translate(${dx * .3}px,6px) scale(0)`, opacity: 0 }, { transform: `translate(${dx}px,${dy * .6}px) scale(${k}) rotate(20deg)`, opacity: 1, offset: .3 }, { transform: `translate(${dx * 1.3}px,${dy - 12}px) scale(0) rotate(80deg)`, opacity: 0 }], { duration: 700 + i * 90, easing: 'ease-out', fill: 'both' });
   }
   setTimeout(() => box.remove(), 1300);
+}
+function say(x, y, text, dur = 2) {
+  const w = text.length * 15 + 28;   // 文字框寬度，靠邊時不超出畫面
+  const g = el('g', { class: 'bubble', transform: `translate(${f1(clamp(x, w / 2 + 8, 1592 - w / 2))} ${f1(clamp(y, 40, 540))})` }, $('say'));
+  if (say.last) say.last.remove(); say.last = g;   // 同一時間只留一句，畫面不會太多字
+  el('path', { d: `M${-w / 2} -16H${w / 2}V12H8L0 22L-8 12H${-w / 2}Z` }, g);
+  el('text', { x: 0, y: -2 }, g).textContent = text;
+  tween(dur, k => g.setAttribute('opacity', f1(win(0, .1, .85, 1, k))), () => g.remove());
 }
 function dust(parent, x, y, size, dur = 1.6, op = .6) {
   const c = el('circle', { cx: f1(x), cy: f1(y), r: 1, fill: 'url(#dustG)', opacity: 0 }, parent);
@@ -1935,6 +1945,8 @@ function shootingStar(x, y) {
   const s = el('path', { d: 'M0 0L-70 -22', stroke: '#fff', 'stroke-width': 1.6, 'stroke-linecap': 'round', opacity: 0 }, $('birdsHi'));
   tween(1, k => { s.setAttribute('transform', `translate(${f1(x + k * 180)} ${f1(y + k * 56)})`); s.setAttribute('opacity', f1(Math.sin(k * Math.PI))); }, () => s.remove());
 }
+const FACTS = ['峽谷深約 1.6 公里', '最底下的岩石將近 18 億年', '一層層岩石就像地球的日記', '別餵松鼠，牠們會咬人喔', '加州神鷲翼展近 3 公尺', '河在谷底，下去要走一整天'];
+let factI = 0;
 let trees;
 function bindAll() {
   // 天空：白天渡鴉飛過去看看，夜晚出現流星
@@ -1956,28 +1968,28 @@ function bindAll() {
   P3.g.classList.add('clickable');
   onAct(P3.g, e => { const p = layerPt(e, 'Lgorge'); dust(LY.Lgorge, p.x, p.y, 14, 1.6, .6); rockfall(LY.Lgorge, p.x, p.y - 4, .7); sfx('rocks'); });
   onAct(riverHit, () => { glints.forEach(g => g.boost = 2); rafts.forEach(R => R.boost = 2.5); sfx('sparkle'); });
-  rafts.forEach(R => onAct(R.g, () => { R.boost = 4; R.bump = 1.6; starPop(R.x, riverY(R.x) - 30); sfx('splash'); }));
-  onAct(campG, () => { campG.on = 6; starPop(640, 400); sfx('camp'); });
+  rafts.forEach(R => onAct(R.g, () => { R.boost = 4; R.bump = 1.6; say(R.x, riverY(R.x) - 30, '衝啊！', 1.4); sfx('splash'); }));
+  onAct(campG, () => { campG.on = 6; say(640, 400, night > .5 ? '泛舟隊在沙灘上紮營' : '泛舟隊晚上會在這裡紮營', 2.2); sfx('camp'); });
   // 動物
-  condors.forEach(C => onAct(C.g, () => { C.focus = 5; starPop(C.x, C.y - 50); sfx('whoosh'); }));
+  condors.forEach(C => onAct(C.g, () => { C.focus = 5; say(C.x, C.y - 50, `加州神鷲，翅膀編號 ${C.tag}`, 2.4); sfx('whoosh'); }));
   ravens.forEach(R => onAct(R.g, () => { R.dive = 1.6; sfx('caw'); }));
   onAct(perch.g, () => { if (perch.fly <= 0) { perch.fly = 4.5; sfx('caw'); } });
   onAct(squirrel.g, () => { squirrel.tx = squirrel.x > 700 ? rand(360, 520) : rand(820, 1060); squirrel.run = 1; sfx('squeak'); });
-  elks.forEach(E => onAct(E.g, () => { E.alert = 3.5; E.wait = 3.5; if (E.bull) { starPop(E.x, E.y - 90); sfx('bugle'); } else { starPop(E.x, E.y - 70); sfx('bark'); } }));
+  elks.forEach(E => onAct(E.g, () => { E.alert = 3.5; E.wait = 3.5; if (E.bull) { say(E.x, E.y - 90, '麋鹿在叫！秋天最常聽到', 2.2); sfx('bugle'); } else { say(E.x, E.y - 70, '麋鹿常在路邊吃草', 2); sfx('bark'); } }));
   sheep.forEach(S => onAct(S.g, () => { if (!S.hop) sheepHop(S); sfx('clatter'); }));
-  mules.forEach((M, i) => onAct(M.g, () => { mules.forEach(m => m.stop = 2.6); if (i === 0) { starPop(M.x, M.y - 40); sfx('bray'); } else { M.wave = 2; starPop(M.x, M.y - 40); sfx('hooves'); } }));
-  onAct(bus.g, () => { if (bus.s > 0 && bus.s < roadLen - 80) { bus.stop = Math.max(bus.stop, 3.5); bus.doorT = 3.5; sfx('door'); starPop(bus.x, bus.y - 64); } });
+  mules.forEach((M, i) => onAct(M.g, () => { mules.forEach(m => m.stop = 2.6); if (i === 0) { say(M.x, M.y - 40, '騾隊停一下！', 1.8); sfx('bray'); } else { M.wave = 2; say(M.x, M.y - 40, '好陡啊！', 1.6); sfx('hooves'); } }));
+  onAct(bus.g, () => { if (bus.s > 0 && bus.s < roadLen - 80) { bus.stop = Math.max(bus.stop, 3.5); bus.doorT = 3.5; sfx('door'); say(bus.x, bus.y - 64, '下一站：霍皮角', 1.8); } });
   // 植物
   onAct(trees.P1t.g, () => { trees.P1t.k = 1.6; sfx('rustle'); sfx('cone'); pineCone(); });
   [trees.j1, trees.j2].forEach(T2 => onAct(T2.g, () => { T2.k = 1.6; sfx('rustle'); }));
   // 人物
-  onAct(ranger.g, () => { ranger.point = 2.6; starPop(ranger.x + 20, ranger.y - 84); sfx('chime'); });
-  [parent, kid].forEach(p => onAct(p.g, () => { kid.point = 2.4; parent.wave = 0; starPop(kid.x + 10, kid.y - 60); sfx('wave'); }));
-  onAct(binoc.g, () => { binoc.act = 3; const C = condors[0]; C.focus = 5; starPop(binoc.x, binoc.y - 84); sfx('wave'); });
-  const snap = () => { photog.act = 1.2; tripod.blink = 1; starPop(photog.x - 10, photog.y - 84); sfx('shutter'); };
+  onAct(ranger.g, () => { ranger.point = 2.6; say(ranger.x + 20, ranger.y - 84, FACTS[factI++ % FACTS.length], 2.6); sfx('chime'); });
+  [parent, kid].forEach(p => onAct(p.g, () => { kid.point = 2.4; parent.wave = 0; say(kid.x + 10, kid.y - 60, pick(['好深喔！', '下面有河！', '看，有橡皮艇！']), 1.8); sfx('wave'); }));
+  onAct(binoc.g, () => { binoc.act = 3; const C = condors[0]; C.focus = 5; say(binoc.x, binoc.y - 84, '找到神鷲了！', 1.8); sfx('wave'); });
+  const snap = () => { photog.act = 1.2; tripod.blink = 1; say(photog.x - 10, photog.y - 84, night > .5 ? '長時間曝光拍銀河中' : '等光線最美的一刻', 2); sfx('shutter'); };
   onAct(photog.g, snap); onAct(tripod, snap);
-  couple.forEach(p => onAct(p.g, () => { couple[0].act = 1.6; couple[0].flashT = .3; starPop(1032, couple[0].y - 84); sfx('selfie'); }));
-  walkers.forEach(p => onAct(p.g, () => { p.pause = 2.4; p.wave = 2; starPop(p.x, p.y - 80); sfx('wave'); }));
+  couple.forEach(p => onAct(p.g, () => { couple[0].act = 1.6; couple[0].flashT = .3; say(1032, couple[0].y - 84, '來，笑一個！', 1.6); sfx('selfie'); }));
+  walkers.forEach(p => onAct(p.g, () => { p.pause = 2.4; p.wave = 2; say(p.x, p.y - 80, pick(['Hi！', '今天天氣真好', '走到下一個觀景點']), 1.6); sfx('wave'); }));
 
   // 控制列
   $('btnSunset').addEventListener('click', () => { userGesture = true; ensureAudio(); startShow('sunset'); });

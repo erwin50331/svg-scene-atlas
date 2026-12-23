@@ -1787,7 +1787,7 @@ function setWeather(i) {
 /* ---- 小工具：補間、提醒、星光、粒子 ---- */
 const tweens = [];
 function tween(dur, fn, done) { tweens.push({ t: 0, dur, fn, done }); }
-/* 點到東西時的回饋：一小把星光往上飄（不出現文字） */
+/* 路人、車輛等重複的小回應：一小把星光往上飄 */
 function starPop(x, y) {
   const NS = 'http://www.w3.org/2000/svg', box = document.createElementNS(NS, 'g');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches, cols = ['#fff6d0', '#ffd76a', '#ffffff'];
@@ -1803,6 +1803,14 @@ function starPop(x, y) {
     s.animate([{ transform: `translate(${dx * .3}px,6px) scale(0)`, opacity: 0 }, { transform: `translate(${dx}px,${dy * .6}px) scale(${k}) rotate(20deg)`, opacity: 1, offset: .3 }, { transform: `translate(${dx * 1.3}px,${dy - 12}px) scale(0) rotate(80deg)`, opacity: 0 }], { duration: 700 + i * 90, easing: 'ease-out', fill: 'both' });
   }
   setTimeout(() => box.remove(), 1300);
+}
+function say(x, y, text, dur = 1.8) {
+  const w = text.length * 17 + 28;   // 文字框寬度，靠邊時不超出畫面
+  const g = el('g', { class: 'bubble', transform: `translate(${f1(clamp(x, w / 2 + 8, 1592 - w / 2))} ${f1(Math.max(34, y))})` }, $('say'));
+  if (say.last) say.last.remove(); say.last = g;   // 同一時間只留一句，畫面不會太多字
+  el('path', { d: `M${-w / 2} -17H${w / 2}V17H8L0 27L-8 17H${-w / 2}Z` }, g);
+  el('text', {}, g).textContent = text;
+  tween(dur, k => g.setAttribute('opacity', f1(k < .1 ? k * 10 : k > .85 ? (1 - k) / .15 : 1)), () => g.remove());
 }
 const parts = [];
 function particle(x, y, fill, vx, vy, life, r, o = {}) {
@@ -2221,6 +2229,8 @@ function bloom(x, y) {   // 滑鼠移動時，水彩顏料在紙上暈開又淡�
   const c = el('circle', { cx: f1(x), cy: f1(y), r: 4, fill: pick(['#e8443a', '#f2a03a', '#3a78c8', '#c8468a', '#d8a030', '#5aa860']), opacity: .16, filter: 'url(#blur3)', style: 'mix-blend-mode:multiply' }, $('bloomG'));
   tween(1.6, k => { c.setAttribute('r', f1(4 + k * 16)); c.setAttribute('opacity', f1(.16 * (1 - k))); }, () => { c.remove(); blooms--; });
 }
+const FACTS = ['石帽比較硬，保護下面的柱子', '火山灰被風雨雕成石柱', '古人在岩柱裡挖出房間', '石帽掉了，柱子很快會磨平'];
+let factI = 0;
 
 /* ---------------- ④ 動畫：主迴圈 ---------------- */
 // 只在數值真的改變時才寫回屬性（大面積圖層每一格都重寫會讓水彩濾鏡整片重算，非常耗效能）
@@ -2377,14 +2387,14 @@ function bindAll() {
   onAct($('moonG'), () => { sfx('chime'); if (show.on) endShow(true); setTime(6.4); });
   clouds.forEach(c => onAct(c.g, () => { c.rain = 2.4; sfx(wx.rain > .5 ? 'thunder' : 'drops'); }));
   $('skyHit').addEventListener('click', e => { userGesture = true; ensureAudio(); const p = svgPoint(e); if (p.y < 330) skyClick(p.x, p.y); });
-  onAct(erciyesHit, () => { sfx('chime'); starPop(1300, 96); });
-  onAct(castleHit, () => { sfx('flag'); flagT += 4; starPop(200, 60); });
-  valleyHits.forEach(v => onAct(v.hit, () => { sfx('stone'); starPop(v.c.x, v.c.top - 30); }));
-  onAct(pigeonHouse.g, () => { flock(pigeonHouse.x, pigeonHouse.y, 10, Math.random() < .5 ? -1 : 1, 'pigeon'); sfx('coo'); starPop(912, 350); });
+  onAct(erciyesHit, () => { sfx('chime'); say(1300, 96, '埃爾吉耶斯山，近 4000 公尺', 2.8); });
+  onAct(castleHit, () => { sfx('flag'); flagT += 4; say(200, 60, '整座岩山挖成的城堡', 2.8); });
+  valleyHits.forEach(v => onAct(v.hit, () => { sfx('stone'); say(v.c.x, v.c.top - 30, FACTS[factI++ % FACTS.length], 2.8); }));
+  onAct(pigeonHouse.g, () => { flock(pigeonHouse.x, pigeonHouse.y, 10, Math.random() < .5 ? -1 : 1, 'pigeon'); sfx('coo'); say(912, 350, '鴿糞是葡萄園最好的肥料', 2.4); });
   balloons.forEach(b => onAct(b.g, () => {
     b.burn = 1.6; sfx('burner');
-    if (b.mode === 'fly') { b.bump = 1; b.waveT = 2.6; if (b.s > .6 && Math.random() < .5) setTimeout(() => starPop(b.x, b.y - 160 * b.s), 300); }
-    else if (b.mode === 'inflate') starPop(b.x, b.y - 60);
+    if (b.mode === 'fly') { b.bump = 1; b.waveT = 2.6; if (b.s > .6 && Math.random() < .5) setTimeout(() => say(b.x, b.y - 160 * b.s, pick(['看得到城堡！', '好多氣球喔', '早安，卡帕多奇亞']), 1.8), 300); }
+    else if (b.mode === 'inflate') say(b.x, b.y - 60, '噴火把氣球立起來', 1.6);
   }));
   traffic.length; // 車子是動態產生的，點擊事件在 svg 上統一判斷
   $('traffic').addEventListener('click', e => {
@@ -2392,28 +2402,28 @@ function bindAll() {
     e.stopPropagation(); userGesture = true; ensureAudio();
     const V = traffic.find(v => v.g === node); if (!V) return;
     const y = roadY(V.x) - 50;
-    if (V.kind === 'horse') { sfx('neigh'); starPop(V.x, y); }
+    if (V.kind === 'horse') { sfx('neigh'); say(V.x, y, '卡帕多奇亞是「美麗駿馬之地」', 2.6); }
     else if (V.kind === 'atv') { sfx('engine'); V.boost = 1.5; }
-    else if (V.kind === 'pickup') { sfx('car'); starPop(V.x, y); }
-    else if (V.kind === 'tractor') { sfx('chug'); starPop(V.x, y); }
+    else if (V.kind === 'pickup') { sfx('car'); say(V.x, y, hour < 7 ? '載著籐籃去升空場' : '去追降落的氣球', 2); }
+    else if (V.kind === 'tractor') { sfx('chug'); say(V.x, y, '下田照顧葡萄和杏桃', 2); }
     else { sfx('car'); V.boost = 1; }
   });
   $('traffic').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); } });
-  onAct(nazar.g, () => { nazar.t = 2.6; sfx('beads'); starPop(120, 380); });
+  onAct(nazar.g, () => { nazar.t = 2.6; sfx('beads'); say(120, 380, '藍色邪眼：替你擋掉壞運氣', 2.4); });
   onAct(H.poser.g, () => { H.poser.twirl = 2; sfx('twirl'); setTimeout(() => { flash(1288, 545, 20); sfx('shutter'); }, 500); });
-  [H.up0, H.up1].forEach((u, i) => onAct(u.g, () => { sfx('tap'); starPop(i ? 1160 : 1306, 360); }));
+  [H.up0, H.up1].forEach((u, i) => onAct(u.g, () => { sfx('tap'); say(i ? 1160 : 1306, 360, pick(['你看那顆彩虹氣球！', '城堡就在那邊', '好像在作夢']), 2); }));
   onAct(H.cam.g, () => { sfx('shutter'); flash(1280, 545, 20); });
   onAct(H.couple, () => {
     sfx('clink');
     H.cp0.cup.setAttribute('transform', 'translate(11 -24)'); H.cp1.cup.setAttribute('transform', 'translate(11 -24)');
     setTimeout(() => { H.cp0.cup.setAttribute('transform', 'translate(11 -16)'); H.cp1.cup.setAttribute('transform', 'translate(11 -16)'); }, 1400);
-    starPop(1500, 500);
+    say(1500, 500, '乾杯！土耳其紅茶', 1.8);
   });
-  onAct(H.waiter.g, () => { H.waiter.pause = 2; sfx('clink'); starPop(H.waiter.x, 520); });
+  onAct(H.waiter.g, () => { H.waiter.pause = 2; sfx('clink'); say(H.waiter.x, 520, '紅茶和早餐來囉', 1.8); });
   onAct(H.cat.g, () => { H.cat.t = 1.8; sfx('meow'); });
   lanterns.forEach(L => onAct(L.sw.parentNode, () => { lanterns.forEach((M, i) => setTimeout(() => M.force = 2.4, i * 120)); sfx('beads'); }));
-  onAct(Lf.sv, () => { sfx('shutter'); flash(250, 470, 14); starPop(240, 440); });
-  onAct(Lf.tea.g, () => { sfx('pour'); starPop(336, 470); });
+  onAct(Lf.sv, () => { sfx('shutter'); flash(250, 470, 14); say(240, 440, '好多氣球！', 1.6); });
+  onAct(Lf.tea.g, () => { sfx('pour'); say(336, 470, '來杯土耳其紅茶', 1.8); });
   onAct(Lf.dog.g, () => { Lf.dog.t = 2; sfx('woof'); });
   svg.parentNode.addEventListener('pointermove', e => { const p = svgPoint(e); mouse.x = p.x; mouse.y = p.y; mouse.on = true; if (Math.hypot(p.x - mouse.lx, p.y - mouse.ly) > 30) { mouse.lx = p.x; mouse.ly = p.y; bloom(p.x, p.y); } });
   svg.parentNode.addEventListener('pointerleave', () => { mouse.on = false; });

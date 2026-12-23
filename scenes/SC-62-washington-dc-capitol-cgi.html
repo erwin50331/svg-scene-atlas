@@ -1205,12 +1205,12 @@ function stepPeople(dt) {
 function reactPerson(P) {
   const sx = P.x, sy = P.y - 110 * P.s;
   P.stop = 1; P.actT = 2.4; poseStand(P);
-  if (P.kind === 'tour') { cameraFlash(P); starPop(sx, sy); }
-  else if (P.kind === 'phone') { starPop(sx, sy); sfx(t => { osc('sine', 1320, t, .08, gainEnv(t, .003, .08, .04)); osc('sine', 1760, t + .1, .1, gainEnv(t + .1, .003, .1, .04)); }); }
+  if (P.kind === 'tour') { cameraFlash(P); bubble(sx, sy, '咔嚓！拍下圓頂與櫻花'); }
+  else if (P.kind === 'phone') { bubble(sx, sy, '「表決改到今晚，先別聲張。」'); sfx(t => { osc('sine', 1320, t, .08, gainEnv(t, .003, .08, .04)); osc('sine', 1760, t + .1, .1, gainEnv(t + .1, .003, .1, .04)); }); }
   else if (P.kind === 'suit') { starPop(sx, sy); P.actT = .6; setTimeout(() => { P.sp *= 1.25; setTimeout(() => P.sp /= 1.25, 4000); }, 600); sfx(t => tick(t, .12) || tick(t + .5, .1)); }
   else if (P.kind === 'trench') { starPop(sx, sy); sfx(windGust); }
-  else if (P.kind === 'jogger') { P.jv = 260 * P.s; starPop(sx, sy); P.actT = .8; }
-  else if (P.kind === 'kid') { P.jv = 300 * P.s; starPop(sx, sy); sfx(twinkle); petalBurst(P.x, P.y - 160, 14); }
+  else if (P.kind === 'jogger') { P.jv = 260 * P.s; bubble(sx, sy, '早安！晨跑繞國家廣場一圈'); P.actT = .8; }
+  else if (P.kind === 'kid') { P.jv = 300 * P.s; bubble(sx, sy, '哇，好多櫻花！'); sfx(twinkle); petalBurst(P.x, P.y - 160, 14); }
 }
 function cameraFlash(P) {
   sfx(shutter);
@@ -1232,14 +1232,14 @@ function buildStatics() {
     <rect x="${bx - 48}" y="${by - 16}" width="96" height="5" class="f-c2"/>
     <path d="M${bx - 40} ${by - 11}V${by} M${bx + 40} ${by - 11}V${by}" class="s-shoe" stroke-width="3"/></g>`);
   couple = [person(g, { kind: 'sit', s: .7, dir: 1, x: bx - 18, y: by - 2, top: 'c4' }), person(g, { kind: 'sit', s: .7, dir: 1, x: bx + 6, y: by - 2, top: 'c1' })];
-  couple.forEach(P => P.g.addEventListener('click', e => { e.stopPropagation(); heart(bx - 6, by - 90); starPop(bx, by - 110); sfx(chime); }));
+  couple.forEach(P => P.g.addEventListener('click', e => { e.stopPropagation(); heart(bx - 6, by - 90); bubble(bx, by - 110, '長椅上一起賞櫻'); sfx(chime); }));
   police.g.addEventListener('click', e => {
-    e.stopPropagation(); starPop(police.x, police.y - 95);
+    e.stopPropagation(); bubble(police.x, police.y - 95, '國會警察正在巡邏');
     police.armF.setAttribute('d', 'M2 -76L10 -88L4 -96'); police.fixArm = 1;
     setTimeout(() => { police.fixArm = 0; poseStand(police); }, 1400);
     sfx(t => { tick(t, .1); tick(t + .18, .08); });
   });
-  photog.g.addEventListener('click', e => { e.stopPropagation(); cameraFlash(photog); starPop(photog.x + 20, photog.y - 100); });
+  photog.g.addEventListener('click', e => { e.stopPropagation(); cameraFlash(photog); bubble(photog.x + 20, photog.y - 100, '長曝光：拍水面上的圓頂倒影'); });
 }
 function heart(x, y) {
   const h = el('path', { d: `M${x} ${y + 8}C${x - 14} ${y - 2} ${x - 8} ${y - 14} ${x} ${y - 6}C${x + 8} ${y - 14} ${x + 14} ${y - 2} ${x} ${y + 8}Z`, fill: '#e2667a' }, $('bubbles'));
@@ -1310,7 +1310,7 @@ function buildDucks() {
     d.g.addEventListener('click', e => {
       e.stopPropagation(); if (d.dive) return;
       d.dive = 1.6; sfx(t => { quack(t); splash(t + .5, .5); }); ripple(d.x, d.y, 1.4);
-      starPop(d.x, d.y - 40);
+      bubble(d.x, d.y - 40, d.male ? '綠頭鴨（公）：潛下去找吃的' : '綠頭鴨（母）：呱呱！');
     });
     ducks.push(d);
   }
@@ -1373,7 +1373,7 @@ function buildGulls() {
     if (G.sky) { G.st = 'sky'; G.x = rand(300, 1300); G.y = rand(140, 220); G.cx = G.x; G.cy = G.y; G.R = rand(60, 120); }
     G.g.addEventListener('click', e => {
       e.stopPropagation();
-      if (G.st === 'stand') { G.st = 'up'; G.t = 0; G.ox = G.x; sfx(flutter); starPop(G.x, G.y - 50); }
+      if (G.st === 'stand') { G.st = 'up'; G.t = 0; G.ox = G.x; sfx(flutter); bubble(G.x, G.y - 50, '環嘴鷗：飛起來繞一圈'); }
       else sfx(flutter);
     });
     gulls.push(G);
@@ -1417,7 +1417,7 @@ function buildPlane() {
     <path d="M-2 0L-10 9H-6L6 0ZM-2 0L-8 -6H-5L4 0ZM14 -1L19 -7H21L19 0Z" fill="#5a6270"/>`);
   plane.red = el('circle', { cx: -2, cy: 8, r: 1.4, fill: 'var(--redlight)', opacity: 0 }, plane.g);
   plane.wht = el('circle', { cx: 20, cy: -6, r: 1.2, fill: '#fff', opacity: 0 }, plane.g);
-  plane.g.addEventListener('click', e => { e.stopPropagation(); sfx(jet); starPop(plane.x, plane.y + 30); });
+  plane.g.addEventListener('click', e => { e.stopPropagation(); sfx(jet); bubble(plane.x, plane.y + 30, '準備降落雷根國家機場的客機'); });
 }
 function stepPlane(dt, night, time) {
   if (plane.t > 0) { plane.t -= dt; plane.g.setAttribute('display', 'none'); return; }
@@ -1436,7 +1436,7 @@ function launchGeese() {
   for (let i = 0; i < 9; i++) { const k = Math.ceil(i / 2) * (i % 2 ? 1 : -1); birds.push({ dx: Math.abs(k) * 22, dy: k * 12, ph: rand(0, 6), el: el('path', { stroke: '#2a2c34', 'stroke-width': 2.2, fill: 'none', 'stroke-linecap': 'round' }, g) }); }
   geese = { g, birds, x: -120, y: rand(110, 160) };
   sfx(honk);
-  starPop(400, 120);
+  bubble(400, 120, '加拿大雁排成 V 字飛過');
 }
 function stepGeese(dt) {
   if (!geese) return;
@@ -1718,7 +1718,7 @@ function playStorm() {
    ⑤ 互動
    ========================================================= */
 const bubbleList = [];
-/* 點到東西時的回饋：一小把星光往上飄（不出現文字） */
+/* 路人、車輛等重複的小回應：一小把星光往上飄 */
 function starPop(x, y) {
   const NS = 'http://www.w3.org/2000/svg', box = document.createElementNS(NS, 'g');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches, cols = ['#fff6d0', '#ffd76a', '#ffffff'];
@@ -1737,6 +1737,7 @@ function starPop(x, y) {
 }
 function bubble(x, y, txt, sec = 3.2) {
   const g = el('g', { class: 'bubble' }, $('bubbles'));
+  if (bubble.last) bubble.last.remove(); bubble.last = g;   // 同一時間只留一句，畫面不會太多字
   const w = Math.max(80, [...txt].length * 15.5 + 30);
   x = clamp(x, w / 2 + 10, 1590 - w / 2); y = clamp(y, 30, 560);
   el('rect', { x: f1(x - w / 2), y: y - 18, width: f1(w), height: 36, rx: 12 }, g);
@@ -1756,18 +1757,18 @@ function svgPt(e) {
 const mouse = { x: 800, y: 300, px: 0, py: 0, tx: 0, ty: 0, lastPetal: 0, lastRip: 0 };
 let dragging = false;
 function bindAll() {
-  act($('capBody'), () => { starPop(800, 230); sfx(chime); });
+  act($('capBody'), () => { bubble(800, 230, '左翼是參議院，右翼是眾議院'); sfx(chime); });
   act($('dome'), () => {
-    if (F.night > .5) { lanternWant = lanternWant ? 0 : 1; applyTime(true); starPop(800, 30); sfx(twinkle); }
-    else { starPop(800, 60); sfx(chime); }
+    if (F.night > .5) { lanternWant = lanternWant ? 0 : 1; applyTime(true); bubble(800, 30, lanternWant ? '燈籠亭亮起：國會夜間仍在開會' : '燈籠亭熄燈：今晚休會'); sfx(twinkle); }
+    else { bubble(800, 60, '圓頂是鑄鐵打造的'); sfx(chime); }
   });
-  act($('freedom'), () => { starPop(800, 30); sfx(twinkle); glint(); });
-  act($('grant'), () => { starPop(800, 230); sfx(t => { horn(t, hz(50), 1.2, .05); horn(t + .02, hz(57), 1.2, .04); }); });
-  act($('poolHit'), e => { const [x, y] = svgPt(e); ripple(x, y, 1.3); sfx(plop); if (Math.random() < .4) starPop(x, 380); });
+  act($('freedom'), () => { bubble(800, 30, '自由女神像，1863 年安上'); sfx(twinkle); glint(); });
+  act($('grant'), () => { bubble(800, 230, '格蘭特將軍紀念像'); sfx(t => { horn(t, hz(50), 1.2, .05); horn(t + .02, hz(57), 1.2, .04); }); });
+  act($('poolHit'), e => { const [x, y] = svgPt(e); ripple(x, y, 1.3); sfx(plop); if (Math.random() < .4) bubble(x, 380, '國會倒影池，1971 年完工'); });
   fgTrees.forEach(tr => act(tr.g, () => {
     tr.shake = 1; sfx(rustle);
     for (let i = 0; i < 30; i++) { const p = pick(tr.pts); spawnPetal(p[0] + rand(-p[2], p[2]), p[1] + rand(-p[2], p[2]) * .5, rand(-60, 40), rand(-30, 30), Math.random() < .3); }
-    starPop(tr.cx < 800 ? 320 : 1280, 120);
+    bubble(tr.cx < 800 ? 320 : 1280, 120, '1912 年東京市送的櫻花');
   }));
   act($('sun'), () => { T.t = .9; applyTime(true); sfx(twinkle); });
   act($('moon'), () => { T.t = .54; applyTime(true); sfx(chime); });

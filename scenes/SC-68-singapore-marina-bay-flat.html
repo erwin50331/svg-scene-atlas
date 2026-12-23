@@ -1201,7 +1201,7 @@ function addBoat(o) {
   const parts = bumboatSVG(body, o);
   frag(wake, `<path d="M-66 0 L-120 6 L-118 8 L-62 3Z M-64 2 L-104 12 L-100 13 L-60 4Z" fill="var(--seaLt)" opacity=".8"/>`);
   const b = Object.assign({ g, body, wake, parts, v: o.v0, boost: 0, bob: rand(0, 6) }, o);
-  onAct(g, () => { b.boost = 1.5; starPop(b.x, b.y - 60 * b.s); sfx(t => putt(t)); });
+  onAct(g, () => { b.boost = 1.5; say(b.x, b.y - 60 * b.s, pick(['以前運貨，現在載遊客', '船身掛著舊輪胎當護舷', '下一站：克拉碼頭！', '噗噗噗──出發囉']), 2); sfx(t => putt(t)); });
   boats.push(b);
   return b;
 }
@@ -1257,7 +1257,7 @@ function drawOtters() {
   onAct(og, () => {
     if (otters.dive > 0) return;
     otters.dive = 3.2;
-    starPop(otters.x, 470);
+    say(otters.x, 470, pick(['水獺一家潛下去抓魚了', '濱海灣的水獺家族，是城市的明星', '噗通！']), 1.8);
     sfx(t => { squeak(t); splash(t + .3, .5); });
   });
 }
@@ -1813,7 +1813,7 @@ function showStep(dt, tt) {
 
 /* ---------------- ⑤ 互動：忙碌提醒與點擊星光 ---------------- */
 const bubbles = [];
-/* 點到東西時的回饋：一小把星光往上飄（不出現文字） */
+/* 路人、車輛等重複的小回應：一小把星光往上飄 */
 function starPop(x, y) {
   const NS = 'http://www.w3.org/2000/svg', box = document.createElementNS(NS, 'g');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches, cols = ['#fff6d0', '#ffd76a', '#ffffff'];
@@ -1832,6 +1832,7 @@ function starPop(x, y) {
 }
 function say(x, y, text, dur = 1.8) {
   const g = el('g', { class: 'bubble' }, $('bubbles'));
+  if (say.last) say.last.remove(); say.last = g;   // 同一時間只留一句，畫面不會太多字
   const w = Math.min(620, text.length * 15 + 30);
   x = clamp(x, w / 2 + 16, 1600 - w / 2 - 16); y = clamp(y, 30, 560);
   el('rect', { x: -w / 2, y: -18, width: w, height: 36, rx: 18 }, g);
@@ -2043,16 +2044,18 @@ svg.addEventListener('click', e => {
 });
 onAct($('sun'), () => { T.auto = false; syncAuto(); goTo(21 / 24); });
 onAct($('moon'), () => { T.auto = false; syncAuto(); goTo(11 / 24); });
-onAct(merG, () => { spoutBoost = 2; starPop(MER.x + 40, MER.y - 260); sfx(t => gush(t)); for (let i = 0; i < 3; i++) ripple(SPLASH.x + i * 8, SPLASH.y + 3, 1.6); });
-const photoAct = () => { if (photoT > 0) return; photoT = 1.2; photoFlash(246, RAIL - 56); starPop(266, RAIL - 100); sfx(t => shutter(t)); };
+const factsMer = ['魚身代表從漁村起家', '獅頭來自「獅城」這個名字', '魚尾獅高 8.6 公尺'];
+let fiM = 0;
+onAct(merG, () => { spoutBoost = 2; say(MER.x + 40, MER.y - 260, factsMer[fiM++ % factsMer.length], 2.4); sfx(t => gush(t)); for (let i = 0; i < 3; i++) ripple(SPLASH.x + i * 8, SPLASH.y + 3, 1.6); });
+const photoAct = () => { if (photoT > 0) return; photoT = 1.2; photoFlash(246, RAIL - 56); say(266, RAIL - 100, pick(['喝到魚尾獅的水了！', '假裝用手接住水柱，喀嚓！', '再拍一張！']), 1.8); sfx(t => shutter(t)); };
 onAct(poser.g, photoAct); onAct(shooter.g, photoAct);
-onAct(cartG, () => { cart.cut = 1.2; treat(cart.x + 12, cart.y - 44); starPop(cart.x + 20, cart.y - 120); sfx(t => ding(t)); });
-benchSitters.forEach((s, i) => { s.classList.add('clickable'); onAct(s, () => { starPop(1234, RAIL - 50); sfx(t => hello(t)); }); });
-onAct(mbsG, () => { poolT = 4; starPop(1162, 150); sfx(t => chime(t)); });
-onAct(flyG, () => { FLY.boost = 1; starPop(FLY.cx, FLY.cy - 120); sfx(t => whirr(t)); });
-onAct(esplG, () => { starPop(415, 300); sfx(t => hum(t)); });
-onAct(artG, () => { starPop(950, 270); sfx(t => chime(t)); });
-stLights.forEach(s => onAct(s.g, () => { stScheme = (stScheme + 1) % 6; stFlash = 2; s.boost = 1.5; starPop(s.x, s.top - 30); sfx(t => chime(t)); }));
+onAct(cartG, () => { cart.cut = 1.2; treat(cart.x + 12, cart.y - 44); say(cart.x + 20, cart.y - 120, pick(['彩虹麵包夾冰淇淋', '要榴槤還是紅豆口味？', '也可以用薄餅夾喔']), 2); sfx(t => ding(t)); });
+benchSitters.forEach((s, i) => { s.classList.add('clickable'); onAct(s, () => { say(1234, RAIL - 50, i ? '阿嬤，燈光秀幾點開始？' : '晚上八點和九點各演一場', 2); sfx(t => hello(t)); }); });
+onAct(mbsG, () => { poolT = 4; say(1162, 150, pick(['頂樓 57 樓有一座無邊際泳池', '空中花園橫跨三棟塔樓，像一艘船', '空中花園的一端懸空伸出去']), 2.4); sfx(t => chime(t)); });
+onAct(flyG, () => { FLY.boost = 1; say(FLY.cx, FLY.cy - 120, pick(['摩天輪高 165 公尺', '轉一圈大約 30 分鐘', '晴天可以看到馬來西亞和印尼的島']), 2.2); sfx(t => whirr(t)); });
+onAct(esplG, () => { say(415, 300, pick(['濱海藝術中心：外型像榴槤', '那些尖刺其實是遮陽板', '裡面是音樂廳和劇院']), 2.2); sfx(t => hum(t)); });
+onAct(artG, () => { say(950, 270, pick(['藝術科學博物館：外型像一朵蓮花', '屋頂的雨水會流進館內水池']), 2.4); sfx(t => chime(t)); });
+stLights.forEach(s => onAct(s.g, () => { stScheme = (stScheme + 1) % 6; stFlash = 2; s.boost = 1.5; say(s.x, s.top - 30, pick(['超級樹高 25 到 50 公尺', '樹身種了上萬株植物', '有些超級樹頂裝了太陽能板', '每晚都有燈光音樂秀']), 2.2); sfx(t => chime(t)); }));
 
 /* ---------------- ⑤ 互動：控制列 ---------------- */
 function syncAuto() { $('btnAuto').setAttribute('aria-pressed', String(T.auto)); $('btnAuto').textContent = T.auto ? '自動播放中' : '自動播放'; }

@@ -1541,7 +1541,7 @@ function addBoat(x, y, dir, s) {
   const lamp = el('circle', { cx: -10, cy: -24, r: 14, fill: 'url(#fishGlow)', opacity: 0 }, inner);
   const B = { g, x, y, dir, s, v: rand(6, 10), lamp, ph: rand(0, 6) };
   boats.push(B);
-  onAct(g, () => { starPop(B.x, B.y - 50); sfx(t => engineChug(t)); });
+  onAct(g, () => { say(B.x, B.y - 50, night > .5 ? '晚上漁船開燈捕魚，就是漁火' : pick(['漁船出港囉', '這片海往東就是太平洋']), 2.2); sfx(t => engineChug(t)); });
   return B;
 }
 function stepBoats(dt, mv, tt) {
@@ -1581,7 +1581,7 @@ function drawKites() {
     P(inner, 'M-3 -14L-6 -4M-3 14L-6 4', 's-kiteLt', { 'stroke-width': 1.6 });
     const K = { g, cx, cy, r, w, a: srand(0, 6), s };
     kites.push(K);
-    onAct(g, () => { starPop(K.x, K.y + 40); sfx(t => kiteCall(t)); K.dive = 1.5; });
+    onAct(g, () => { say(K.x, K.y + 40, pick(['黑鳶在山頭上盤旋', '老鷹乘著上升氣流，翅膀都不用拍']), 2.2); sfx(t => kiteCall(t)); K.dive = 1.5; });
   });
 }
 const swallows = [];
@@ -1911,7 +1911,7 @@ function stepFx(dt) {
   }
 }
 const bubbles = [];
-/* 點到東西時的回饋：一小把星光往上飄（不出現文字） */
+/* 路人、車輛等重複的小回應：一小把星光往上飄 */
 function starPop(x, y) {
   const NS = 'http://www.w3.org/2000/svg', box = document.createElementNS(NS, 'g');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches, cols = ['#fff6d0', '#ffd76a', '#ffffff'];
@@ -1930,6 +1930,7 @@ function starPop(x, y) {
 }
 function say(x, y, text, dur = 1.8) {
   const g = el('g', { class: 'bubble' }, $('bubbles'));
+  if (say.last) say.last.remove(); say.last = g;   // 同一時間只留一句，畫面不會太多字
   const w = Math.min(620, text.length * 16 + 34);
   x = clamp(x, w / 2 + 16, 1600 - w / 2 - 16); y = clamp(y, 30, 560);
   P(g, `M${-w / 2 + 18} -18H${w / 2 - 18}A18 18 0 0 1 ${w / 2 - 18} 18H8L0 28L-8 18H${-w / 2 + 18}A18 18 0 0 1 ${-w / 2 + 18} -18Z`, '');
@@ -2242,16 +2243,24 @@ onAct($('sunG'), () => { T.auto = false; syncAuto(); goTo(20.5 / 24); });
 onAct($('moonG'), () => { T.auto = false; syncAuto(); goTo(10.5 / 24); });
 // 燈籠：點一下會晃、亮一下
 lanterns.forEach(L => onAct(L.g, () => { L.av += 160 * (Math.random() < .5 ? 1 : -1); L.flare = 1.2; sfx(t => knock(t)); }));
-onAct(teaG, () => { starPop(540, 150); teaGuests.forEach(g => g.ph = rand(0, 1)); sfx(t => pour(t)); puff(560, 300); });
-onAct(teaTable, () => { if (pourT > 0) return; pourT = 1.6; starPop(160, 490); sfx(t => pour(t)); });
-onAct(taroG, () => { taroT = 1.4; floater(1106, 500, '<path d="M-12 -4h24q0 12 -12 12q-12 0 -12 -12Z" fill="#f6f2e4" stroke="#2b2622" stroke-width="1"/><circle cx="-6" cy="-6" r="3.4" fill="#b8a0d0"/><circle cx="0" cy="-7" r="3.4" fill="#f0c070"/><circle cx="6" cy="-6" r="3.4" fill="#b8a0d0"/>', 1.6); starPop(1106, 420); sfx(t => { clink(t, .7); clink(t + .25, .5); }); });
-onAct(shopKiG, () => { starPop(160, 220); puff(55, 290); sfx(t => hello(t)); });
-onAct(theaterG, () => { theaterChase = 3; starPop(952, 350); sfx(t => projector(t)); });
-onAct(kmG, () => { starPop(1294, 80); sfx(t => chime(t)); });
-onAct($('isleG'), () => { starPop(700, 200); sfx(t => chime(t)); });
-onAct(scopeG, () => { starPop(1520, 470); sfx(t => { clink(t, .6); knock(t + .3); }); });
-onAct(catG, () => { cat.meow = 1.4; starPop(700, 470); sfx(t => meow(t)); });
-onAct(dogG, () => { dog.wag = 2; starPop(1040, 530); sfx(t => bark(t)); });
+const factsTea = ['九份的茶樓：老房子改成的茶館', '可以一邊泡茶、一邊看海', '泡的是台灣的烏龍茶', '下雨天，窗外雲霧飄過來'];
+let fiT = 0;
+onAct(teaG, () => { say(540, 150, factsTea[fiT++ % factsTea.length], 2.4); teaGuests.forEach(g => g.ph = rand(0, 1)); sfx(t => pour(t)); puff(560, 300); });
+onAct(teaTable, () => { if (pourT > 0) return; pourT = 1.6; say(160, 490, pick(['先溫杯，再倒茶', '茶好香！', '雨天喝熱茶最舒服', '這壺是高山烏龍']), 2.2); sfx(t => pour(t)); });
+const factsTaro = ['芋圓、地瓜圓，口感 QQ 的', '要冰的還是熱的？', '揉一揉，切成一塊一塊', '來九份一定要吃一碗'];
+let fiR = 0;
+onAct(taroG, () => { taroT = 1.4; floater(1106, 500, '<path d="M-12 -4h24q0 12 -12 12q-12 0 -12 -12Z" fill="#f6f2e4" stroke="#2b2622" stroke-width="1"/><circle cx="-6" cy="-6" r="3.4" fill="#b8a0d0"/><circle cx="0" cy="-7" r="3.4" fill="#f0c070"/><circle cx="6" cy="-6" r="3.4" fill="#b8a0d0"/>', 1.6); say(1106, 420, factsTaro[fiR++ % factsTaro.length], 2.2); sfx(t => { clink(t, .7); clink(t + .25, .5); }); });
+onAct(shopKiG, () => { say(160, 220, pick(['基山街：九份最熱鬧的老街', '魚丸湯、麻糬、花生捲冰淇淋', '窄窄的老街，上面搭著遮雨棚']), 2.4); puff(55, 290); sfx(t => hello(t)); });
+const factsTh = ['昇平戲院：日治時期就有的老戲院', '曾經是北台灣最大的戲院之一', '現在修好開放參觀，還會放老電影'];
+let fiH = 0;
+onAct(theaterG, () => { theaterChase = 3; say(952, 350, factsTh[fiH++ % factsTh.length], 2.6); sfx(t => projector(t)); });
+const factsKM = ['基隆山：海拔 588 公尺', '山的形狀像一口倒扣的鐘', '又叫大肚美人山'];
+let fiK = 0;
+onAct(kmG, () => { say(1294, 80, factsKM[fiK++ % factsKM.length], 2.6); sfx(t => chime(t)); });
+onAct($('isleG'), () => { say(700, 200, pick(['基隆嶼：基隆外海的火山小島', '島上有一座燈塔']), 2.4); sfx(t => chime(t)); });
+onAct(scopeG, () => { say(1520, 470, pick(['投幣望遠鏡：看得到基隆山的步道', '看得到海上的基隆嶼']), 2.2); sfx(t => { clink(t, .6); knock(t + .3); }); });
+onAct(catG, () => { cat.meow = 1.4; say(700, 470, pick(['喵～', '貓咪在屋頂上躲雨']), 1.6); sfx(t => meow(t)); });
+onAct(dogG, () => { dog.wag = 2; say(1040, 530, pick(['汪！汪！', '土狗趴在戲院門口睡午覺']), 1.6); sfx(t => bark(t)); });
 function clickWalker(w) {
   if (w.stop > 0) return;
   w.stop = 1.8;
