@@ -214,7 +214,7 @@ body.kbd #scene [tabindex]:focus{outline:2px solid var(--ui-accent-2);outline-of
     <!-- ===== 場景：天空 ===== -->
     <rect x="0" y="0" width="1600" height="600" fill="url(#skyGrad)"/>
     <g id="sunGroup" class="deco"><circle r="90" fill="url(#sunGlow)"/><circle id="sunDisk" r="24" style="fill:var(--sun)"/></g>
-    <g id="moon" class="deco"><circle r="17" style="fill:var(--moon)"/><circle cx="7" cy="-4" r="15" style="fill:var(--sky-top)" opacity=".9"/></g>
+    <g id="moon" class="deco"><mask id="moonMask"><circle r="17" fill="#fff"/><circle cx="7" cy="-4" r="15" fill="#000"/></mask><circle r="17" style="fill:var(--moon)" mask="url(#moonMask)"/></g>
     <g id="stars" class="deco"></g>
     <g id="skyDabs" class="deco"></g>
     <g id="clouds" class="deco"></g>
@@ -600,7 +600,7 @@ const PAIRS = {};
   let cls = '';
   names.forEach(k => {
     const d = hex(css('--d-' + k)), n2 = css('--n-' + k), k2 = css('--k-' + k);
-    PAIRS[k] = { d, n: n2 ? hex(n2) : mix(d, tint, .74), k: k2 ? hex(k2) : null };
+    PAIRS[k] = { d, n: n2 ? hex(n2) : mix(d, tint, /^(skin|hair|shirt|pants|cloth|umb|mask|cape|dress|fruit|boots)/.test(k) ? .42 : .74), k: k2 ? hex(k2) : null };
     cls += `#scene .f-${k}{fill:var(--${k})}#scene .s-${k}{stroke:var(--${k});fill:none}`;
   });
   const st = document.createElement('style'); st.textContent = cls; document.head.appendChild(st);
@@ -719,7 +719,7 @@ function drawFar() {
     x += w;
   }
   // 遠景整體罩一層空氣感（遠方變淡偏紫）
-  el('rect', { x: 330, y: 200, width: 950, height: FB - 200, class: 'f-far', opacity: .42 }, g);
+  frag(g, `<linearGradient id="farAir" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--far)" stop-opacity="0"/><stop offset=".6" style="stop-color:var(--far)" stop-opacity=".42"/><stop offset="1" style="stop-color:var(--far)" stop-opacity=".42"/></linearGradient><rect x="330" y="150" width="950" height="${FB - 150}" fill="url(#farAir)"/>`);
   dabs(g, 260, () => [srand(340, 1270), srand(300, 402)], [['far', 2], ['lite', 1], ['shade', .8]], [5, 11], [-60, -20], 3.5, .45);
   // 夜裡亮燈的窗（另一層，不套濾鏡）
   const lg = $('farWin');
@@ -1961,7 +1961,39 @@ function step(dt) {
 }
 
 /* ---------------- ⑤ 互動：對話泡泡 ---------------- */
+// 說明文字：使用者點了才說，一次只說一句；自己發生的小事件只閃星光
+var lastTap = -1e9, lastTalk = -1e9;
+['pointerdown', 'keydown'].forEach(k => addEventListener(k, () => { lastTap = performance.now(); }, true));
+function mayTalk() {
+  const t = performance.now();
+  if (t - lastTap > 1500 || t - lastTalk < 1200) return false;
+  lastTalk = t; return true;
+}
+// 點擊的回應：幾顆小星光往外散開（沒有說明文字時用）
+function twinkle(x, y) {
+  x = Math.max(24, Math.min(1576, x)); y = Math.max(34, Math.min(570, y));
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  g.setAttribute('pointer-events', 'none'); $('bubbles').appendChild(g);
+  const stars = [[-26, -8, .7], [-13, -25, 1], [7, -31, .75], [22, -15, 1.05], [29, 5, .6]].map(([a, b, s], n) => {
+      const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      p.setAttribute('d', 'M0-9Q1.4-1.4 9 0Q1.4 1.4 0 9Q-1.4 1.4-9 0Q-1.4-1.4 0-9Z');
+      p.setAttribute('style', `fill:${n % 2 ? '#fff3c4' : '#ffd563'};stroke:none`);
+      g.appendChild(p); return { p, a, b, s };
+  });
+  const put = k => stars.forEach(({ p, a, b, s }) => p.setAttribute('transform', `translate(${(x + a * k).toFixed(1)} ${(y + b * k).toFixed(1)}) scale(${(s * (still ? 1 : Math.sin(Math.PI * Math.min(1, .15 + k * .85)))).toFixed(2)})`));
+  if (still) { put(1); setTimeout(() => g.remove(), 900); return; }
+  let t0 = null;
+  const tick = now => {
+    if (t0 === null) t0 = now;
+    const k = Math.min(1, (now - t0) / 850);
+    put(1 - (1 - k) * (1 - k)); g.setAttribute('opacity', k > .7 ? ((1 - k) / .3).toFixed(2) : 1);
+    if (k < 1) requestAnimationFrame(tick); else g.remove();
+  };
+  put(0); requestAnimationFrame(tick);
+}
 function say(x, y, text, dur = 1.6) {
+  if (!(/等一下|威尼斯|Oh|♪/.test(text) || mayTalk())) { twinkle(x, y); return; }
   const g = el('g', { class: 'bubble' }, $('bubbles'));
   const inner = el('g', { class: 'pop', style: `--dur:${dur}s` }, g);
   const t = el('text', { x: 0, y: 0 }, inner);

@@ -194,7 +194,9 @@ h1 small{font-size:.55em;font-weight:700;color:var(--page-accent);letter-spacing
       </linearGradient>
       <linearGradient id="beamGrad" x1="0" y1="0" x2="1" y2="0">
         <stop offset="0" style="stop-color:var(--beam);stop-opacity:.85"/>
-        <stop offset="1" style="stop-color:var(--beam);stop-opacity:0"/>
+        <stop offset=".35" style="stop-color:var(--beam);stop-opacity:.4"/>
+        <stop offset=".7" style="stop-color:var(--beam);stop-opacity:.1"/>
+        <stop offset=".96" style="stop-color:var(--beam);stop-opacity:0"/>
       </linearGradient>
       <linearGradient id="coneGrad" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" style="stop-color:var(--lamp);stop-opacity:.5"/>
@@ -1297,7 +1299,39 @@ function hornRings(x, y) {
     horns.push({ e: c, life: 1 + i * .35, x, y });
   }
 }
+// 說明文字：使用者點了才說，一次只說一句；自己發生的小事件只閃星光
+var lastTap = -1e9, lastTalk = -1e9;
+['pointerdown', 'keydown'].forEach(k => addEventListener(k, () => { lastTap = performance.now(); }, true));
+function mayTalk() {
+  const t = performance.now();
+  if (t - lastTap > 1500 || t - lastTalk < 1200) return false;
+  lastTalk = t; return true;
+}
+// 點擊的回應：幾顆小星光往外散開（沒有說明文字時用）
+function twinkle(x, y) {
+  x = Math.max(24, Math.min(1576, x)); y = Math.max(34, Math.min(570, y));
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  g.setAttribute('pointer-events', 'none'); $('bubbles').appendChild(g);
+  const stars = [[-26, -8, .7], [-13, -25, 1], [7, -31, .75], [22, -15, 1.05], [29, 5, .6]].map(([a, b, s], n) => {
+      const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      p.setAttribute('d', 'M0-9Q1.4-1.4 9 0Q1.4 1.4 0 9Q-1.4 1.4-9 0Q-1.4-1.4 0-9Z');
+      p.setAttribute('style', `fill:${n % 2 ? '#fff3c4' : '#ffd563'};stroke:none`);
+      g.appendChild(p); return { p, a, b, s };
+  });
+  const put = k => stars.forEach(({ p, a, b, s }) => p.setAttribute('transform', `translate(${(x + a * k).toFixed(1)} ${(y + b * k).toFixed(1)}) scale(${(s * (still ? 1 : Math.sin(Math.PI * Math.min(1, .15 + k * .85)))).toFixed(2)})`));
+  if (still) { put(1); setTimeout(() => g.remove(), 900); return; }
+  let t0 = null;
+  const tick = now => {
+    if (t0 === null) t0 = now;
+    const k = Math.min(1, (now - t0) / 850);
+    put(1 - (1 - k) * (1 - k)); g.setAttribute('opacity', k > .7 ? ((1 - k) / .3).toFixed(2) : 1);
+    if (k < 1) requestAnimationFrame(tick); else g.remove();
+  };
+  put(0); requestAnimationFrame(tick);
+}
 function bubble(x, y, text) {
+  if (!(mayTalk())) { twinkle(x, y); return; }
   // 外層 g 只負責定位（transform 屬性）；內層 g 負責淡入淡出的 CSS 動畫，
   // 兩者分開，CSS 動畫的 transform 才不會蓋掉定位，泡泡不會跑出畫面。
   const w = text.length * 22 + 26;

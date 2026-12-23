@@ -720,8 +720,8 @@ function drawSky() {
     <path d="M-5 11 Q1 16 8 11" stroke="#3a2a20" stroke-width="2" fill="none" stroke-linecap="round"/>
     <ellipse cx="-13" cy="-14" rx="8" ry="5" fill="#fff" opacity=".45"/>`);
   frag($('moon'), `<line class="s-thread wire" x1="0" y1="-600" x2="0" y2="-30" stroke-width="1.6"/>
-    <circle r="56" style="fill:var(--moon)" opacity=".12"/>
-    <g filter="url(#clayS)"><path d="M10 -30A30 30 0 1 0 10 30A24 28 0 1 1 10 -30Z" style="fill:var(--moon)"/></g>
+    <radialGradient id="moonHalo"><stop offset=".25" style="stop-color:var(--moon)" stop-opacity=".32"/><stop offset="1" style="stop-color:var(--moon)" stop-opacity="0"/></radialGradient><circle r="70" fill="url(#moonHalo)"/>
+    <g filter="url(#clayS)"><path d="M10 -30A30 30 0 0 0 10 30A13 30 0 0 1 10 -30Z" style="fill:var(--moon)"/></g>
     <circle cx="-14" cy="2" r="2.2" fill="#5a5060"/><path d="M-22 12 Q-17 15 -12 12" stroke="#5a5060" stroke-width="1.6" fill="none"/>
     <ellipse cx="-16" cy="-16" rx="5" ry="3" fill="#fff" opacity=".5"/>`);
   // 雲朵：兩條細線吊著，會輕輕晃
@@ -1332,7 +1332,39 @@ function blowBubbles(x, y) {
     bubbles.push({ g, x: x + i * 4, y: y - i * 3, vx: rand(-30, 40), vy: rand(-40, -18), life: rand(3, 6), t: 0, r });
   }
 }
+// 說明文字：使用者點了才說，一次只說一句；自己發生的小事件只閃星光
+var lastTap = -1e9, lastTalk = -1e9;
+['pointerdown', 'keydown'].forEach(k => addEventListener(k, () => { lastTap = performance.now(); }, true));
+function mayTalk() {
+  const t = performance.now();
+  if (t - lastTap > 1500 || t - lastTalk < 1200) return false;
+  lastTalk = t; return true;
+}
+// 點擊的回應：幾顆小星光往外散開（沒有說明文字時用）
+function twinkle(x, y) {
+  x = Math.max(24, Math.min(1576, x)); y = Math.max(34, Math.min(570, y));
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  g.setAttribute('pointer-events', 'none'); $('fx').appendChild(g);
+  const stars = [[-26, -8, .7], [-13, -25, 1], [7, -31, .75], [22, -15, 1.05], [29, 5, .6]].map(([a, b, s], n) => {
+      const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      p.setAttribute('d', 'M0-9Q1.4-1.4 9 0Q1.4 1.4 0 9Q-1.4 1.4-9 0Q-1.4-1.4 0-9Z');
+      p.setAttribute('style', `fill:${n % 2 ? '#fff3c4' : '#ffd563'};stroke:none`);
+      g.appendChild(p); return { p, a, b, s };
+  });
+  const put = k => stars.forEach(({ p, a, b, s }) => p.setAttribute('transform', `translate(${(x + a * k).toFixed(1)} ${(y + b * k).toFixed(1)}) scale(${(s * (still ? 1 : Math.sin(Math.PI * Math.min(1, .15 + k * .85)))).toFixed(2)})`));
+  if (still) { put(1); setTimeout(() => g.remove(), 900); return; }
+  let t0 = null;
+  const tick = now => {
+    if (t0 === null) t0 = now;
+    const k = Math.min(1, (now - t0) / 850);
+    put(1 - (1 - k) * (1 - k)); g.setAttribute('opacity', k > .7 ? ((1 - k) / .3).toFixed(2) : 1);
+    if (k < 1) requestAnimationFrame(tick); else g.remove();
+  };
+  put(0); requestAnimationFrame(tick);
+}
 function say(x, y, text, dur = 1.6) {
+  if (!(/正在吸氣|喘口氣/.test(text) || mayTalk())) { twinkle(x, y); return; }
   const g = el('g', { class: 'bubble' }, $('fx'));
   const t = el('text', { x: 0, y: 0 }, g); t.textContent = text;
   const w = Math.max(44, (t.getComputedTextLength() || text.length * 15) + 26);

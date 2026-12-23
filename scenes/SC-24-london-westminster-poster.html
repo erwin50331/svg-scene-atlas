@@ -530,6 +530,7 @@ body.kbd #scene [tabindex]:focus{outline:2px solid var(--ui-accent);outline-offs
   function loop() { sync(); requestAnimationFrame(loop); }
 
   W.ShowStop = {
+    cancel() { if (isOn()) cancel(); },   // 給白天／夜晚鈕用
     init(c) {
       cfg = c;
       const ids = typeof c.btn === 'string' ? [c.btn] : Object.values(c.btn);
@@ -1616,7 +1617,7 @@ const plane = { x: -100, y: 70, t: 6 };
 const puffs = [], ripples = [], notes = [];
 let gullT = 4, lastRipple = 0, phoneRingT = 0, callerT = 0, buskT = 0, nutT = 0;
 function puff(x, y, s = 1) {
-  const c = el('circle', { cx: f1(x), cy: f1(y), r: f1(4 * s), style: 'fill:var(--cream)', opacity: .8 }, $('notes'));
+  const c = el('circle', { cx: f1(x), cy: f1(y), r: f1(4 * s), style: 'fill:var(--cream)' }, $('notes'));
   puffs.push({ el: c, x, y, s, t: 0, vx: rand(-6, 10) });
 }
 function step(dt) {
@@ -1732,7 +1733,7 @@ function step(dt) {
     const bob = Math.sin(clock * 1.6 + b.bob) * 1.6 * (1 + wx.rain * .6);
     b.el.setAttribute('transform', `translate(${f1(b.x)} ${f1(b.y + bob)})`);
     if (b.kind === 'cruise') b.el.querySelectorAll('.paxp').forEach((p, i) => p.setAttribute('transform', b.wave > 0 && Math.sin(clock * 12 + i) > 0 ? 'translate(0 -3)' : ''));
-    if (b.kind === 'tug') { b.smoke -= dt; if (b.smoke < 0) { b.smoke = .5; puff(b.x + 16, b.y - 42, .8); } }
+    if (b.kind === 'tug') { b.smoke -= dt; if (b.smoke < 0) { b.smoke = .2; puff(b.x + 16, b.y - 42, .8); } }
   });
   // 西敏橋上的小車
   bridgeCars.forEach(c => {
@@ -1833,11 +1834,11 @@ function step(dt) {
     if (n.t > 2) { n.el.remove(); notes.splice(i, 1); }
   }
   if (nutT > 0) { nutT -= dt; if (Math.random() < dt * 14) puff(834 + rand(-8, 8), 486, 1.3); }
-  else if (Math.random() < dt * 1.5) puff(834 + rand(-6, 6), 486, .8);
+  else if (Math.random() < dt * 5) puff(834 + rand(-2, 2), 486, .8);
   for (let i = puffs.length - 1; i >= 0; i--) {
     const p = puffs[i]; p.t += dt; p.x += (p.vx + wind * 6) * dt; p.y -= 22 * dt;
-    p.el.setAttribute('cx', f1(p.x)); p.el.setAttribute('cy', f1(p.y)); p.el.setAttribute('r', f1(p.s * (4 + p.t * 7)));
-    p.el.setAttribute('opacity', f1(Math.max(0, .7 - p.t * .35)));
+    p.el.setAttribute('cx', f1(p.x)); p.el.setAttribute('cy', f1(p.y)); p.el.setAttribute('r', f1(p.s * (4 + p.t * 7) * (k => k < .72 ? 1 : Math.max(0, (1 - k) / .28))(p.t / 2)));
+    p.el.style.fill = night > .5 ? '#8f96ad' : 'var(--cream)';
     if (p.t > 2) { p.el.remove(); puffs.splice(i, 1); }
   }
 
@@ -1893,7 +1894,39 @@ function step(dt) {
 
 /* ---------------- ⑤ 互動：對話泡泡 ----------------
    外層 g 用 transform 屬性定位；內層 .pop 只做 opacity 淡入淡出 */
+// 說明文字：使用者點了才說，一次只說一句；自己發生的小事件只閃星光
+var lastTap = -1e9, lastTalk = -1e9;
+['pointerdown', 'keydown'].forEach(k => addEventListener(k, () => { lastTap = performance.now(); }, true));
+function mayTalk() {
+  const t = performance.now();
+  if (t - lastTap > 1500 || t - lastTalk < 1200) return false;
+  lastTalk = t; return true;
+}
+// 點擊的回應：幾顆小星光往外散開（沒有說明文字時用）
+function twinkle(x, y) {
+  x = Math.max(24, Math.min(1576, x)); y = Math.max(34, Math.min(570, y));
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  g.setAttribute('pointer-events', 'none'); $('bubbles').appendChild(g);
+  const stars = [[-26, -8, .7], [-13, -25, 1], [7, -31, .75], [22, -15, 1.05], [29, 5, .6]].map(([a, b, s], n) => {
+      const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      p.setAttribute('d', 'M0-9Q1.4-1.4 9 0Q1.4 1.4 0 9Q-1.4 1.4-9 0Q-1.4-1.4 0-9Z');
+      p.setAttribute('style', `fill:${n % 2 ? '#fff3c4' : '#ffd563'};stroke:none`);
+      g.appendChild(p); return { p, a, b, s };
+  });
+  const put = k => stars.forEach(({ p, a, b, s }) => p.setAttribute('transform', `translate(${(x + a * k).toFixed(1)} ${(y + b * k).toFixed(1)}) scale(${(s * (still ? 1 : Math.sin(Math.PI * Math.min(1, .15 + k * .85)))).toFixed(2)})`));
+  if (still) { put(1); setTimeout(() => g.remove(), 900); return; }
+  let t0 = null;
+  const tick = now => {
+    if (t0 === null) t0 = now;
+    const k = Math.min(1, (now - t0) / 850);
+    put(1 - (1 - k) * (1 - k)); g.setAttribute('opacity', k > .7 ? ((1 - k) / .3).toFixed(2) : 1);
+    if (k < 1) requestAnimationFrame(tick); else g.remove();
+  };
+  put(0); requestAnimationFrame(tick);
+}
 function say(x, y, text, dur = 1.6) {
+  if (!(/正在報時|白天燈不亮|等天黑/.test(text) || mayTalk())) { twinkle(x, y); return; }
   const g = el('g', { class: 'bubble' }, $('bubbles'));
   const inner = el('g', { class: 'pop', style: `--dur:${dur}s` }, g);
   const t = el('text', { x: 0, y: 0 }, inner);
@@ -1974,7 +2007,7 @@ onAct($('clockHit'), () => { if (show.on) { say(BX, 210, '正在報時中，仔�
 onAct($('ayrtonHit'), () => {
   ayrtonOn = !ayrtonOn; applyLamps();
   if (at()) click(at());
-  if (night < .4) say(BX + 60, 40, '這盞燈只在天黑後、國會開會時點亮', 2);
+  if (night < .4) say(BX + 60, 40, '國會夜裡開會才會點亮', 2);
   else say(BX + 60, 40, ayrtonOn ? '國會開會中，塔頂燈亮了' : '散會了，熄燈', 1.8);
 });
 // 天空：白天海鷗、夜晚煙火
@@ -2049,7 +2082,8 @@ $('walkers').addEventListener('click', e => {
 
 /* ---------------- ⑤ 互動：控制列 ---------------- */
 function syncAuto() { $('btnAuto').setAttribute('aria-pressed', String(T.auto)); $('btnAuto').textContent = T.auto ? '自動播放中' : '自動播放'; }
-function goTo(t) { if (show.on) return; if (reduced) { T.t = t; applyTime(true); renderStill(); } else T.target = t; }
+let goAfter = null;   // 報時途中按了時段鈕：先記住，報時結束再切換
+function goTo(t) { if (show.on) { goAfter = t; ShowStop.cancel?.(); return; } if (reduced) { T.t = t; applyTime(true); renderStill(); } else T.target = t; }
 $('btnShow').addEventListener('click', () => { userGesture = true; ensureAudio(); if (show.on) return; setTimeout(() => { startShow(); if (reduced) { while (show.on) step(.05); } }, actx && actx.state !== 'running' ? 120 : 0); });
 $('btnFire').addEventListener('click', () => {
   userGesture = true; ensureAudio();
@@ -2101,7 +2135,8 @@ ShowStop.init({
   btn: { show: 'btnShow', fire: 'btnFire' },
   save: () => ({ ...T }),
   stop: () => { if (show.on) endShow(); fwUntil = 0; fwPending = false; },   // 散場後的鳴笛、煙火也一起取消
-  restore: s => { Object.assign(T, s); syncAuto(); applyTime(true); renderStill(); }
+  restore: s => { Object.assign(T, s); syncAuto(); applyTime(true); renderStill(); },
+  after: () => { if (goAfter !== null) { const t = goAfter; goAfter = null; goTo(t); } }
 });
 /* /ShowStop */
 })();

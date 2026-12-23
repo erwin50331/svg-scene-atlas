@@ -368,7 +368,7 @@ body{font-family:var(--font-body);line-height:1.6}
     <g id="parkTrees"></g>
     <!-- 坡下紅磚老工廠：煙囪、鐘樓（指針跟著場景時間走） -->
     <g id="factory"></g>
-    <g id="smoke"></g>
+    <g id="smoke" opacity=".7"></g>
     <!-- 濱海步道 -->
     <rect x="0" y="472" width="470" height="30" class="f-walk"/>
     <rect x="0" y="470" width="470" height="4" class="f-curb"/>
@@ -1612,7 +1612,40 @@ let pelX = 1900, pelT = 8;
 /* =========================================================
    【動畫】對話泡泡、漣漪、煙、花瓣
    ========================================================= */
+// 說明文字：使用者點了才說，一次只說一句；自己發生的小事件只閃星光
+var lastTap = -1e9, lastTalk = -1e9;
+['pointerdown', 'keydown'].forEach(k => addEventListener(k, () => { lastTap = performance.now(); }, true));
+function mayTalk() {
+  const t = performance.now();
+  if (t - lastTap > 1500 || t - lastTalk < 1200) return false;
+  lastTalk = t; return true;
+}
+// 點擊的回應：幾顆小星光往外散開（沒有說明文字時用）
+function twinkle(x, y) {
+  x = 1600 - x;   // 世界座標翻轉成畫面座標
+  x = Math.max(24, Math.min(1576, x)); y = Math.max(34, Math.min(570, y));
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  g.setAttribute('pointer-events', 'none'); $('bubbles').appendChild(g);
+  const stars = [[-26, -8, .7], [-13, -25, 1], [7, -31, .75], [22, -15, 1.05], [29, 5, .6]].map(([a, b, s], n) => {
+      const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      p.setAttribute('d', 'M0-9Q1.4-1.4 9 0Q1.4 1.4 0 9Q-1.4 1.4-9 0Q-1.4-1.4 0-9Z');
+      p.setAttribute('style', `fill:${n % 2 ? '#fff3c4' : '#ffd563'};stroke:none`);
+      g.appendChild(p); return { p, a, b, s };
+  });
+  const put = k => stars.forEach(({ p, a, b, s }) => p.setAttribute('transform', `translate(${(x + a * k).toFixed(1)} ${(y + b * k).toFixed(1)}) scale(${(s * (still ? 1 : Math.sin(Math.PI * Math.min(1, .15 + k * .85)))).toFixed(2)})`));
+  if (still) { put(1); setTimeout(() => g.remove(), 900); return; }
+  let t0 = null;
+  const tick = now => {
+    if (t0 === null) t0 = now;
+    const k = Math.min(1, (now - t0) / 850);
+    put(1 - (1 - k) * (1 - k)); g.setAttribute('opacity', k > .7 ? ((1 - k) / .3).toFixed(2) : 1);
+    if (k < 1) requestAnimationFrame(tick); else g.remove();
+  };
+  put(0); requestAnimationFrame(tick);
+}
 function bubble(x, y, text) {
+  if (!(mayTalk())) { twinkle(x, y); return; }
   const g = el("g", { class: "bubble" }, $("bubbles"));
   const w = 22 + text.length * 19;
   x = clamp(1600 - x, w / 2 + 8, 1600 - w / 2 - 8);   // 世界座標翻轉成畫面座標
@@ -1694,6 +1727,7 @@ function fogTargetOf(p) {
    觀光客歡呼、叮噹車搖鈴、夜裡串燈變彩虹。每天傍晚 17:30 自動上演一次。
    ========================================================= */
 const show = { on: false, t: 0, spawnT: 0, spawned: 0 };
+let showQuiet = 0;   // 使用者按停止後，這個時間以前不自動開演
 const SHOW_LEN = 16, AUTO_SHOW_PHASE = .48;
 function startShow() {
   if (show.on) return;
@@ -1727,7 +1761,7 @@ function frame(now) {
     phase = tween.from + (tween.to - tween.from) * e;
     if (k >= 1) { tween = null; phase %= 1; }
   } else if (auto && !reduced) phase = (phase + dt / CYCLE * (show.on ? .3 : 1)) % 1;
-  if (auto && !tween && prevPhase < AUTO_SHOW_PHASE && phase >= AUTO_SHOW_PHASE) startShow();
+  if (auto && !tween && now > showQuiet && prevPhase < AUTO_SHOW_PHASE && phase >= AUTO_SHOW_PHASE) startShow();
   const night = nightOf(phase), dusk = duskOf(phase);
   mixTimer -= dt;
   const src = placeSunMoon(phase);
@@ -1863,7 +1897,7 @@ function frame(now) {
     wheel.spin.setAttribute("transform", `rotate(${f1(wheel.a + Math.sin(t * .6) * 1.5)})`);
     factory.flag.setAttribute("d", `M723,216 l${f1(14 + wind * 2)},${f1(3 + Math.sin(t * 6) * 1.5)} l${f1(-14 - wind * 2)},4 Z`);
     factory.smokeT -= dt;
-    if (factory.smokeT <= 0) { factory.smokeT = factory.burst > 0 ? .08 : .6; puff(528 + rand(-3, 3), 292, factory.burst > 0 ? 1.4 : .9, 16); }
+    if (factory.smokeT <= 0) { factory.smokeT = factory.burst > 0 ? .08 : .26; puff(528 + rand(-3, 3), 292, factory.burst > 0 ? 1.4 : .9, 16); }
     factory.burst = Math.max(0, factory.burst - dt);
     for (const G of gulls) {
       if (G.flee > 0) {
@@ -1923,8 +1957,8 @@ function frame(now) {
     p.life -= dt * .55;
     p.x += (p.vx + wind * 10) * dt; p.y -= p.rise * dt;
     p.e.setAttribute("cx", f1(p.x)); p.e.setAttribute("cy", f1(p.y));
-    p.e.setAttribute("r", f1((3 + (1 - p.life) * 10) * p.size));
-    p.e.setAttribute("opacity", Math.max(0, p.life * .6).toFixed(2));
+    p.e.setAttribute("r", f1((3 + (1 - p.life) * 10) * p.size * (k => k < .72 ? 1 : Math.max(0, (1 - k) / .28))(1 - p.life)));
+    p.e.setAttribute("opacity", p.life > 0 ? 1 : 0);
   }
   for (const p of petals) {
     if (p.life <= 0) continue;
@@ -2121,7 +2155,7 @@ requestAnimationFrame(frame);
 ShowStop.init({
   on: () => show.on,
   btn: 'btnShow',
-  stop: () => { endShow(); beds.forEach(b => b.pulse = 0); }
+  stop: () => { endShow(); showQuiet = performance.now() + 60000; beds.forEach(b => b.pulse = 0); }
 });
 /* /ShowStop */
 })();
