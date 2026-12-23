@@ -1258,7 +1258,40 @@ function updateMeteors(dt) {
 }
 // 像素對話泡泡
 const bubbles = [];
+// 說明文字：使用者點了才說，一次只說一句；自己發生的小事件只閃星光
+var lastTap = -1e9, lastTalk = -1e9;
+['pointerdown', 'keydown'].forEach(k => addEventListener(k, () => { lastTap = performance.now(); }, true));
+function mayTalk() {
+  const t = performance.now();
+  if (t - lastTap > 1500 || t - lastTalk < 1200) return false;
+  lastTalk = t; return true;
+}
+// 點擊的回應：幾顆小星光往外散開（沒有說明文字時用）
+function twinkle(x, y) {
+  x = Math.max(24, Math.min(1576, x)); y = Math.max(34, Math.min(570, y));
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  g.setAttribute('pointer-events', 'none'); $('fx').appendChild(g);
+  const stars = [[-26, -8, .7], [-13, -25, 1], [7, -31, .75], [22, -15, 1.05], [29, 5, .6]].map(([a, b, s], n) => {
+      const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      const P4 = [[0, -2], [-1, -1], [0, -1], [1, -1], [-2, 0], [-1, 0], [0, 0], [1, 0], [2, 0], [-1, 1], [0, 1], [1, 1], [0, 2]];
+      p.setAttribute('d', P4.map(([a, b]) => `M${a * 4 - 2} ${b * 4 - 2}h4v4h-4z`).join(''));
+      p.setAttribute('style', `fill:${n % 2 ? '#fff3c4' : '#ffd563'};stroke:none`);
+      g.appendChild(p); return { p, a, b, s };
+  });
+  const put = k => stars.forEach(({ p, a, b, s }) => p.setAttribute('transform', `translate(${Math.round((x + a * k) / 4) * 4} ${Math.round((y + b * k) / 4) * 4})`));
+  if (still) { put(1); setTimeout(() => g.remove(), 900); return; }
+  let t0 = null;
+  const tick = now => {
+    if (t0 === null) t0 = now;
+    const k = Math.min(1, (now - t0) / 850);
+    put(1 - (1 - k) * (1 - k)); g.setAttribute('opacity', k > .7 ? ((1 - k) / .3).toFixed(2) : 1);
+    if (k < 1) requestAnimationFrame(tick); else g.remove();
+  };
+  put(0); requestAnimationFrame(tick);
+}
 function bubble(x, y, text) {
+  if (!(/列車/.test(text) || mayTalk())) { twinkle(x, y); return; }
   const g = el("g", { class: "bubble" }, $("fx"));
   const w = snap(text.length * 18 + 20), h = 32;
   const bx = clamp(snap(x - w / 2), 8, 1592 - w), by = snap(y - h - 16);

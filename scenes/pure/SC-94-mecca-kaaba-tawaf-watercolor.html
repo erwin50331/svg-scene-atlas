@@ -731,18 +731,29 @@ const ottoTop = x => { const b = ottoBot(x); return b - (30 + (b - 340) * .25); 
 
 /* ---------------- ② 場景：天空 ---------------- */
 const stars = [], clouds = [], blooms = [];
-function cloudShape(g, w, h) {
-  const n = 3 + Math.round(w / 60);
-  for (let i = 0; i < n; i++) {
-    const cx = lerp(-w / 2, w / 2, (i + .5) / n) + srand(-10, 10), r = srand(.55, 1) * h * (i === 0 || i === n - 1 ? .7 : 1);
-    WOB = 2.2;
-    const pts = []; for (let a = 0; a < 6.28; a += .5) pts.push([cx + Math.cos(a) * r * 1.3, -r * .3 + Math.sin(a) * r * .75]);
-    P(g, cr(pts, true), 'f-cloud', { opacity: f1(srand(.75, .92)) });
+// 雲的輪廓：一整朵，上緣鼓起幾團、底部平緩（以底邊中央為原點）；k 換不同的雲形
+const puffR = (i, k) => { const v = Math.sin((i + 1) * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
+function puffD(w, h, n, k) {
+  const ws = [0]; for (let i = 0; i < n; i++) ws.push(ws[i] + (i === 0 || i === n - 1 ? .55 : 1) * (.75 + puffR(i, k) * .6));
+  let px = -w / 2, py = 0, d = `M${px.toFixed(1)} 0`;
+  for (let i = 1; i <= n; i++) {
+    const t = ws[i] / ws[n], x = -w / 2 + w * t, y = i === n ? 0 : -h * .66 * Math.pow(Math.sin(Math.PI * t), .8) * (.72 + .5 * puffR(i + 20, k));
+    const r = Math.hypot(x - px, y - py) * .54;
+    d += `A${r.toFixed(1)} ${r.toFixed(1)} 0 0 1 ${x.toFixed(1)} ${y.toFixed(1)}`; px = x; py = y;
   }
-  const sh = []; for (let x = -w / 2; x <= w / 2; x += 18) sh.push([x, h * .25 + srand(-3, 3)]);
-  for (let x = w / 2; x >= -w / 2; x -= 18) sh.push([x, h * .55 + srand(-3, 3)]);
-  P(g, cr(sh, true), 'f-cloudSh', { opacity: .55 });
-  WOB = 0;
+  return d + `C${(w * .52).toFixed(1)} ${(h * .2).toFixed(1)} ${(w * .18).toFixed(1)} ${(h * .12).toFixed(1)} 0 ${(h * .1).toFixed(1)}S${(-w * .53).toFixed(1)} ${(h * .22).toFixed(1)} ${(-w / 2).toFixed(1)} 0Z`;
+}
+// 雲底的陰影：貼著底邊的一條起伏
+function puffShD(w, h) {
+  return `M${(-w / 2 + 3).toFixed(1)} 0Q${(-w * .36).toFixed(1)} ${(-h * .2).toFixed(1)} ${(-w * .2).toFixed(1)} ${(-h * .05).toFixed(1)}Q${(-w * .06).toFixed(1)} ${(-h * .26).toFixed(1)} ${(w * .1).toFixed(1)} ${(-h * .06).toFixed(1)}Q${(w * .26).toFixed(1)} ${(-h * .24).toFixed(1)} ${(w / 2 - 3).toFixed(1)} 0C${(w * .5).toFixed(1)} ${(h * .18).toFixed(1)} ${(w * .18).toFixed(1)} ${(h * .11).toFixed(1)} 0 ${(h * .09).toFixed(1)}S${(-w * .5).toFixed(1)} ${(h * .2).toFixed(1)} ${(-w / 2 + 3).toFixed(1)} 0Z`;
+}
+// 水彩雲：一整朵留白，外圍一圈濕邊、底部一抹淡影
+let cloudN = 0;
+function cloudShape(g, w, h) {
+  const k = cloudN++, H = h * 2.1, W2 = w * 1.15;
+  P(g, puffD(W2 * 1.05, H * 1.12, 6, k), 'f-cloud', { opacity: .4 });
+  P(g, puffD(W2, H, 6, k), 'f-cloud', { opacity: .92 });
+  P(g, puffShD(W2 * .94, H), 'f-cloudSh', { opacity: .5 });
 }
 function drawSky() {
   const W = $('skyWash');
@@ -777,6 +788,7 @@ function drawSky() {
     cloudShape(g, srand(110, 220), srand(18, 30));
     clouds.push({ el: g, x: srand(-150, 1600), y: srand(30, 120), sp: srand(4, 9), s: srand(.7, 1.1) });
   }
+  seed = 198696191;   // 固定後面物件的亂數順序
   // 薄雲、冬雨：三條長長的灰雲帶
   WOB = 5;
   [[0, 70, 'f-cloudSh', .95], [40, 80, 'f-cloud', .9], [96, 60, 'f-cloudSh', .85]].forEach(([y, h, c, op]) => {
@@ -2154,13 +2166,13 @@ onAct($('city'), () => { sfx(t => softBell(t, 79, .02)); say(620, 180, nextLine(
 onAct($('tower'), () => {
   towerFlash.g.setAttribute('opacity', 1); setTimeout(() => { if (!show.on) towerFlash.g.setAttribute('opacity', 0); }, 1600);
   sfx(t => sparkle(t, 81));
-  say(1062, 190, nextLine('tower', ['麥加皇家鐘塔：高 601 公尺', '鐘面直徑 43 公尺，是世界最大的鐘面', '禮拜時刻塔頂上萬顆燈會閃，很遠都看得到', '塔頂是一彎金色的新月']), 2.4);
+  say(1062, 190, nextLine('tower', ['麥加皇家鐘塔：高 601 公尺', '世界最大的鐘面，43 公尺', '禮拜時塔頂的燈會閃', '塔頂是一彎金色的新月']), 2.4);
 });
 onAct($('arcade'), e => { const p = svgPoint(e); sfx(t => softBell(t, 76, .02)); say(clamp(p.x, 200, 1400), 260, nextLine('arc', ['禁寺是世界上最大的清真寺', '一層層的拱廊裡也都是人', '屋頂和樓上也可以繞行']), 2.2); });
-document.querySelectorAll('#minarets > g').forEach(m => onAct(m, () => { const b = m.getBBox(); sfx(t => softBell(t, 81, .022)); say(b.x + b.width / 2, b.y + 40, nextLine('min', ['宣禮塔：每天五次在這裡宣告禮拜時間', '禁寺有十多座宣禮塔', '塔頂有金色的新月']), 2.2); }));
+document.querySelectorAll('#minarets > g').forEach(m => onAct(m, () => { const b = m.getBBox(); sfx(t => softBell(t, 81, .022)); say(b.x + b.width / 2, b.y + 40, nextLine('min', ['宣禮塔，每天宣告五次', '禁寺有十多座宣禮塔', '塔頂有金色的新月']), 2.2); }));
 onAct($('otto'), () => { sfx(t => softBell(t, 74, .02)); say(800, 300, nextLine('otto', ['鄂圖曼迴廊：一排排灰色小圓頂', '十六世紀蓋的，已經四百多年', '是禁寺裡最古老的迴廊']), 2.2); });
 onAct($('greenLamp'), () => { sfx(t => glock(t, hz(79), .03)); say(260, 380, nextLine('green', ['這盞綠燈對著黑石的方向', '繞行從這條線開始，也在這裡數圈數']), 2.4); });
-onAct($('kaabaHit'), () => { sfx(t => softBell(t, 74, .03)); say(800, 260, nextLine('kaaba', ['卡巴天房：高約 13 公尺的石砌方殿', '外面罩著黑色的帷幔（kiswa）', '帷幔每年換一次新的', '腰帶上是金銀線刺繡的經文', '全世界的穆斯林禮拜時都面向這裡']), 2.4); });
+onAct($('kaabaHit'), () => { sfx(t => softBell(t, 74, .03)); say(800, 260, nextLine('kaaba', ['天房，高約 13 公尺', '外面罩著黑色的帷幔（kiswa）', '帷幔每年換一次新的', '腰帶上是金銀線刺繡的經文', '全世界的穆斯林禮拜時都面向這裡']), 2.4); });
 onAct($('doorHit'), () => { sfx(t => sparkle(t, 86)); say(736, 360, nextLine('door', ['天房的金色大門', '門離地約兩公尺，平常是關著的', '門簾也是金色刺繡']), 2.2); });
 onAct($('blackStone'), () => { kGlowT = 1.6; sfx(t => glock(t, hz(81), .03)); say(706, 380, nextLine('stone', ['黑石：鑲在天房的東角', '外面包著銀框', '經過這裡時，大家舉起右手致意']), 2.2); });
 onAct($('hijr'), () => { sfx(t => softBell(t, 77, .025)); say(880, 420, nextLine('hijr', ['伊斯瑪儀半圓牆（Hijr Ismail）', '圍起來的地也算天房的一部分', '所以繞行要從半圓牆外面繞']), 2.2); });
@@ -2182,13 +2194,13 @@ perched.forEach(p => onAct(p.g, () => {
   if (p.fly) return;
   perched.filter(q => !q.fly && Math.abs(q.x0 - p.x0) < 90).forEach((q, i) => startPigeonFly(q, rand(4.5, 6.5) + i * .2));
   sfx(t => { flutter(t, 10); coo(t + .5, .04); });
-  say(p.x, 500, nextLine('pig', ['禁寺的鴿子，在這裡沒有人會傷害牠們', '鴿子飛一圈又回來了', '咕咕——']), 2);
+  say(p.x, 500, nextLine('pig', ['這裡沒有人會傷害鴿子', '鴿子飛一圈又回來了', '咕咕——']), 2);
 }));
 onAct(roofP.man, () => { sfx(t => click(t, .03)); say(96, 430, nextLine('man', ['戒衣是兩塊沒有縫線的白布', '繞行時露出右肩', '不分國籍、不分貧富，大家穿得一樣']), 2.4); });
 onAct(roofP.phone, () => { roofP.flashT = .3; sfx(shutter); say(210, 430, nextLine('phone', ['從屋頂拍天房，整個廣場都拍進去了', '傳給家人看！', '人好多，像在轉圈的白色漩渦']), 2); });
 onAct(roofP.dad, () => { sfx(t => click(t, .03)); say(1290, 430, nextLine('dad', ['我住在麥加，常帶孩子來', '紅白格子頭巾是這裡常見的穿法', '晚上比白天還亮']), 2.2); });
 onAct(roofP.kid, () => { roofP.kidT = 1.2; roofP.kidArm.style.display = ''; sfx(t => glock(t, hz(86), .03)); say(1338, 480, nextLine('kid', ['爸爸你看，好多人在轉圈！', '鴿子！', '那個金色的門好亮']), 1.8); });
-onAct(roofP.cooler, () => { roofP.waterT = 1.2; sfx(pour); say(1420, 480, nextLine('zam', ['滲滲泉水（Zamzam）：禁寺裡到處都有', '免費喝，冰冰涼涼的', '旁邊是一疊紙杯']), 2.2); });
+onAct(roofP.cooler, () => { roofP.waterT = 1.2; sfx(pour); say(1420, 480, nextLine('zam', ['滲滲泉水（Zamzam）', '免費喝，冰冰涼涼的', '旁邊是一疊紙杯']), 2.2); });
 onAct(roofP.lady, () => { roofP.waterT = 1.2; sfx(pour); say(1468, 470, nextLine('lady', ['我們從印尼來，全團都穿白色', '先喝口泉水再繼續', '幫媽媽也裝一杯']), 2); });
 onAct(roofP.wheel, () => { sfx(t => click(t, .03)); say(1500, 470, nextLine('wheel', ['兒子推著媽媽來朝聖', '樓上有給輪椅的繞行道', '不用擠在人潮裡也能繞']), 2.2); });
 

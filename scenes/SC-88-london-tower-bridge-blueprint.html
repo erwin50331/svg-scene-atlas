@@ -1748,7 +1748,7 @@ function drawShip() {
     SHIP.crew.push(P);
   });
   g.lights = [[-21, -26, 'gGreen'], [21, -26, 'gRed'], [0, -120, 'gLamp']];
-  hot(g, '三桅高桅帆船', '桅杆高約 40 m', '三桅帆船：桅杆比關著的橋高，要開橋才過得去');
+  hot(g, '三桅高桅帆船', '桅杆高約 40 m', '三桅帆船：桅杆比橋還高');
   onAct(g, shipClick);
   return g;
 }
@@ -2350,7 +2350,7 @@ function drawDims() {
   path(g, `M${ST[0][0]} ${DECK + 92}V582M${ST[1][1]} ${DECK + 92}V582`, 'cons');
   path(g, `M${TW[1][1] + 4} 146H1106M${TW[1][1] + 4} ${HW}H1106M${TW[1][1] + 4} ${WALK.y1}H1084`, 'cons');
   vdim(g, 1100, HW, 146, '65 m');
-  vdim(g, 1078, HW, WALK.y1, '42 m', -1);
+  vdim(g, 1078, HW, WALK.y1, '42 m', -1).setAttribute('y', 274);   // 放在吊索上方的空白處，不壓到號誌
   // 淨空（隨潮汐與橋葉角度即時變化）
   DIM.clr = path(g, '', 'lnT', { style: 'stroke:var(--lamp)' });
   DIM.clrT = txt(g, 0, 0, '', 'hand', { 'font-size': 13, style: 'fill:var(--lamp)' });
@@ -2369,8 +2369,8 @@ function updateDims() {
   const key = Math.round(W) + '|' + open;
   if (DIM.key === key) return; DIM.key = key;
   DIM.clr.setAttribute('d', `M${x} ${f1(W)}V${top}M${x - 4} ${f1(W)}H${x + 4}M${x - 4} ${top}H${x + 4}`);
-  DIM.clrT.setAttribute('x', open ? x - 6 : x + 6); DIM.clrT.setAttribute('y', f1(open ? 274 : (W + top) / 2 + 4));
-  DIM.clrT.setAttribute('text-anchor', open ? 'end' : 'start');
+  DIM.clrT.setAttribute('x', x - 6); DIM.clrT.setAttribute('y', f1(open ? 274 : (W + top) / 2 + 9));
+  DIM.clrT.setAttribute('text-anchor', 'end');
   DIM.clrT.textContent = `淨空 ${((W - top) / SV).toFixed(1)} m`;
 }
 function label(x, y, s, tx, ty, size = 14) {
@@ -2578,7 +2578,7 @@ onAct($('skyHit'), e => {
     say(500, 150, '海鷗從河口飛來了', 1.4);
   }
 });
-onAct($('plan'), () => { sfx(click); say(240, 160, '平面圖：船從左邊（上游）開往右邊（下游）', 2.2); });
+onAct($('plan'), () => { sfx(click); say(240, 160, '平面圖：往右是下游', 2.2); });
 document.querySelectorAll('#far .hot').forEach(h => onAct(h, () => {
   const n = h.getAttribute('data-name');
   sfx(click);
@@ -2589,8 +2589,8 @@ document.querySelectorAll('#far .hot').forEach(h => onAct(h, () => {
     say(1200, 330, '倫敦塔的渡鴉：傳說牠們不能離開', 2.2);
   } else say(+h.getBBox().x + 20, 200, n + '：倫敦金融城的高樓', 1.8);
 }));
-onAct(FAR.belfast, () => { sfx(shipBellSnd); FAR.belfastFlags.setAttribute('opacity', .8); setTimeout(() => FAR.belfastFlags.setAttribute('opacity', 0), 4000); say(452, 330, '貝爾法斯特號：二戰巡洋艦，現在是博物館', 2.2); });
-onAct(ENG.g, () => { ENG.run = 4; sfx(t => chuff(t, 10)); say(150, 440, pick(['蒸汽引擎轉起來了！', '1976 年以前，開橋全靠這些蒸汽引擎']), 2); });
+onAct(FAR.belfast, () => { sfx(shipBellSnd); FAR.belfastFlags.setAttribute('opacity', .8); setTimeout(() => FAR.belfastFlags.setAttribute('opacity', 0), 4000); say(452, 330, '貝爾法斯特號，現在是博物館', 2.2); });
+onAct(ENG.g, () => { ENG.run = 4; sfx(t => chuff(t, 10)); say(150, 440, pick(['蒸汽引擎轉起來了！', '1976 年以前靠蒸汽開橋']), 2); });
 document.querySelectorAll('#engine .hot').forEach(h => { if (h === ENG.g) return; onAct(h, () => {
   if (h === ENG.accG) { ENG.run = 4; ENG.accT = 1; sfx(t => { chuff(t, 6); hydraulic(t, 2); }); say(260, 430, '把重物頂高，就能把水壓存起來', 2); }
   else { ENG.run = 2; sfx(t => noise(t, 1, 300, .08, 'lowpass', .7, .1)); say(80, 450, '鍋爐：燒煤產生蒸氣', 1.6); }
@@ -2612,7 +2612,7 @@ onAct(document.querySelector('[data-name="樓梯"]'), () => { sfx(t => { for (le
 onAct(document.querySelector('[data-name="高層步道"]'), () => { sfx(click); VIS.forEach(v => { v.P.arms.setAttribute('d', 'M-4 -16.5L-6 -10.5M4 -16.5L7 -24'); setTimeout(() => v.P.arms.setAttribute('d', 'M-4 -16.5L-6 -10.5M4 -16.5L6 -10.5'), 1500); }); say(800, 205, '步道上的遊客在揮手！', 1.6); });
 onAct(WK.glass, () => { sfx(t => { noise(t, .2, 900, .06); }); say(800, 205, '玻璃地板：往下看 42 公尺！', 1.8); });
 document.querySelectorAll('[data-name="交通欄杆與號誌"]').forEach(h => onAct(h, () => { sfx(click); say(+h.getBBox().x, DECK - 60, '開橋前會亮紅燈、放下欄杆', 1.8); }));
-onAct(GATE.cabin, () => { sfx(t => bell(t, 1250, .07, .6)); GATE.opArm.setAttribute('d', 'M2 -3L5 -9'); setTimeout(() => GATE.opArm.setAttribute('d', 'M2 -3L5 -5'), 1200); say(TW[0][0] - 21, DECK - 50, '橋務員：船要過時就開橋，一年約 800 次', 2.2); });
+onAct(GATE.cabin, () => { sfx(t => bell(t, 1250, .07, .6)); GATE.opArm.setAttribute('d', 'M2 -3L5 -9'); setTimeout(() => GATE.opArm.setAttribute('d', 'M2 -3L5 -5'), 1200); say(TW[0][0] - 21, DECK - 50, '橋務員：一年開橋約 800 次', 2.2); });
 onAct(WATER.gauge, () => { sfx(t => splash(t, .05)); say(WALL[1] - 30, W - 24, `現在潮位 ${((LW - W) / SV).toFixed(1)} m（以低潮為 0）`, 2); });
 
 $('btnOpen').addEventListener('click', tap(() => startShow('open', true)));

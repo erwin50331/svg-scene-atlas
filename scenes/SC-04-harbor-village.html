@@ -217,6 +217,10 @@ h1 small{font-size:.55em;font-weight:700;color:var(--page-accent);letter-spacing
         <stop offset="0" style="stop-color:var(--sea-top)"/>
         <stop offset="1" style="stop-color:var(--sea-bot)"/>
       </linearGradient>
+      <!-- 燈塔光束：燈頭最亮，往遠處淡到看不見 -->
+      <linearGradient id="beamFar" x1="1" y1="0" x2="0" y2="0">
+        <stop offset="0" style="stop-color:var(--beam);stop-opacity:.55"/><stop offset=".45" style="stop-color:var(--beam);stop-opacity:.16"/><stop offset="1" style="stop-color:var(--beam);stop-opacity:0"/>
+      </linearGradient>
       <linearGradient id="beamGrad" x1="0" y1="0" x2="1" y2="0">
         <stop offset="0" style="stop-color:var(--beam);stop-opacity:.42"/>
         <stop offset="1" style="stop-color:var(--beam);stop-opacity:0"/>
@@ -266,7 +270,7 @@ h1 small{font-size:.55em;font-weight:700;color:var(--page-accent);letter-spacing
     <g id="fxStars"></g>
     <!-- 太陽與月亮（JS 依時間移動） -->
     <g id="sun"><circle r="70" fill="url(#sunGlow)"/><circle r="30" fill="var(--sun)"/></g>
-    <g id="moon"><circle r="60" fill="url(#moonGlow)"/><circle r="22" fill="var(--moon)"/><circle cx="9" cy="-6" r="20" class="f-sky-top" opacity=".92"/></g>
+    <g id="moon"><circle r="60" fill="url(#moonGlow)"/><mask id="moonMask"><circle r="22" fill="#fff"/><circle cx="9" cy="-6" r="20" fill="#000"/></mask><circle r="22" fill="var(--moon)" mask="url(#moonMask)"/></g>
     <!-- 雲（JS 生成） -->
     <g id="clouds"></g>
     <!-- 【特效】彩虹（在遠山後面） -->
@@ -293,7 +297,8 @@ h1 small{font-size:.55em;font-weight:700;color:var(--page-accent);letter-spacing
 
     <!-- 岬角與燈塔 -->
     <g id="headland">
-      <path class="f-cliff" d="M1250,352 C1290,320 1320,262 1380,240 L1600,226 L1600,380 L1250,380 Z"/>
+      <path class="f-cliff" d="M1204,380 C1222,366 1246,362 1262,346 C1290,320 1320,262 1380,240 L1600,226 L1600,380 Z"/>
+      <path class="f-cliff" d="M1176,381 q8,-13 22,-11 q12,-9 24,2 l8,9 Z"/>
       <path class="f-head" d="M1300,300 C1330,268 1360,248 1400,238 L1600,224 L1600,262 C1520,262 1450,268 1380,282 C1350,290 1320,300 1300,300 Z"/>
       <!-- 岬角上的小樹與步道 -->
       <g class="f-tree">
@@ -308,8 +313,8 @@ h1 small{font-size:.55em;font-weight:700;color:var(--page-accent);letter-spacing
     </g>
     <!-- 燈塔光束（夜晚掃過海面） -->
     <g id="beam" transform="translate(1478,138)" opacity="0">
-      <path id="beamL" d="M0,-4 L-820,-44 L-820,44 L0,4 Z" fill="url(#beamGrad)" transform="scale(1,1)"/>
-      <path id="beamR" d="M0,-4 L-820,-44 L-820,44 L0,4 Z" fill="url(#beamGrad)" transform="scale(-1,1)"/>
+      <path id="beamL" d="M0,-4 L-820,-44 L-820,44 L0,4 Z" fill="url(#beamFar)" transform="scale(1,1)"/>
+      <path id="beamR" d="M0,-4 L-820,-44 L-820,44 L0,4 Z" fill="url(#beamFar)" transform="scale(-1,1)"/>
     </g>
     <!-- 燈塔（可點擊：開關光束） -->
     <g id="lighthouse">
@@ -360,7 +365,7 @@ h1 small{font-size:.55em;font-weight:700;color:var(--page-accent);letter-spacing
     <!-- 晾衣與旗幟等會擺動的小物（JS 生成） -->
     <g id="swingers"></g>
     <!-- 炊煙（JS 生成） -->
-    <g id="smoke"></g>
+    <g id="smoke" opacity=".6"></g>
 
     <!-- =================== 碼頭 =================== -->
     <g id="quay">
@@ -1247,7 +1252,7 @@ const lamps = [];
     el("circle", { cx: x + 15, cy: 399, r: 26, fill: "url(#glowGrad)", class: "cone" }, light);
     el("rect", { x: x + 9, y: 398, width: 12, height: 3, fill: "var(--lamp)" }, light);
     // 水面燈影
-    const st = el("rect", { x: x - 2, y: 522, width: 34, height: 70, fill: "url(#streakGrad)", opacity: 0 }, $("streaks"));
+    const st = el("path", { d: [34, 27, 31, 20, 24, 14, 10].map((w, k) => `M${x + 15 - w / 2 + (k % 2 ? 3 : -2)},${523 + k * 10}h${w}a2.5,2.5 0 0 1 0,5h${-w}a2.5,2.5 0 0 1 0,-5Z`).join(""), fill: "url(#streakGrad)", opacity: 0 }, $("streaks"));   // 一段一段的水波倒影
     lamps.push({ g: lg, light, streak: st, on: true, flick: 0, flaky: i === 1 });
   });
 })();
@@ -1551,7 +1556,39 @@ const cat = { x: 300, y: 470, state: "sit", t: 0, tail: null };
 /* =========================================================
    【動畫】對話泡泡、漣漪、炊煙
    ========================================================= */
+// 說明文字：使用者點了才說，一次只說一句；自己發生的小事件只閃星光
+var lastTap = -1e9, lastTalk = -1e9;
+['pointerdown', 'keydown'].forEach(k => addEventListener(k, () => { lastTap = performance.now(); }, true));
+function mayTalk() {
+  const t = performance.now();
+  if (t - lastTap > 1500 || t - lastTalk < 1200) return false;
+  lastTalk = t; return true;
+}
+// 點擊的回應：幾顆小星光往外散開（沒有說明文字時用）
+function twinkle(x, y) {
+  x = Math.max(24, Math.min(1576, x)); y = Math.max(34, Math.min(570, y));
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  g.setAttribute('pointer-events', 'none'); $('bubbles').appendChild(g);
+  const stars = [[-26, -8, .7], [-13, -25, 1], [7, -31, .75], [22, -15, 1.05], [29, 5, .6]].map(([a, b, s], n) => {
+      const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      p.setAttribute('d', 'M0-9Q1.4-1.4 9 0Q1.4 1.4 0 9Q-1.4 1.4-9 0Q-1.4-1.4 0-9Z');
+      p.setAttribute('style', `fill:${n % 2 ? '#fff3c4' : '#ffd563'};stroke:none`);
+      g.appendChild(p); return { p, a, b, s };
+  });
+  const put = k => stars.forEach(({ p, a, b, s }) => p.setAttribute('transform', `translate(${(x + a * k).toFixed(1)} ${(y + b * k).toFixed(1)}) scale(${(s * (still ? 1 : Math.sin(Math.PI * Math.min(1, .15 + k * .85)))).toFixed(2)})`));
+  if (still) { put(1); setTimeout(() => g.remove(), 900); return; }
+  let t0 = null;
+  const tick = now => {
+    if (t0 === null) t0 = now;
+    const k = Math.min(1, (now - t0) / 850);
+    put(1 - (1 - k) * (1 - k)); g.setAttribute('opacity', k > .7 ? ((1 - k) / .3).toFixed(2) : 1);
+    if (k < 1) requestAnimationFrame(tick); else g.remove();
+  };
+  put(0); requestAnimationFrame(tick);
+}
 function bubble(x, y, text) {
+  if (!(mayTalk())) { twinkle(x, y); return; }
   const g = el("g", { class: "bubble" }, $("bubbles"));
   const w = 18 + text.length * 20;
   x = clamp(x, w / 2 + 6, 1600 - w / 2 - 6);
@@ -1575,7 +1612,7 @@ function ripple(x, y, big) {
   Object.assign(r, { x, y, big: big * (.5 + (y - 330) / 270), life: 1 });
 }
 const puffs = [];
-for (let i = 0; i < 40; i++) puffs.push({ e: el("circle", { class: "f-cloud", r: 4, opacity: 0 }, $("smoke")), life: 0 });
+for (let i = 0; i < 170; i++) puffs.push({ e: el("circle", { class: "f-cloud", r: 4, opacity: 0 }, $("smoke")), life: 0 });
 function puff(x, y, size) {
   const p = puffs.find(q => q.life <= 0); if (!p) return;
   Object.assign(p, { x, y, life: 1, size: size || 1, vx: rand(-3, 3) });
@@ -1774,10 +1811,11 @@ function frame(now) {
     // 炊煙
     smokeTimer -= dt;
     if (smokeTimer <= 0) {
-      smokeTimer = .35;
-      const s = pick(smokeSources);
-      if (s === ferry) { if (ferry.x > -40 && ferry.x < 1640) puff(ferry.sx, ferry.sy, .6); }
-      else puff(s[0], s[1], s[1] < 230 ? .7 : 1);
+      smokeTimer = .4;
+      for (const s of smokeSources) {
+        if (s === ferry) { if (ferry.x > -40 && ferry.x < 1640) puff(ferry.sx, ferry.sy, .5); }
+        else puff(s[0], s[1], s[1] < 230 ? .55 : .75);
+      }
       if (sailState === "leaving" || sailState === "returning") { const B = harborBoats[2]; puff(B.x - 40 * B.s, B.y - 60 * B.s, B.s); }
     }
     for (const p of puffs) {
@@ -1785,8 +1823,8 @@ function frame(now) {
       p.life -= dt * .45;
       p.x += (wind * 26 + p.vx) * dt; p.y -= 16 * dt;
       p.e.setAttribute("cx", f1(p.x)); p.e.setAttribute("cy", f1(p.y));
-      p.e.setAttribute("r", f1((3 + (1 - p.life) * 10) * p.size));
-      p.e.setAttribute("opacity", (Math.min(1, p.life * 2) * .5).toFixed(2));
+      p.e.setAttribute("r", f1((3 + (1 - p.life) * 10) * p.size * (k => k < .72 ? 1 : Math.max(0, (1 - k) / .28))(1 - p.life)));
+      p.e.setAttribute("opacity", (p.life > 0 ? 1 : 0));
     }
   }
 

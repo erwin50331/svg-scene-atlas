@@ -1649,7 +1649,39 @@ function sandPuff(x, y) {
 /* =========================================================
    【互動】對話泡泡（定位在外層 g，動畫在內層 .pop）
    ========================================================= */
+// 說明文字：使用者點了才說，一次只說一句；自己發生的小事件只閃星光
+var lastTap = -1e9, lastTalk = -1e9;
+['pointerdown', 'keydown'].forEach(k => addEventListener(k, () => { lastTap = performance.now(); }, true));
+function mayTalk() {
+  const t = performance.now();
+  if (t - lastTap > 1500 || t - lastTalk < 1200) return false;
+  lastTalk = t; return true;
+}
+// 點擊的回應：幾顆小星光往外散開（沒有說明文字時用）
+function twinkle(x, y) {
+  x = Math.max(24, Math.min(1576, x)); y = Math.max(34, Math.min(570, y));
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  g.setAttribute('pointer-events', 'none'); $('bubbles').appendChild(g);
+  const stars = [[-26, -8, .7], [-13, -25, 1], [7, -31, .75], [22, -15, 1.05], [29, 5, .6]].map(([a, b, s], n) => {
+      const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      p.setAttribute('d', 'M0-9Q1.4-1.4 9 0Q1.4 1.4 0 9Q-1.4 1.4-9 0Q-1.4-1.4 0-9Z');
+      p.setAttribute('style', `fill:${n % 2 ? '#fff3c4' : '#ffd563'};stroke:none`);
+      g.appendChild(p); return { p, a, b, s };
+  });
+  const put = k => stars.forEach(({ p, a, b, s }) => p.setAttribute('transform', `translate(${(x + a * k).toFixed(1)} ${(y + b * k).toFixed(1)}) scale(${(s * (still ? 1 : Math.sin(Math.PI * Math.min(1, .15 + k * .85)))).toFixed(2)})`));
+  if (still) { put(1); setTimeout(() => g.remove(), 900); return; }
+  let t0 = null;
+  const tick = now => {
+    if (t0 === null) t0 = now;
+    const k = Math.min(1, (now - t0) / 850);
+    put(1 - (1 - k) * (1 - k)); g.setAttribute('opacity', k > .7 ? ((1 - k) / .3).toFixed(2) : 1);
+    if (k < 1) requestAnimationFrame(tick); else g.remove();
+  };
+  put(0); requestAnimationFrame(tick);
+}
 function say(x, y, text, ms = 2600) {
+  if (!(/已經在路上了/.test(text) || FACTS.includes(text) || mayTalk())) { twinkle(x, y); return; }
   const w = text.length * 15 + 26;
   x = clamp(x, w / 2 + 8, 1600 - w / 2 - 8); y = clamp(y, 40, 590);
   const outer = el("g", { class: "bubble", transform: `translate(${f1(x)} ${f1(y)})` }, $("bubbles"));
@@ -1757,7 +1789,7 @@ function svgPoint(e) {
 // 石甕：金幣＋導遊說傳說
 bind($("urnHit"), () => {
   coinShower(); SFX.coins();
-  say(990, 432, pick(["傳說甕裡藏著古代寶藏！", "看到甕上的彈孔嗎？有人想打下寶藏", "這座神殿是從整片岩壁雕出來的"]), 3200);
+  say(990, 432, pick(["傳說甕裡藏著古代寶藏！", "甕上的彈孔，是想打下寶藏", "這座神殿是從整片岩壁雕出來的"]), 3200);
 });
 // 趴著的駱駝：站起來→叫一聲→趴回去
 restCamels.forEach((c, i) => bind(c.g, () => {
