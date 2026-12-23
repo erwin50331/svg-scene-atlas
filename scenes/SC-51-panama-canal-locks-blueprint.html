@@ -133,6 +133,7 @@ body.kbd #scene [tabindex]:focus{outline:2px solid #ffd27a;outline-offset:3px}
 @media (prefers-reduced-motion:reduce){
   #scene .bubble .pop{animation:none}
 }
+#scene .twk{fill:#f2f8ff;stroke:none;stroke-width:.8;pointer-events:none}
 </style>
 </head>
 <body>
@@ -1098,7 +1099,7 @@ function drawWater() {
     const t = txt(m, 9, -3, '', 'hand', { 'font-size': 12 });
     WATER.marks.push({ m, t, x, yf, fixed });
   };
-  mark(150, () => SEA, '▽ 海平面 ±0.0 m');
+  mark(150, () => SEA, '海平面 ±0.0 m');
   mark(1290, () => LAKE, '加通湖 +26.0 m');
   for (let k = 0; k < 3; k++) mark(CX[k] + 100, () => lvl[k]);
 }
@@ -2128,6 +2129,24 @@ function say(x, y, text, dur = 1.6) {
   setTimeout(() => g.remove(), dur * 1000);
 }
 
+/* 點到物件時的回應：一小圈星光往外散開，畫面上不冒說明文字 */
+function starPop(x, y) {
+  if (quiet) return;
+  x = clamp(x, 24, 1576); y = clamp(y, 24, 576);
+  for (let i = 0; i < 7; i++) {
+    const a = i / 7 * Math.PI * 2 + Math.random() * .6, d = 14 + Math.random() * 16, s = .7 + Math.random() * .6;
+    const p = el('path', { d: 'M0 -6L1.4 -1.4L6 0L1.4 1.4L0 6L-1.4 1.4L-6 0L-1.4 -1.4Z', class: 'twk', opacity: 0 }, $('bubbles'));
+    const t0 = performance.now(), len = 750 + Math.random() * 300;
+    (function step(now) {
+      const k = clamp((now - t0) / len, 0, 1);
+      const q = 1 - (1 - k) * (1 - k);
+      p.setAttribute('transform', `translate(${(x + Math.cos(a) * d * q).toFixed(1)} ${(y + Math.sin(a) * d * q).toFixed(1)}) scale(${(s * Math.sin(Math.PI * Math.min(1, k * 1.15 + .05))).toFixed(2)}) rotate(${(k * 50).toFixed(0)})`);
+      p.setAttribute('opacity', Math.sin(Math.PI * Math.min(1, k + .08)).toFixed(2));
+      if (k < 1) requestAnimationFrame(step); else p.remove();
+    })(t0);
+  }
+}
+
 /* ---------------- ⑤ 互動：滑鼠標註（名稱＋尺寸） ---------------- */
 let hoverEl = null;
 function bboxOf(n) {
@@ -2212,12 +2231,12 @@ buildLamps();
   el('rect', { x: CX[0] - 26, y: y - 9, width: 52, height: 16, class: 'fp', opacity: .85 }, g);
   txt(g, CX[0], y + 4, '320 m', 'hand', { 'text-anchor': 'middle', 'font-size': 12 });
   // 比例尺、指北針、縱向比例註記
-  const sb = el('g', { transform: 'translate(1380 556)' }, g);
+  const sb = el('g', { transform: 'translate(1380 550)' }, g);
   el('rect', { x: -10, y: -22, width: 200, height: 34, class: 'fp', opacity: .85 }, sb);
   for (let i = 0; i < 4; i++) el('rect', { x: i * 26, y: -4, width: 26, height: 5, class: i % 2 ? 'fp' : 'fl' }, sb);
   el('rect', { x: 0, y: -4, width: 104, height: 5, class: 'lnT' }, sb);
   txt(sb, 0, -9, '0', 'hand', { 'font-size': 10 }); txt(sb, 96, -9, '100 m', 'hand', { 'font-size': 10 });
-  txt(sb, 0, 10, '縱向比例放大約 5 倍', 'hand', { 'font-size': 10, opacity: .85 });
+  txt(sb, 0, 15, '縱向比例放大約 5 倍', 'hand', { 'font-size': 10, opacity: .85 });
   const na = el('g', { transform: 'translate(1555 548)' }, g);
   el('circle', { r: 12, class: 'lnT' }, na);
   path(na, 'M0 -14L4 0L0 -3L-4 0Z', 'fl'); path(na, 'M0 14L4 0L0 3L-4 0Z', 'ln');
@@ -2230,7 +2249,7 @@ function onAct(node, fn) {
   node.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); userGesture = true; ensureAudio(); fn(e); if (reduced) settle(.6); } });
 }
 function svgPoint(e) {
-  const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY;
+  const p = svg.createSVGPoint(); const q = e.clientX === undefined ? (r => ({ clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 }))((e.currentTarget || svg).getBoundingClientRect()) : e;   /* 用鍵盤觸發時沒有滑鼠座標，改用物件中心 */ p.x = q.clientX; p.y = q.clientY;
   return p.matrixTransform(svg.getScreenCTM().inverse());
 }
 svg.addEventListener('pointerdown', () => { userGesture = true; ensureAudio(); document.body.classList.remove('kbd'); });
@@ -2271,7 +2290,7 @@ onAct($('skyHit'), e => {
     let k = 0; const x0 = p.x, y0 = clamp(p.y, 30, 200);
     const iv = setInterval(() => { k += .06; g.setAttribute('d', `M${f1(x0 - k * 180)} ${f1(y0 + k * 70)}l${f1(36 * (1 - k))} ${f1(-14 * (1 - k))}`); g.setAttribute('opacity', f1(1 - k)); if (k >= 1) { clearInterval(iv); g.remove(); } }, 30);
     sfx(whoosh);
-    say(x0, y0 + 40, '流星！許個願吧', 1.6);
+    starPop(x0, y0 + 40);
   }
 });
 $('sun').setAttribute('class', 'hot'); $('moon').setAttribute('class', 'hot');
@@ -2288,67 +2307,65 @@ GATES.forEach((G, k) => onAct(G.g, () => {
   }
   gateT[k] = gateT[k] > .5 ? 0 : 1;
   sfx(t => gateMotor(t, .6));
-  say(G.x, G.top - 30, gateT[k] ? '人字閘門打開了' : '閘門關上，兩扇門在中間頂成 V 字', 1.8);
+  starPop(G.x, G.top - 30);
 }));
 // 閥門
 VALVES.forEach((V, k) => onAct(V.g, () => {
   if (show.on) { say(V.x, V.y - 50, '閥門正在調節水流', 1.4); return; }
   valveT[k] = 1; setTimeout(() => { valveT[k] = 0; }, 1400);
   sfx(t => { gateMotor(t, .4); noise(t + .4, .8, 400, .06, 'lowpass', .7, .1); });
-  say(V.x, V.y - 50, '閥門往上升，涵洞的水就能流過', 1.8);
+  starPop(V.x, V.y - 50);
 }));
 onAct(document.querySelector('[data-name="大涵洞"]'), () => {
   sfx(t => noise(t, 1.2, 260, .08, 'lowpass', .7, .2));
-  say(800, 520, pick(['涵洞直徑約 5.5 m，大到火車都開得進去', '水從加通湖靠重力往下流，不用抽水機']), 2.4);
+  starPop(800, 520);
 });
 // 閘室：看水位
 document.querySelectorAll('#backWall .hot').forEach(h => onAct(h, () => {
   const k = +h.dataset.k;
   sfx(t => splash(t, .05));
-  say(CX[k], lvl[k] - 30, `${['第一', '第二', '第三'][k]}閘室水位：海拔 +${elev(lvl[k]).toFixed(1)} m`, 2);
+  starPop(CX[k], lvl[k] - 30);
 }));
 // 騾子
 mules.forEach(m => onAct(m.g, () => {
   m.bump = 4; sfx(muleSnd);
-  say(m.x, m.y - 40, pick(['騾子：用鋼纜讓船保持在閘室正中間', '爬坡時用齒軌，才不會滑下去', '大船靠自己的動力前進，騾子負責拉穩']), 2.2);
+  starPop(m.x, m.y - 40);
 }));
-onAct(document.querySelector('[data-name="騾子軌道"]'), () => { sfx(click); say(760, 280, '閘牆頂上的軌道，閘門那裡是陡坡', 1.8); });
+onAct(document.querySelector('[data-name="騾子軌道"]'), () => { sfx(click); starPop(760, 280); });
 // 船（點了才鳴笛）
 function shipClick() {
   if (ship.honk > 0) return;
   ship.honk = 2.5;
   sfx(t => shipHorn(t, ship.type === 'cruise' ? 110 : 82, 1.6, .18));
-  say(ship.x, ship.y - 130, pick(ship.type === 'cruise' ? ['郵輪的乘客都跑到甲板上看', '嘟——！穿越運河是郵輪航程的亮點'] :
-    ship.type === 'car' ? ['滿載汽車，要去太平洋另一邊', '嘟——！汽車運輸船過閘中'] :
-    ['嘟——！貨櫃船過閘中', '走運河可以省下繞南美洲的上萬公里', '船上的領港員負責指揮過運河']), 2.2);
+  starPop(ship.x, ship.y - 130);
 }
 // 控制室
 onAct(BLD.ctrl, () => {
   BLD.flick = 1.2;
   sfx(t => { click(t); click(t + .12); bell(t + .25, 1320, .04, .4); });
-  say(1000, 190, pick(['控制室：閘門和閥門都從這裡操作', '運河 1914 年通航，一年到頭日夜不停', '下一艘，準備進閘！']), 2.2);
+  starPop(1000, 190);
 });
 // 觀景台、遊客
-onAct(document.querySelector('[data-name="遊客觀景台"]'), () => { BLD.visitors.forEach(v => v.cheer = 1.2); sfx(t => applause(t, 1.2)); say(1135, 180, '大家揮揮手！', 1.6); });
+onAct(document.querySelector('[data-name="遊客觀景台"]'), () => { BLD.visitors.forEach(v => v.cheer = 1.2); sfx(t => applause(t, 1.2)); starPop(1135, 180); });
 BLD.visitors.forEach((v, i) => onAct(v.g, () => {
   v.cheer = 1.4;
   if (v.o.cam) { camFlash(v); sfx(shutter); }
   else sfx(t => bell(t, 1800, .04, .3));
-  say(v.x, BLD.oy - 50, pick(show.on ? ['哇，船被抬起來了！', '閘門好大！', '騾子好可愛'] : ['等下一艘船來', '水位差好多', '你看那邊有鵜鶘', '湖那邊有猴子在叫']), 1.8);
+  starPop(v.x, BLD.oy - 50);
 }));
-onAct(document.querySelector('[data-name="刨冰攤（raspao）"]'), () => { sfx(scrape); say(BLD.ox + 20, BLD.oy - 52, pick(['來一杯刨冰！淋上紅色糖漿', '加煉乳更好吃', '天氣熱，吃冰最消暑']), 1.8); });
+onAct(document.querySelector('[data-name="刨冰攤（raspao）"]'), () => { sfx(scrape); starPop(BLD.ox + 20, BLD.oy - 52); });
 // 動物
-ANIM.monkeys.forEach(m => onAct(m.g, () => { ANIM.monkeys.forEach(o => o.howl = 1.8); sfx(howl); say(1520, 96, '吼猴在大叫！好幾公里外都聽得到', 2); }));
+ANIM.monkeys.forEach(m => onAct(m.g, () => { ANIM.monkeys.forEach(o => o.howl = 1.8); sfx(howl); starPop(1520, 96); }));
 onAct(ANIM.toucan.g, () => {
   const tc = ANIM.toucan;
   if (tc.fly > 0) return;
   tc.from = [tc.x, tc.y]; tc.to = tc.x > 1540 ? [1500, 126] : [1576, 132]; tc.fly = 1.4; tc.hop = .5;
   sfx(toucanCall);
 });
-onAct(ANIM.sloth.g, () => { sfx(t => bell(t, 300, .03, 1.2)); say(1474, 170, pick(['慢……慢……來……', '樹懶一週只下樹一次']), 2); });
-onAct(ANIM.coati.g, () => { const c = ANIM.coati; c.stop = 1.6; sfx(t => { for (let i = 0; i < 3; i++) bell(t + i * .1, 2600 + i * 200, .03, .15); }); say(c.x, 250, pick(['長鼻浣熊：請不要餵我喔', '尾巴豎起來保持平衡']), 1.8); });
-onAct(ANIM.croc.g, () => { if (ANIM.croc.swim > 0) return; ANIM.croc.swim = 3; sfx(t => splash(t, .07)); say(1540, 250, '鱷魚滑進湖裡了', 1.6); });
-onAct(ANIM.tree, () => { sfx(t => noise(t, 1, 3000, .04, 'bandpass', .6, .3)); say(1520, 96, '木棉巨樹：雨林裡最高的樹之一', 2); });
+onAct(ANIM.sloth.g, () => { sfx(t => bell(t, 300, .03, 1.2)); starPop(1474, 170); });
+onAct(ANIM.coati.g, () => { const c = ANIM.coati; c.stop = 1.6; sfx(t => { for (let i = 0; i < 3; i++) bell(t + i * .1, 2600 + i * 200, .03, .15); }); starPop(c.x, 250); });
+onAct(ANIM.croc.g, () => { if (ANIM.croc.swim > 0) return; ANIM.croc.swim = 3; sfx(t => splash(t, .07)); starPop(1540, 250); });
+onAct(ANIM.tree, () => { sfx(t => noise(t, 1, 3000, .04, 'bandpass', .6, .3)); starPop(1520, 96); });
 // 鵜鶘：俯衝抓魚
 pelicans.forEach(p => onAct(p.g, () => {
   if (p.st !== 'perch') return;
@@ -2357,10 +2374,10 @@ pelicans.forEach(p => onAct(p.g, () => {
 // 遠方的小船
 FARB.forEach(b => onAct(b.g, () => {
   sfx(b.type === 'pilot' ? toot : t => bell(t, 900, .04, .6));
-  say(b.x, b.y - 30, b.type === 'pilot' ? '領港船：載領港員上大船' : b.type === 'sail' ? '帆船也能過運河，常常幾艘綁在一起過閘' : '遊湖船：去看島上的猴子', 2);
+  starPop(b.x, b.y - 30);
 }));
-onAct(document.querySelector('[data-name="科隆港貨櫃碼頭"]'), () => { sfx(clank); say(60, 300, '運河兩端都有大型貨櫃港', 1.8); });
-onAct($('plan'), () => { sfx(click); say(300, 140, '平面圖：人字閘門關起來像一個 V 字', 2); });
+onAct(document.querySelector('[data-name="科隆港貨櫃碼頭"]'), () => { sfx(clank); starPop(60, 300); });
+onAct($('plan'), () => { sfx(click); starPop(300, 140); });
 
 /* ---------------- ⑤ 互動：控制列 ---------------- */
 function syncAuto() { $('btnAuto').setAttribute('aria-pressed', String(T.auto)); $('btnAuto').textContent = T.auto ? '自動播放中' : '自動播放'; }

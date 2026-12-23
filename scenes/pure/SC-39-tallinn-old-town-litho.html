@@ -166,6 +166,7 @@ body.kbd #scene [tabindex]:focus{outline:2px solid var(--ui-accent);outline-offs
 @media (prefers-reduced-motion:reduce){
   #scene .bubble .pop{animation:none}
 }
+#scene .twk{fill:#f6cf5a;stroke:#33404a;stroke-width:.8;pointer-events:none}
 </style>
 <style id="pure-art">
 /* =========================================================
@@ -720,7 +721,11 @@ function drawSky() {
     const minX = -shp[0][2], maxX = shp[shp.length - 1][0] + shp[shp.length - 1][2];
     // 先把幾個圓合成一條外輪廓（只取上半圓弧），再平底收口
     let d = `M${minX} 6`;
-    shp.forEach(([cx, cy, r]) => { d += `L${cx - r} ${Math.min(6, cy)}A${r} ${r} 0 0 1 ${cx + r} ${Math.min(6, cy)}`; });
+    for (let x = minX; x <= maxX; x += 1.5) {
+      let top = 6;
+      shp.forEach(([cx, cy, r]) => { const h = r * r - (x - cx) ** 2; if (h > 0) top = Math.min(top, cy - Math.sqrt(h)); });
+      d += `L${f1(x)} ${f1(top)}`;
+    }
     d += `L${maxX} 6Z`;
     P(g, d, 'f-cloud');
     el('rect', { x: minX + 6, y: 1, width: maxX - minX - 12, height: 5, fill: 'url(#hatch)' }, g);
@@ -876,7 +881,7 @@ const OX = 296;
 function drawOlaf() {
   const g = $('olaf');
   g.setAttribute('class', 'clickable'); g.setAttribute('tabindex', 0); g.setAttribute('role', 'button');
-  g.setAttribute('aria-label', '聖奧拉夫教堂：點一下聽教堂的故事');
+  g.setAttribute('aria-label', '聖奧拉夫教堂');
   // 教堂本堂（往右延伸的長屋頂）
   P(g, 'M318 400 V346 H440 V400 Z', 'f-stone');
   P(g, 'M316 348 L332 316 H426 L442 348 Z', 'f-dark');
@@ -1556,7 +1561,7 @@ function startFest(auto) {
   // 自動播放觸發時只演畫面、不出聲（畫面不會自己冒出聲音）
   if (!auto && audioOK()) { festMusic(actx.currentTime + .05); duckSfx(20); }
   duckMusic(22);
-  say(760, 470, pick(['古城節開始囉！', '跟著風笛一起跳！']), 1.8);
+  starPop(760, 470);
 }
 function startSea(auto) {
   if (show.on) { busy(); return; }
@@ -1568,7 +1573,7 @@ function startSea(auto) {
   if (!auto && audioOK()) { seaMusic(actx.currentTime + .05); duckSfx(21); }
   duckMusic(23);
   if (night > .55) { fwUntil = clock + 18; fwNext = 2.5; }
-  say(1200, 190, pick(['高桅帆船入港了！', '海洋節快樂！']), 1.8);
+  starPop(1200, 190);
 }
 function endShow() {
   if (show.on === 'fest') {
@@ -1846,6 +1851,23 @@ function say(x, y, text, dur = 1.6) {
   setTimeout(() => g.remove(), dur * 1000);
 }
 
+/* 點到物件時的回應：一小圈星光往外散開，畫面上不冒說明文字 */
+function starPop(x, y) {
+  x = clamp(x, 24, 1576); y = clamp(y, 24, 576);
+  for (let i = 0; i < 7; i++) {
+    const a = i / 7 * Math.PI * 2 + Math.random() * .6, d = 14 + Math.random() * 16, s = .7 + Math.random() * .6;
+    const p = el('path', { d: 'M0 -6L1.4 -1.4L6 0L1.4 1.4L0 6L-1.4 1.4L-6 0L-1.4 -1.4Z', class: 'twk', opacity: 0 }, $('bubbles'));
+    const t0 = performance.now(), len = 750 + Math.random() * 300;
+    (function step(now) {
+      const k = clamp((now - t0) / len, 0, 1);
+      const q = 1 - (1 - k) * (1 - k);
+      p.setAttribute('transform', `translate(${(x + Math.cos(a) * d * q).toFixed(1)} ${(y + Math.sin(a) * d * q).toFixed(1)}) scale(${(s * Math.sin(Math.PI * Math.min(1, k * 1.15 + .05))).toFixed(2)}) rotate(${(k * 50).toFixed(0)})`);
+      p.setAttribute('opacity', Math.sin(Math.PI * Math.min(1, k + .08)).toFixed(2));
+      if (k < 1) requestAnimationFrame(step); else p.remove();
+    })(t0);
+  }
+}
+
 /* ---------------- 動畫主迴圈 ---------------- */
 let last = 0, rafId = 0;
 function loop(now) {
@@ -1903,7 +1925,7 @@ function onAct(node, fn) {
   node.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); userGesture = true; ensureAudio(); fn(e); if (reduced) settle(.6); } });
 }
 function svgPoint(e) {
-  const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY;
+  const p = svg.createSVGPoint(); const q = e.clientX === undefined ? (r => ({ clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 }))((e.currentTarget || svg).getBoundingClientRect()) : e;   /* 用鍵盤觸發時沒有滑鼠座標，改用物件中心 */ p.x = q.clientX; p.y = q.clientY;
   return p.matrixTransform(svg.getScreenCTM().inverse());
 }
 svg.addEventListener('pointerdown', () => { userGesture = true; ensureAudio(); document.body.classList.remove('kbd'); });
@@ -1937,30 +1959,30 @@ onAct($('clockHit'), () => {
     const c = el('circle', { cx: 714, cy: 338, r: 16, style: 'stroke:var(--ochre);fill:none', 'stroke-width': 3 }, $('bells'));
     let r = 16; const iv = setInterval(() => { r += 3; c.setAttribute('r', r); c.setAttribute('opacity', f1(Math.max(0, 1 - (r - 16) / 60))); if (r > 76) { clearInterval(iv); c.remove(); } }, 30);
   }, i * 900);
-  say(714, 290, pick(['噹——噹——', '這是塔林最古老的公共時鐘', '藍色鐘面配金框，很好認吧']), 2);
+  starPop(714, 290);
 });
 // 老湯瑪士
 onAct($('thomas'), () => {
   thomas.spin = 1.5; sfx(click);
-  say(TX, 70, pick(['我是老湯瑪士，從 1530 年就在這裡站崗！', '風從哪裡吹，我就看向哪裡', '守護塔林的老衛兵']), 2.2);
+  starPop(TX, 70);
 });
 // 聖奧拉夫教堂
 onAct($('olaf'), () => {
   sfx(t => bell(t, 196, .22, 4));
-  say(OX + 40, 130, pick(['中世紀時，我曾是世界最高的建築之一', '尖塔是水手回港的地標', '可以爬上塔頂看整座舊城喔']), 2.2);
+  starPop(OX + 40, 130);
 });
 // 聖尼古拉教堂（現在是美術館與音樂廳，常有管風琴音樂會）
 onAct($('nicholas'), () => {
   if (show.on) { busy(); return; }
   if (audioOK()) { organ(actx.currentTime + .02); duckMusic(6); }
-  say(NX, 180, pick(['今晚有管風琴音樂會', '這裡現在是美術館和音樂廳']), 2);
+  starPop(NX, 180);
 });
 // 船：渡輪長鳴、拖船兩短聲、帆船轉向
 function honk(b, quiet) {
   b.honk = 1.6;
-  if (b.kind === 'sail') { b.heel = 1.2; sfx(t => noise(t, .5, 700, .04, 'bandpass', 1, .08)); if (!quiet) say(b.x, b.y - 66, pick(['迎風轉向！', '今天風剛剛好']), 1.6); return; }
+  if (b.kind === 'sail') { b.heel = 1.2; sfx(t => noise(t, .5, 700, .04, 'bandpass', 1, .08)); if (!quiet) starPop(b.x, b.y - 66); return; }
   sfx(t => b.kind === 'ferry' ? shipHorn(t, 92, 1.5, .18) : (shipHorn(t, 150, .35, .14), shipHorn(t + .5, 150, .35, .14)));
-  if (!quiet) say(b.x, b.y - 66, b.kind === 'ferry' ? pick(['往赫爾辛基的渡輪，約兩小時', '嘟——準備出港', '對岸就是芬蘭']) : pick(['嘟！嘟！', '小拖船來幫忙靠岸']), 1.8);
+  if (!quiet) starPop(b.x, b.y - 66);
 }
 boats.forEach(b => onAct(b.el, () => honk(b)));
 // 煙囪清潔工：揮手，告訴你摸鈕扣會帶來好運
@@ -1969,7 +1991,7 @@ onAct($('sweep'), () => {
   sfx(t => noise(t, .25, 1600, .05, 'bandpass', 3));
   const c = chimneys.filter(c => c.row === 'mid').sort((a, b) => Math.abs(a.x - 560) - Math.abs(b.x - 560))[0];
   if (c) for (let i = 0; i < 5; i++) setTimeout(() => puff(c.x, c.y, c.k * 1.2, 'var(--ink)'), i * 120);
-  say(560, 340, pick(['摸摸我的鈕扣，會帶來好運！', '煙囪清乾淨了！', '祝你今天好運～']), 2);
+  starPop(560, 340);
 });
 // 卡內琴樂手
 onAct(kannel, () => {
@@ -1977,17 +1999,17 @@ onAct(kannel, () => {
   if (show.on) { busy(); return; }
   kannelT = 4.2;
   if (audioOK()) { kannelTune(actx.currentTime + .05); duckMusic(5); }
-  say(600, 450, pick(['這是卡內琴，愛沙尼亞的傳統樂器', '來一首老民謠', '謝謝你停下來聽']), 2);
+  starPop(600, 450);
 });
 // 望遠鏡：看遠方的船
 onAct(scope, () => {
   sfx(click);
   const f = boats.find(b => b.kind === 'ferry');
-  say(900, 450, night > .5 ? '晚上只看得到船上的燈' : wx.fog > .5 ? '霧太濃，什麼都看不到' : pick(['看得到對岸的芬蘭嗎？', '渡輪正在進港！', '遠處那座是奈薩爾島']), 2);
+  starPop(900, 450);
   if (f) f.honk = 1;
 });
 // 街燈
-lamps.forEach(l => onAct(l.g, () => { l.on = !l.on; applyLamps(); sfx(click); if (night < .4) say(l.x, 370, '白天不亮，晚上再來試試', 1.4); }));
+lamps.forEach(l => onAct(l.g, () => { l.on = !l.on; applyLamps(); sfx(click); if (night < .4) starPop(l.x, 370); }));
 // 鴿子：一隻被點，整群飛起
 $('pigeons').addEventListener('click', e => {
   e.stopPropagation(); userGesture = true; ensureAudio();
@@ -2003,9 +2025,7 @@ $('walkers').addEventListener('click', e => {
   if (!best || bd > 40) return;
   e.stopPropagation(); userGesture = true;
   best.stop = 2.2;
-  const lines = wx.rain > .5 ? ['又下雨了，波羅的海的天氣就是這樣', '快去咖啡館躲雨'] : wx.fog > .5 ? ['霧好濃，尖塔都不見了！', '海上起霧了'] : wx.snow > .5 ? ['下雪的舊城像童話一樣', '好冷，來杯熱紅酒吧'] :
-    best.type === 'photo' ? ['紅屋頂好好拍！', '這是塔林最美的角度'] : best.type === 'tourist' ? ['想去爬聖奧拉夫的塔', '舊城好像童話故事'] : best.type === 'kid' ? ['那隻黑色的鳥是寒鴉！', '我看到渡輪了！'] : best.type === 'dog' ? ['汪！', '牠想去追鴿子'] : ['Tere!（你好！）', 'Aitäh!（謝謝！）', '今天天氣真好'];
-  say(best.x + pxCur * 4, best.y - 70 * best.s, pick(lines), 1.8);
+  starPop(best.x + pxCur * 4, best.y - 70 * best.s);
   if (reduced) renderStill();
 });
 

@@ -185,6 +185,7 @@ body.kbd #scene [tabindex]:focus{outline:2px solid var(--ui-accent);outline-offs
 @media (prefers-reduced-motion:reduce){
   #scene .bubble .pop{animation:none}
 }
+#scene .twk{fill:#f6cf5a;stroke:#33404a;stroke-width:.8;pointer-events:none}
 </style>
 <style id="pure-art">
 /* =========================================================
@@ -933,7 +934,7 @@ function drawShore() {
   el('rect', { x: 598, y: 290, width: 30, height: 46, fill: 'url(#hatch)' }, wh);
   hotels.push(pk, wh);
   // 對岸沙灘線
-  P($('farTrees'), `M-40 ${FAR_SHORE + 4} L-40 ${FAR_SHORE - 3} Q400 ${FAR_SHORE - 6} 760 ${FAR_SHORE - 2} L1450 ${FAR_SHORE - 4} L1450 ${FAR_SHORE + 4} Z`, 'f-farshore', 'key-thin');
+  P($('farTrees'), `M-40 ${FAR_SHORE + 4} L-40 ${FAR_SHORE - 3} Q400 ${FAR_SHORE - 6} 760 ${FAR_SHORE - 2} L1400 ${FAR_SHORE - 4} Q1470 ${FAR_SHORE - 3} 1500 ${FAR_SHORE + 4} Z`, 'f-farshore', 'key-thin');
   // 對岸的椰子樹
   [[30, 60, 6], [72, 78, -8], [110, 54, 4], [415, 70, 10], [438, 52, -6], [640, 76, 8], [676, 60, -4], [712, 82, 12], [760, 56, -6], [820, 70, 6], [900, 58, -8], [1000, 72, 8], [1120, 62, -6], [1240, 74, 8], [1340, 58, -6]].forEach(([x, h, l]) => {
     farFronds.push(palm($('farTrees'), x, FAR_SHORE - 2, h, l, .9));
@@ -1670,15 +1671,19 @@ function applyWeather(dt) {
    surf：大浪衝浪——外海湧進一組組大浪，四位衝浪手輪流乘浪，
          浪花噴得更高，救生員舉起黃旗、獨木舟加速（約 21 秒） */
 const show = { on: '', t: 0, dur: 0 };
+let hulaBack = null;   // 手動開始草裙舞時，記住原本的時間；跳完再回來
 function startHula(auto) {
   if (show.on) { busy(); return; }
   ensureAudio();
   Object.assign(show, { on: 'hula', t: 0, dur: 21 });
+  // 日落草裙舞：不是傍晚的話，先把太陽帶到海平面附近
+  const hNow = T.t * 24;
+  if (!auto && (hNow < 17.8 || hNow > 19.2)) { hulaBack = T.t; goTo(18.3 / 24); }
   $('btnHula').classList.add('on');
   chanter.style.display = ''; chanter.querySelector('.conch').style.display = ''; chanter.querySelector('.kneel').style.display = 'none';
   torches.forEach((tc, i) => { tc.delay = 1.4 + i * .45; });
   if (!auto && audioOK()) { const t0 = actx.currentTime + .05; OUT = newTrack('mus'); conch(t0); OUT = null; hulaMusic(t0 + 1.8); duckSfx(21); }
-  say(170, 420, pick(['Aloha! 草裙舞要開始囉', '吹響海螺，點起火把！']), 1.8);
+  starPop(170, 420);
 }
 function startSurf(auto) {
   if (show.on) { busy(); return; }
@@ -1689,12 +1694,13 @@ function startSurf(auto) {
   lifeguard.flag.setAttribute('style', 'fill:var(--yellow)');
   boats[0].boost = 18;
   if (!auto && audioOK()) { surfMusic(actx.currentTime + .05); duckSfx(21); }
-  say(800, 300, pick(['大浪來了！', 'Surf’s up！浪來囉！']), 1.8);
+  starPop(800, 300);
 }
 function endShow() {
   if (show.on === 'hula') {
     [chanter, uke, guitar, crowd].forEach(g => { g.style.display = 'none'; });
     $('btnHula').classList.remove('on');
+    if (hulaBack != null) { goTo(hulaBack); hulaBack = null; }
   } else {
     lifeguard.flag.setAttribute('style', 'fill:var(--red)');
     $('btnSurf').classList.remove('on');
@@ -2078,6 +2084,23 @@ function say(x, y, text, dur = 1.6) {
   setTimeout(() => g.remove(), dur * 1000);
 }
 
+/* 點到物件時的回應：一小圈星光往外散開，畫面上不冒說明文字 */
+function starPop(x, y) {
+  x = clamp(x, 24, 1576); y = clamp(y, 24, 576);
+  for (let i = 0; i < 7; i++) {
+    const a = i / 7 * Math.PI * 2 + Math.random() * .6, d = 14 + Math.random() * 16, s = .7 + Math.random() * .6;
+    const p = el('path', { d: 'M0 -6L1.4 -1.4L6 0L1.4 1.4L0 6L-1.4 1.4L-6 0L-1.4 -1.4Z', class: 'twk', opacity: 0 }, $('bubbles'));
+    const t0 = performance.now(), len = 750 + Math.random() * 300;
+    (function step(now) {
+      const k = clamp((now - t0) / len, 0, 1);
+      const q = 1 - (1 - k) * (1 - k);
+      p.setAttribute('transform', `translate(${(x + Math.cos(a) * d * q).toFixed(1)} ${(y + Math.sin(a) * d * q).toFixed(1)}) scale(${(s * Math.sin(Math.PI * Math.min(1, k * 1.15 + .05))).toFixed(2)}) rotate(${(k * 50).toFixed(0)})`);
+      p.setAttribute('opacity', Math.sin(Math.PI * Math.min(1, k + .08)).toFixed(2));
+      if (k < 1) requestAnimationFrame(step); else p.remove();
+    })(t0);
+  }
+}
+
 /* ---------------- 動畫主迴圈 ---------------- */
 let last = 0, rafId = 0;
 function loop(now) {
@@ -2122,7 +2145,7 @@ function onAct(node, fn) {
   node.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); userGesture = true; ensureAudio(); fn(e); if (reduced) settle(.6); } });
 }
 function svgPoint(e) {
-  const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY;
+  const p = svg.createSVGPoint(); const q = e.clientX === undefined ? (r => ({ clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 }))((e.currentTarget || svg).getBoundingClientRect()) : e;   /* 用鍵盤觸發時沒有滑鼠座標，改用物件中心 */ p.x = q.clientX; p.y = q.clientY;
   return p.matrixTransform(svg.getScreenCTM().inverse());
 }
 svg.addEventListener('pointerdown', () => { userGesture = true; ensureAudio(); document.body.classList.remove('kbd'); });
@@ -2144,71 +2167,71 @@ onAct($('skyHit'), e => {
   if (night < .5) {
     for (let i = 0; i < 4; i++) spawnTern(p.x < 800 ? -30 - i * 30 : 1630 + i * 30, clamp(p.y, 40, 180) + rand(-20, 20), (p.x < 800 ? 1 : -1) * rand(80, 110));
     sfx(ternCall);
-    say(p.x, clamp(p.y + 30, 60, 200), pick(['白燕鷗是檀香山的市鳥', '一群白燕鷗飛過去了']), 1.8);
+    starPop(p.x, clamp(p.y + 30, 60, 200));
   } else launch(clamp(p.x, 40, 1560), clamp(p.y, 40, 170));
 });
 // 庫勞山脈：陣雨過後的彩虹
 onAct(koolHit, () => {
   bowBoost = 7;
   sfx(chime);
-  say(360, 120, pick(['山上常下陣雨，所以常看到彩虹', '夏威夷又叫「彩虹之州」', '雲卡在山頂，是信風帶來的']), 2.2);
+  starPop(360, 120);
 });
 // 鑽石頭山：山頂步道上的遊客揮手
 let hikeT = 0;
 onAct(dhHit, () => {
   hikeT = 4; hikers.setAttribute('opacity', 1);
   sfx(click);
-  say(1240, 80, pick(['約 30 萬年前噴發形成的火山口', '水手曾把山上的方解石誤認成鑽石', '登頂步道單程約 1.3 公里', '夏威夷語叫 Lēʻahi']), 2.4);
+  starPop(1240, 80);
 });
 // 燈塔：亮一下
-onAct($('lighthouse'), () => { lhBoost = 3; sfx(click); say(1414, 210, pick(['1917 年蓋的鑽石頭山燈塔', '晚上會一閃一閃，提醒船隻']), 2); });
+onAct($('lighthouse'), () => { lhBoost = 3; sfx(click); starPop(1414, 210); });
 // 座頭鯨：躍出海面
 onAct($('whale'), () => {
   if (whale.breach) return;
   whale.breach = 2.4; whale.splashed = 0; whale.t = 0;
   sfx(spout);
-  say(1500, 240, pick(['座頭鯨每年冬天從阿拉斯加游來', '哇，鯨魚躍身！']), 2);
+  starPop(1500, 240);
 });
 // 郵輪：只有點了才鳴笛
-onAct($('liner'), () => { sfx(shipHorn); say(liner.x - 20, 230, pick(['從美國本土開來的郵輪', '嘟——進港囉']), 1.8); });
+onAct($('liner'), () => { sfx(shipHorn); starPop(liner.x - 20, 230); });
 // 兩棟老旅館
-onAct(hotels[0], () => { sfx(chime); say(260, 210, pick(['1927 年開幕的「粉紅宮殿」', '粉紅色的西班牙摩爾式老旅館']), 2.2); });
-onAct(hotels[1], () => { sfx(chime); say(540, 240, pick(['1901 年開幕，威基基第一家旅館', '白色長廊的殖民式老旅館']), 2.2); });
+onAct(hotels[0], () => { sfx(chime); starPop(260, 210); });
+onAct(hotels[1], () => { sfx(chime); starPop(540, 240); });
 // 獨木舟：全力划！
 onAct(boats[0].el, () => {
   boats[0].boost = 4; sfx(paddles);
-  say(boats[0].x, 316, pick(['Imua!（往前衝！）', '一、二、換邊！', '外伸槳獨木舟是夏威夷的傳統']), 1.8);
+  starPop(boats[0].x, 316);
 });
 // 雙體船：敲船鐘
 onAct(boats[1].el, () => {
   boats[1].boost = 3; sfx(t => { bell(t, 880, .16, 1.6); bell(t + .5, 880, .12, 1.6); });
-  say(boats[1].x, 268, pick(['雙體船直接從沙灘出海', '要不要搭日落遊船？']), 1.8);
+  starPop(boats[1].x, 268);
 });
 // 衝浪手：等浪時會說話，乘浪時點一下就翻板
 surfers.forEach(s => onAct(s.el, () => {
   if (s.op < .5) return;
   if (s.st === 'ride') {
     s.st = 'fall'; s.fall = 1.2; spray(s.x, s.y - 6, 10, 1); sfx(t => splash(t, .12));
-    say(s.x, s.y - 50, pick(['哇——翻板了！', '噗通！']), 1.4);
-  } else if (s.st === 'wait') { sfx(t => splash(t, .05)); say(s.x, s.y - 44, pick(['等下一道浪！', '浪快來了', 'Shaka!']), 1.6); }
-  else say(s.x, s.y - 40, '划回去再來一次', 1.4);
+    starPop(s.x, s.y - 50);
+  } else if (s.st === 'wait') { sfx(t => splash(t, .05)); starPop(s.x, s.y - 44); }
+  else starPop(s.x, s.y - 40);
 }));
 // 綠蠵龜：浮上來換氣
 onAct($('turtle'), () => {
   if (turtle.up <= 0) { turtle.up = 4.5; turtle.next = rand(12, 20); }
   sfx(breath);
-  say(turtle.x, 420, pick(['綠蠵龜（honu）是受保護動物', '看海龜要保持 3 公尺距離喔', '牠浮上來換氣了']), 2);
+  starPop(turtle.x, 420);
 });
 // 草裙舞者：轉一圈、說一句
 dancers.forEach((d, i) => onAct(d.el, () => {
   d.spin = 1.2; sfx(chime);
-  say(d.x, 404, pick(['Aloha!', '手的動作在說海浪的故事', '草裙是用朱蕉葉做的', '一起來跳草裙舞吧！', '頭上戴的是花冠（haku lei）']), 2);
+  starPop(d.x, 404);
 }));
 // 扶桑花：點一下花朵晃動
 flowerBushes.forEach((b, i) => onAct(b, () => {
   flowers.forEach(f => { if (b.contains(f.el)) f.pop = 1; });
   sfx(chime);
-  say(i === 1 ? 1500 : i === 2 ? 550 : 120, i === 2 ? 470 : 510, pick(['夏威夷的州花是黃色扶桑花', '扶桑花常戴在耳邊', '花朵早上開、傍晚就謝了']), 2);
+  starPop(i === 1 ? 1500 : i === 2 ? 550 : 120, i === 2 ? 470 : 510);
 }));
 // 火把：單獨點燃或熄滅
 torches.forEach(tc => onAct(tc.g, () => { tc.manual = !(tc.lit > .5); sfx(tc.manual ? whoosh : click); }));
@@ -2219,20 +2242,20 @@ onAct(statue.g, () => {
     for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; el('circle', { cx: f1(601 + Math.cos(a) * (8 + k * 1.5)), cy: f1(458 + k * 3 + Math.sin(a) * 4), r: 1.8, style: `fill:var(--${['lei', 'lei-2', 'red', 'cream'][k]})` }, statue.leis); }
   }
   sfx(chime);
-  say(601, 392, pick(['現代衝浪之父，也是奧運游泳金牌', '大家常幫銅像掛上花環', 'Aloha!']), 2.2);
+  starPop(601, 392);
 });
 // 衝浪板架
-onAct(rack.g, () => { rack.jiggle = 1.2; sfx(click); say(720, 440, pick(['衝浪板寄放架', '長板最適合威基基的浪']), 1.8); });
+onAct(rack.g, () => { rack.jiggle = 1.2; sfx(click); starPop(720, 440); });
 // 救生員：吹哨子、揮旗
 onAct(lifeguard.g, () => {
   lifeguard.whistle = 1.5; sfx(whistle);
-  say(1062, 410, pick(['請在救生員看得到的地方游泳', '紅旗表示有危險，黃旗要小心', '今天浪不錯，注意安全！']), 2);
+  starPop(1062, 410);
 });
 // 陽傘：被風吹起來又落回去；日光浴的人說話
 umbrellas.forEach((u, i) => onAct(u.g, () => {
   if (u.hop > 0) return;
   u.hop = 1.6; sfx(whoosh);
-  say(u.x, 456, pick(['哎呀，風好大！', '曬太陽好舒服', '要擦對珊瑚礁友善的防曬乳']), 1.8);
+  starPop(u.x, 456);
 }));
 // 沙堡：小孩繼續堆高
 onAct(castle.g, () => {
@@ -2243,7 +2266,7 @@ onAct(castle.g, () => {
     P(castle.tw, `M${954 + castle.lvl * 2} ${y + 10} V${y + 2} H${958 + castle.lvl * 2} V${y - 2} H${966 - castle.lvl * 2} V${y + 2} H${970 - castle.lvl * 2} V${y + 10} Z`, 'f-sand-2', 'key-thin');
     if (castle.lvl === 2) { castle.flag.setAttribute('opacity', 1); castle.flag.setAttribute('transform', 'translate(0 -18)'); }
   }
-  say(980, 470, castle.lvl >= 2 ? '我的沙堡完成了！' : pick(['再堆高一點！', '要做一座城堡']), 1.6);
+  starPop(980, 470);
 });
 // 街頭樂手
 onAct(busker, () => {
@@ -2251,7 +2274,7 @@ onAct(busker, () => {
   if (show.on) { busy(); return; }
   buskT = 4;
   if (audioOK()) { buskerTune(actx.currentTime + .05); duckMusic(5); }
-  say(1336, 486, pick(['來一首烏克麗麗小曲', 'Mahalo!（謝謝！）', '烏克麗麗是夏威夷的國民樂器']), 2);
+  starPop(1336, 486);
 });
 // 八哥：一隻被點，三隻一起飛起
 $('props').addEventListener('click', e => {
@@ -2270,10 +2293,7 @@ $('walkers').addEventListener('click', e => {
   if (!best || bd > 40) return;
   e.stopPropagation(); userGesture = true;
   best.stop = 2.2;
-  const lines = wx.rain > .5 ? ['陣雨一下就停了', '下雨也照樣下水！', '等一下會出彩虹喔'] : wx.bow > .5 ? ['快看，彩虹！', '雙彩虹耶！'] :
-    best.type === 'surfer' ? ['今天浪不錯！', '要去下水囉'] : best.type === 'aloha' ? ['Aloha!', '這件阿囉哈襯衫是新買的'] : best.type === 'aunty' ? ['要不要學草裙舞？', 'E komo mai!（歡迎！）'] :
-    best.type === 'kid' ? ['我看到海龜了！', '我要去玩趴板！'] : best.type === 'photo' ? ['鑽石頭山好好拍！', '來張合照吧'] : best.type === 'lei' ? ['這串花環是緬梔花做的', 'Aloha!'] : ['Mahalo!（謝謝！）', '海水好溫暖', 'Aloha!'];
-  say(best.x + pxCur * 4, best.y - 70 * best.s, pick(lines), 1.8);
+  starPop(best.x + pxCur * 4, best.y - 70 * best.s);
   if (reduced) renderStill();
 });
 // 鑽石頭山上的遊客揮手（隨時間收起）
