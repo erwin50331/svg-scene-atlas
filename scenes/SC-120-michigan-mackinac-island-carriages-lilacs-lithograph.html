@@ -1091,6 +1091,7 @@ function shootStar(x, y) {
   })();
 }
 function say(x, y, text, sec = 2.3) {
+  $('bubbles').querySelectorAll('.bubble').forEach(b => b.remove());   // 一次只留一句
   if (!isFinite(x) || !isFinite(y)) { x = 800; y = 200; }
   const g = el('g', { class: 'bubble', transform: `translate(${clamp(x, 140, 1460)} ${clamp(y, 34, 560)})` }, $('bubbles'));
   const w = text.length * 16 + 28;
@@ -1106,8 +1107,8 @@ const busyMsg = () => say(800, 200, '表演進行中，等一下喔！');
 /* ---------------- ⑤ 互動：點擊 ---------------- */
 UNITS.forEach(u => onAct(u.hit, () => {
   if (show.on) { busyMsg(); return; }
-  if (u.kind === 'bike') { sfx(t => { bell(2637, t, .5, .03, sfxBus); bell(2637, t + .16, .6, .03, sfxBus); }); return; }
-  u.stopT = 2; 
+  if (u.kind === 'bike') { say(u.x, u.y - 100 * u.s, '叮鈴——借過！', 1.6); sfx(t => { bell(2637, t, .5, .03, sfxBus); bell(2637, t + .16, .6, .03, sfxBus); }); return; }
+  u.stopT = 2; say(u.x - u.dir * 30, u.y - 120 * u.s, u.kind === 'dray' ? '平板馬車幫旅館運行李' : pick(['島上沒有汽車，坐馬車觀光', '馬車計程車，請上車']));
   sfx(t => { for (let i = 0; i < 6; i++) clop(t + i * .18, .05); glide(300, 180, t + 1.1, .5, .02); });
 }));
 onAct(walkHit, () => { if (show.on) { busyMsg(); return; } WALK.forEach(p => { if (Math.random() < .5) { p.wave = 1.6; } }); sparkle(800, 494, 8, 18); });
@@ -1115,9 +1116,9 @@ function lilacBurst(x, y) { for (let i = 0; i < 18; i++) petal(x + rnd(-60, 60),
 onAct(lilacHitL, () => { lilacBurst(160, 160); sparkle(220, 324, 8, 18); });
 onAct(lilacHitR, () => { lilacBurst(1530, 440); sparkle(1460, 384, 8, 18); });
 onAct(hotelHit, () => { sparkle(1400, 245, 12, 40); });
-onAct(fudgeHit, () => { sparkle(1440, 430, 8, 18); sfx(t => { for (let i = 0; i < 4; i++) noiseBurst(t + i * .28, .12, .03, 600, 'lowpass'); }); });
+onAct(fudgeHit, () => { say(1476, 310, '師傅在大理石桌上翻手工軟糖'); sparkle(1440, 430, 8, 18); sfx(t => { for (let i = 0; i < 4; i++) noiseBurst(t + i * .28, .12, .03, 600, 'lowpass'); }); });
 onAct(cotHit, () => { sparkle(1230, 354, 8, 18); });
-onAct(bridgeHit, () => { if (darkK > .5) bridgeLights.forEach((b, i) => setTimeout(() => sparkle(+b.getAttribute('cx'), +b.getAttribute('cy'), 4, 8), i * 30)); else sparkle(BX1, BT, 8, 16); });
+onAct(bridgeHit, () => { say(875, 230, '麥基諾大橋，連接密西根上下半島'); if (darkK > .5) bridgeLights.forEach((b, i) => setTimeout(() => sparkle(+b.getAttribute('cx'), +b.getAttribute('cy'), 4, 8), i * 30)); else sparkle(BX1, BT, 8, 16); });
 onAct(riHit, () => { riFlash = 1.4; sparkle(RX, 274, 8, 18); });
 onAct(frHit, () => { sparkle(fr.x, 324, 8, 18); sfx(t => { const o = actx.createOscillator(), g = actx.createGain(), lp = actx.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.value = 87; lp.type = 'lowpass'; lp.frequency.value = 420; g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.05, t + .15); g.gain.setValueAtTime(.05, t + .9); g.gain.exponentialRampToValueAtTime(.0001, t + 1.3); o.connect(lp); lp.connect(g); g.connect(sfxBus); o.start(t); o.stop(t + 1.4); }); });
 onAct(feHit, () => { sparkle(ferry.x, 384, 8, 18); });

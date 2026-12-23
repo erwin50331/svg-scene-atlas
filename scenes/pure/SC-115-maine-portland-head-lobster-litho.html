@@ -923,6 +923,7 @@ function shootStar(x, y) {
   })();
 }
 function say(x, y, text, sec = 2.3) {
+  $('bubbles').querySelectorAll('.bubble').forEach(b => b.remove());   // 一次只留一句
   const g = el('g', { class: 'bubble', transform: `translate(${clamp(x, 150, 1450)} ${clamp(y, 34, 560)})` }, $('bubbles'));
   const w = text.length * 16 + 28;
   el('rect', { x: -w / 2, y: -18, width: w, height: 36, rx: 6 }, g); el('text', {}, g).textContent = text;
@@ -939,15 +940,15 @@ const svgPt = e => { const r = $('scene').getBoundingClientRect(); return e.clie
 let lightBoost = 0;
 onAct(lightHit, () => {
   lightBoost = 6;
-  if (fogK > .5) { sfx(t => { [0, 3].forEach(q => { tone(hz(43), t + q, 2.2, .06, sfxBus, 'sawtooth', .3); tone(hz(50), t + q, 2.2, .03, sfxBus, 'sawtooth', .3); }); }); }
-  else { sfx(t => bell(hz(76), t, 1.6, .03, sfxBus)); }
+  if (fogK > .5) { say(LX, 30, '起霧了，燈塔響起霧號'); sfx(t => { [0, 3].forEach(q => { tone(hz(43), t + q, 2.2, .06, sfxBus, 'sawtooth', .3); tone(hz(50), t + q, 2.2, .03, sfxBus, 'sawtooth', .3); }); }); }
+  else { say(LX, 30, '1791 年點亮，緬因最老的燈塔'); sfx(t => bell(hz(76), t, 1.6, .03, sfxBus)); }
   sparkle(LX, 100, 12, 30);
 });
-onAct(houseHit, () => { sparkle(1250, 290, 8, 24); sfx(t => [72, 76, 79].forEach((n, i) => bell(hz(n), t + i * .18, 1, .02, sfxBus))); });
+onAct(houseHit, () => { say(1250, 230, '守燈人的宿舍，現在是博物館'); sparkle(1250, 290, 8, 24); sfx(t => [72, 76, 79].forEach((n, i) => bell(hz(n), t + i * .18, 1, .02, sfxBus))); });
 onAct(ramHit, () => { sparkle(RX, 262, 8, 16); });
 onAct(rockHit, () => { SPOTS.slice(0, 4).forEach((p, i) => setTimeout(() => splash(p[0], p[1], 1.6), i * 120)); sparkle(860, 424, 8, 18); sfx(t => splashSnd(t, .12)); });
 onAct(seaHit, e => { const p = svgPt(e) || [500, 480]; seal.on = 1; seal.t = 0; seal.x = clamp(p[0], 60, 780); seal.y = clamp(p[1], 360, 580); sparkle(seal.x, seal.y - 26, 8, 18); sfx(t => noiseBurst(t, .3, .05, 1200)); });
-onAct(buoyHit, () => { buoys.forEach(b => b.bob = 1.5); sparkle(420, 324, 8, 18); sfx(t => bell(hz(84), t, .8, .02, sfxBus)); });
+onAct(buoyHit, () => { buoys.forEach(b => b.bob = 1.5); say(420, 300, '每個漁夫的浮標都有自己的顏色'); sfx(t => bell(hz(84), t, .8, .02, sfxBus)); });
 onAct(gullHit, () => { gulls.forEach(g => { g.on = true; setA(g.g, 'opacity', '1'); }); sparkle(700, 144, 8, 18); sfx(gullCall); });
 onAct(perchHit, () => { perched.forEach(p => { if (!p.on) return; p.on = 0; setA(p.g, 'opacity', '0'); }); gulls.forEach((g, i) => { if (i >= 6 && i < 9) { g.on = true; g.cx = 200 + i * 20; g.cy = 360; setA(g.g, 'opacity', '1'); } }); sparkle(180, 464, 8, 18); sfx(gullCall); setTimeout(() => perched.forEach(p => { p.on = 1; setA(p.g, 'opacity', '1'); }), 9000); });
 onAct(roseHit, () => { sparkle(1440, 556, 10, 26); sfx(t => [79, 83, 86].forEach((n, i) => pluck(hz(n), t + i * .1, .5, .02, sfxBus))); });
