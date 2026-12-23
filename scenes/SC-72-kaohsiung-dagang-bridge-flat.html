@@ -640,7 +640,7 @@ function drawSky() {
     stars.push({ el: s, sp: srand(1, 3), tw: srand(0, 6), base: 0 });
   }
   frag($('sun'), `<g><circle r="70" fill="url(#sunGlow)"/><circle r="26" fill="var(--sun)"/><circle r="17" fill="var(--sunCore)"/></g>`);
-  frag($('moon'), `<g><circle r="34" fill="url(#warmGlow)" opacity=".35"/><path d="M0 -18 A18 18 0 1 0 0 18 A13 15 0 1 1 0 -18Z" fill="var(--moon)" transform="rotate(-20)"/></g>`);
+  frag($('moon'), `<g><circle r="34" fill="url(#warmGlow)" opacity=".35"/><path d="M5.4 -17.2A18 18 0 1 0 5.4 17.2A18 18 0 0 1 5.4 -17.2Z" fill="var(--moon)" transform="rotate(-20)"/></g>`);
   // 南台灣的積雲：前 6 朵一直都在，後 8 朵多雲、下雨、颱風時才出現
   for (let i = 0; i < 14; i++) {
     const extra = i >= 6, w = extra ? srand(200, 340) : srand(110, 210);
@@ -1021,7 +1021,6 @@ const LOOKS = {
 /* ---------------- ③ 角色：步道上的行人、單車、遛狗（同一條道路跟前面的人保持距離，不穿模） ---------------- */
 const walkers = [];
 const LANES = [{ y: LANES_Y[0], dir: -1, g: 'walk0' }, { y: LANES_Y[1], dir: 1, g: 'walk1' }, { y: LANES_Y[2], dir: 1, g: 'walk2' }];
-const HELLO = ['呷飽未？（吃飽了沒？）', '今仔日足熱！', '等一下去吃海產粥', '下午三點要轉橋喔！', '來去搭輕軌', '駁二的展覽好好看', '晚上去愛河邊散步', '高雄的冬天也很溫暖'];
 function bikeSVG(g, o) {
   // 單車（面向右邊），騎士坐在上面
   frag(g, `<g>
@@ -1051,7 +1050,7 @@ function addWalker(lane, x, look, kind = 'walk') {
   w.v = w.v0;
   onAct(g, () => {
     w.wave = 1.6; w.stop = 1.6;
-    say(w.x, L.y - 70, kind === 'bike' ? pick(['沿著港邊騎車最舒服', '騎到旗津再搭渡輪回來']) : kind === 'dog' ? '汪汪！（狗狗很開心）' : look.jog ? pick(['沿著港邊慢跑一圈', '早晚涼一點才出來跑']) : pick(HELLO));
+    starPop(w.x, L.y - 70);
     sfx(t => kind === 'dog' ? bark(t) : kind === 'bike' ? bikeBell(t) : hello(t));
   });
   walkers.push(w);
@@ -1170,7 +1169,7 @@ function addTrain(o) {
   const body = el('g', {}, wrap);
   const parts = tramSVG(body, o.len);
   const t = Object.assign({ wrap, body, parts, v: 0, state: 'run', wait: 0, bell: 0 }, o);
-  onAct(wrap, () => { say(t.x, t.y - 80, pick(['高雄環狀輕軌：繞市區一圈', '沒有架空電線，靠站時充電', '軌道上鋪著綠色草皮', '下一站：真愛碼頭']), 2.2); sfx(tt => tramBell(tt)); });
+  onAct(wrap, () => { starPop(t.x, t.y - 80); sfx(tt => tramBell(tt)); });
   trains.push(t);
 }
 function stepTrains(dt, mv) {
@@ -1237,7 +1236,7 @@ function addShip(o) {
   const s = Object.assign({ g, body, wake, lt, v: o.v0, boost: 0, bob: rand(0, 6), len: o.big ? 310 * o.s : 70 * o.s }, o);
   onAct(g, () => {
     s.boost = 1.2;
-    say(s.x, HARB - 70, o.big ? pick(['高雄港是台灣最大的貨櫃港', '貨櫃輪慢慢開進港區', '一艘船可以載上千個貨櫃']) : pick(['拖船幫大船進出港', '小小拖船力氣很大！']), 2.2);
+    starPop(s.x, HARB - 70);
     sfx(t => engine(t, o.big ? 1 : .6));
   });
   ships.push(s);
@@ -1263,7 +1262,7 @@ function addBoat(o) {
   const body = el('g', {}, g);
   const lt = canalBoatSVG(body, o);
   const b = Object.assign({ g, body, wake, lt, v: o.v0, boost: 0, bob: rand(0, 6) }, o);
-  onAct(g, () => { b.boost = 1.4; say(b.x, b.y - 60 * b.s, pick(['坐遊港船看高雄港', '從船上看大港橋更壯觀', '船要從橋下穿過去囉']), 2); sfx(t => engine(t, .5)); });
+  onAct(g, () => { b.boost = 1.4; starPop(b.x, b.y - 60 * b.s); sfx(t => engine(t, .5)); });
   boats.push(b);
 }
 function stepVessels(list, dt, mv, tt, W0, gapK) {
@@ -1671,7 +1670,7 @@ function startBridge(auto) {
   sail.x = -200;
   $('btnBridge').classList.add('on');
   if (!auto && audioOK()) { bridgeMusic(actx.currentTime + .05); duckSfx(20); duckMusic(21); }
-  say(BR.px - 60, 250, '下午三點，大港橋要轉囉！', 2.2);
+
 }
 function startNY(auto) {
   if (show.on) { busy(); return; }
@@ -1683,7 +1682,7 @@ function startNY(auto) {
   show.booms = booms;
   $('btnNY').classList.add('on');
   if (!auto && audioOK()) { nyMusic(actx.currentTime + .05, booms); duckSfx(21); duckMusic(22); }
-  say(800, 250, '跨年夜！大家一起倒數', 2);
+
 }
 function endShow() {
   $('btnBridge').classList.remove('on'); $('btnNY').classList.remove('on');
@@ -1709,7 +1708,7 @@ function showStep(dt, tt) {
     sail.x = lerp(200, 1750, sk);
     sail.g.setAttribute('opacity', sk > 0 && sk < 1 ? 1 : 0);
     if (S.t > 3 && Math.random() < dt * 3) { const p = pick(walkers); if (p && p.kind === 'walk') { p.stop = 2; p.wave = 0; arms(p.p, 10, -120); p.p.phone.setAttribute('opacity', 1); photoFlash(p.x + 4 * p.dir, LANES[p.lane].y - 46); setTimeout(() => p.p.phone.setAttribute('opacity', 0), 2000); } }
-    if (S.t > 8 && !S.wow) { S.wow = true; say(sail.x + 200, 300, pick(['帆船從打開的橋旁邊通過了！', '哇，橋整個轉過來了！']), 2.4); }
+    if (S.t > 8 && !S.wow) { S.wow = true; }
   } else if (S.on === 'ny') {
     // 倒數 10 秒：數字出現在天空，85 大樓燈帶一段一段亮
     const c = 10 - Math.floor(S.t - 2);
@@ -1726,13 +1725,30 @@ function showStep(dt, tt) {
       t85G.bands.forEach((b, i) => { b.setAttribute('opacity', .9); b.setAttribute('fill', LED[(i + Math.floor(S.t * 4)) % 6]); });
     } else { countTxt.setAttribute('opacity', 0); }
     S.booms.forEach(b => { if (!b.done && S.t >= b.t - .9) { b.done = true; launch(b.x, b.y, b.c, b.big, 0); } });
-    if (S.t > 12 && !S.wow) { S.wow = true; say(800, 300, '新年快樂！🎉', 2.6); }
+    if (S.t > 12 && !S.wow) { S.wow = true; }
   }
   if (S.t >= S.dur) endShow();
 }
 
-/* ---------------- ⑤ 互動：對話泡泡 ---------------- */
+/* ---------------- ⑤ 互動：忙碌提醒與點擊星光 ---------------- */
 const bubbles = [];
+/* 點到東西時的回饋：一小把星光往上飄（不出現文字） */
+function starPop(x, y) {
+  const NS = 'http://www.w3.org/2000/svg', box = document.createElementNS(NS, 'g');
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches, cols = ['#fff6d0', '#ffd76a', '#ffffff'];
+  x = Math.min(1570, Math.max(30, x)); y = Math.min(570, Math.max(34, y));
+  box.setAttribute('pointer-events', 'none'); box.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
+  document.getElementById('scene').appendChild(box);
+  for (let i = 0, n = still ? 3 : 6; i < n; i++) {
+    const s = document.createElementNS(NS, 'path'), dx = (i - (n - 1) / 2) * 11, dy = -10 - Math.random() * 24, k = .55 + Math.random() * .6;
+    s.setAttribute('d', 'M0 -9Q1.2 -1.2 9 0Q1.2 1.2 0 9Q-1.2 1.2 -9 0Q-1.2 -1.2 0 -9Z');
+    s.setAttribute('style', `fill:${cols[i % cols.length]};stroke:#6a4a1a;stroke-opacity:.35;stroke-width:.8`);
+    box.appendChild(s);
+    if (still) { s.setAttribute('transform', `translate(${dx} ${dy}) scale(${k})`); continue; }
+    s.animate([{ transform: `translate(${dx * .3}px,6px) scale(0)`, opacity: 0 }, { transform: `translate(${dx}px,${dy * .6}px) scale(${k}) rotate(20deg)`, opacity: 1, offset: .3 }, { transform: `translate(${dx * 1.3}px,${dy - 12}px) scale(0) rotate(80deg)`, opacity: 0 }], { duration: 700 + i * 90, easing: 'ease-out', fill: 'both' });
+  }
+  setTimeout(() => box.remove(), 1300);
+}
 function say(x, y, text, dur = 1.8) {
   const g = el('g', { class: 'bubble' }, $('bubbles'));
   const w = Math.min(620, text.length * 15 + 30);
@@ -1865,7 +1881,7 @@ function step(dt) {
     });
   }
 
-  // 對話泡泡
+  // 忙碌提醒
   for (let i = bubbles.length - 1; i >= 0; i--) { const B = bubbles[i]; B.t -= dt; B.g.setAttribute('opacity', f1(clamp(B.t * 3, 0, 1))); if (B.t <= 0) { B.g.remove(); bubbles.splice(i, 1); } }
 }
 
@@ -1920,26 +1936,22 @@ svg.addEventListener('click', e => {
   const p = svgPoint(e);
   if (waterAt(p.x, p.y)) { ripple(p.x, p.y, 1.3); sfx(t => splash(t, .5)); return; }
   if (p.y < 330) {
-    if (night > .5 && wx.rain < .5) { meteor(p.x - 100); say(p.x, p.y + 30, '流星！許個願吧', 1.4); sfx(t => twinkle(t)); }
+    if (night > .5 && wx.rain < .5) { meteor(p.x - 100); sfx(t => twinkle(t)); }
     else { birdFlock(p.x < 800 ? -30 : 1630, clamp(p.y, 60, 240)); sfx(t => gull(t)); }
   }
   if (reduced) step(.05);
 });
 onAct($('sun'), () => { T.auto = false; syncAuto(); goTo(20.5 / 24); });
 onAct($('moon'), () => { T.auto = false; syncAuto(); goTo(10.5 / 24); });
-const factsBr = ['大港橋：全長 110 公尺，全白的水平旋轉橋', '每天下午三點開合，週五到週日晚上七點加場', '船要通過時，橋身轉 90 度貼著碼頭', '造型靈感來自貝殼和海豚，像一艘大帆船'];
-let fiB = 0;
-onAct(brG, () => { say(BR.px - 40, 250, factsBr[fiB++ % factsBr.length], 2.6); sfx(t => chime(t)); });
-const facts85 = ['85 大樓：地上 85 層', '高約 347 公尺，是高雄最高的大樓', '下半部兩側分開、上面合起來，像「高」字'];
-let fi85 = 0;
-onAct(t85G, () => { t85Flash = 2.5; t85Mode++; say(T85.cx, 120, facts85[fi85++ % facts85.length], 2.4); sfx(t => chime(t)); });
-onAct(musicG, () => { musicMode++; say(560, 200, pick(['流行音樂中心：外牆是一格一格的六角形', '晚上六角形格子會亮起彩色燈光', '常常有演唱會和音樂祭']), 2.4); sfx(t => strum(t, [55, 62, 67, 71, 74])); });
-onAct(ctG, () => { say(1070, 140, pick(['港埠旅運中心：像銀白色的船身加一根高聳的煙囪', '地上 15 層，大型郵輪在這裡靠岸', '旁邊就是輕軌旅運中心站']), 2.6); sfx(t => chime(t)); });
-onAct(kw2G, () => { say(790, 330, pick(['棧貳庫：百年老倉庫改建的文創空間', '以前是存放香蕉和糖的港口倉庫']), 2.4); sfx(t => hello(t)); });
-onAct(wareG, () => { say(150, 330, pick(['駁二：港邊的舊倉庫變成藝術特區', '倉庫外牆畫滿了大型壁畫', '倉庫裡常常有展覽和市集']), 2.4); sfx(t => chime(t)); });
-onAct(buskG, () => { buskT = 3.6; say(320, TRK_F - 80, pick(['謝謝大家！再來一首', '歡迎投錢支持街頭藝人']), 2); sfx(t => guitarRiff(t)); });
-onAct(iceG, () => { ice.cut = 1.4; floater(ice.x + 18, ice.y - 50, '<rect x="-6" y="-5" width="12" height="9" rx="4" fill="#fff6e0"/><circle cx="-2" cy="-6" r="3.4" fill="#f7d6a0"/><circle cx="3" cy="-7" r="3.4" fill="#f4b6c8"/><path d="M-5 -2 l3 -2 M3 -1 l2 -3" stroke="#4aa64a" stroke-width="1.4"/>', 1.4); say(ice.x + 20, ice.y - 120, pick(['花生捲冰淇淋！刨花生糖粉加兩球冰淇淋', '要加香菜嗎？', '潤餅皮包起來，一捲剛剛好']), 2.2); sfx(t => scrape(t)); });
-selfie.forEach(p => onAct(p.g, () => { if (selfieT > 0) return; selfieT = 1.2; photoFlash(1266, QUAY - 26); say(1270, QUAY - 80, pick(['跟大港橋合照！', '一、二、三，笑一個！']), 1.8); sfx(t => shutter(t)); }));
+onAct(brG, () => { starPop(BR.px - 40, 250); sfx(t => chime(t)); });
+onAct(t85G, () => { t85Flash = 2.5; t85Mode++; starPop(T85.cx, 120); sfx(t => chime(t)); });
+onAct(musicG, () => { musicMode++; starPop(560, 200); sfx(t => strum(t, [55, 62, 67, 71, 74])); });
+onAct(ctG, () => { starPop(1070, 140); sfx(t => chime(t)); });
+onAct(kw2G, () => { starPop(790, 330); sfx(t => hello(t)); });
+onAct(wareG, () => { starPop(150, 330); sfx(t => chime(t)); });
+onAct(buskG, () => { buskT = 3.6; starPop(320, TRK_F - 80); sfx(t => guitarRiff(t)); });
+onAct(iceG, () => { ice.cut = 1.4; floater(ice.x + 18, ice.y - 50, '<rect x="-6" y="-5" width="12" height="9" rx="4" fill="#fff6e0"/><circle cx="-2" cy="-6" r="3.4" fill="#f7d6a0"/><circle cx="3" cy="-7" r="3.4" fill="#f4b6c8"/><path d="M-5 -2 l3 -2 M3 -1 l2 -3" stroke="#4aa64a" stroke-width="1.4"/>', 1.4); starPop(ice.x + 20, ice.y - 120); sfx(t => scrape(t)); });
+selfie.forEach(p => onAct(p.g, () => { if (selfieT > 0) return; selfieT = 1.2; photoFlash(1266, QUAY - 26); starPop(1270, QUAY - 80); sfx(t => shutter(t)); }));
 
 /* ---------------- ⑤ 互動：控制列 ---------------- */
 function syncAuto() { $('btnAuto').setAttribute('aria-pressed', String(T.auto)); $('btnAuto').textContent = T.auto ? '自動播放中' : '自動播放'; }
@@ -1953,7 +1965,6 @@ $('btnWeather').addEventListener('click', () => {
   if (show.on && wxI >= 2) wxI = 0;   // 表演時跳過雷雨、颱風
   $('btnWeather').textContent = '天氣：' + WX_LIST[wxI][1];
   if (WX_LIST[wxI][0] === 'storm') boltT = 1.2;
-  if (WX_LIST[wxI][0] === 'typh') say(800, 250, '颱風來了！風雨很大，船都放慢了', 2.2);
   if (reduced) step(.05);
 });
 $('btnSound').addEventListener('click', () => {

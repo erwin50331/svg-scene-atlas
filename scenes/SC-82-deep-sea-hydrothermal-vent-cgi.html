@@ -55,9 +55,9 @@
   color-scheme: dark;
 
   /* —— 海水（白天、夜晚只差一點點：深海幾乎沒有陽光） —— */
-  --d-water-top:#0b3550;  --n-water-top:#061a2c;
-  --d-water-mid:#06263a;  --n-water-mid:#041624;
-  --d-water-deep:#03121e; --n-water-deep:#020b14;
+  --d-water-top:#0b3550;  --n-water-top:#113357;
+  --d-water-mid:#06263a;  --n-water-mid:#0a233a;
+  --d-water-deep:#03121e; --n-water-deep:#071425;
   --d-far-glow:#1a5a7a;   --n-far-glow:#0e3048;
   --abyss:#010409;          /* 黑暗本身的顏色（遮罩外面） */
   --ridge:#0a1a26; --ridge2:#0c2230;
@@ -139,8 +139,6 @@ body.kbd #scene [tabindex]:focus{outline:2px solid #d8fbff;outline-offset:3px}
 /* ---------- SVG 內的樣式 ---------- */
 #scene .clickable{cursor:pointer}
 #scene .noHit{pointer-events:none}
-#scene .bubble path{fill:rgba(4,14,22,.86);stroke:rgba(150,220,255,.5);stroke-width:1}
-#scene .bubble text{fill:#eaf8ff;font:700 15px var(--font-ui);text-anchor:middle;dominant-baseline:central}
 #scene .screen{mix-blend-mode:screen}
 </style>
 </head>
@@ -230,7 +228,7 @@ body.kbd #scene [tabindex]:focus{outline:2px solid #d8fbff;outline-offset:3px}
       <g id="Lmid"></g>
       <g id="Lfore"></g>
       <!-- 黑暗：用遮罩挖出被照亮的地方 -->
-      <rect id="dark" class="noHit" x="-400" y="-400" width="2400" height="1400" style="fill:var(--abyss)" mask="url(#darkM)" opacity=".9"/>
+      <rect id="dark" class="noHit" x="-400" y="-400" width="2400" height="1400" style="fill:var(--abyss)" mask="url(#darkM)" opacity=".85"/>
       <g id="LglowMid" class="noHit"></g>
       <g id="LglowFore" class="noHit"></g>
       <g id="Lbeam" class="noHit screen"></g>
@@ -1099,14 +1097,14 @@ function drawBeam() {
   // 遮罩裡挖出來的亮處
   beam.halo = el('circle', { cx: 0, cy: 0, r: 210, fill: 'url(#haloMG)', opacity: .55 }, M.mid);
   beam.m = el('g', {}, M.mid);
-  [[18, .22], [15, .28], [12, .32], [9, .36], [6, .4], [3.5, .4]].forEach(([h, o]) => el('path', { d: coneD(h, 980), fill: 'url(#coneMG)', opacity: o }, beam.m));
+  [[18.5, .1], [17, .12], [15.5, .14], [14, .16], [12.5, .18], [11, .2], [9, .24], [7, .28], [5, .32], [3, .36]].forEach(([h, o]) => el('path', { d: coneD(h, 980), fill: 'url(#coneMG)', opacity: o }, beam.m));
   beam.m2 = el('g', {}, M.mid);
   [[24, .2], [17, .25], [10, .3]].forEach(([h, o]) => el('path', { d: coneD(h, 320), fill: 'url(#coneMG2)', opacity: o }, beam.m2));
   // 看得見的光束（水中散射）
   beam.v = el('g', {}, LY.Lbeam);
-  [[16, .28], [12.5, .34], [9, .4], [5.5, .45], [2.5, .4]].forEach(([h, o]) => el('path', { d: coneD(h, 980), fill: 'url(#beamG)', opacity: o }, beam.v));
+  [[17, .1], [15.4, .12], [13.8, .14], [12.2, .16], [10.6, .18], [9, .2], [7.4, .22], [5.6, .26], [3.8, .3], [2, .34]]   /* 一層層細分，光束邊緣才柔 */.forEach(([h, o]) => el('path', { d: coneD(h, 980), fill: 'url(#beamG)', opacity: o }, beam.v));
   beam.v2 = el('g', {}, LY.Lbeam);
-  [[20, .25], [13, .3], [6, .3]].forEach(([h, o]) => el('path', { d: coneD(h, 320), fill: 'url(#beamG2)', opacity: o }, beam.v2));
+  [[21, .12], [17.5, .14], [14, .16], [10.5, .18], [7, .2], [3.5, .24]].forEach(([h, o]) => el('path', { d: coneD(h, 320), fill: 'url(#beamG2)', opacity: o }, beam.v2));
   beam.flare = el('circle', { cx: 0, cy: 0, r: 46, fill: 'url(#flareG)' }, LY.Lbeam);
   beam.flare2 = el('circle', { cx: 0, cy: 0, r: 28, fill: 'url(#flareG)' }, LY.Lbeam);
 }
@@ -1151,12 +1149,22 @@ function toScreen(x, y, layer = 'Lmid') {
   if (cam.s > 1.001) { x = (x - cam.fx) * cam.s + cam.fx; y = (y - cam.fy) * cam.s + cam.fy; }
   return { x, y };
 }
-function say(x, y, text, dur = 2, layer) {
-  const p = toScreen(x, y, layer);
-  const w = text.length * 15 + 28, g = el('g', { class: 'bubble', transform: `translate(${f1(clamp(p.x, w / 2 + 6, 1594 - w / 2))} ${f1(clamp(p.y, 60, 560))})` }, $('say'));
-  el('path', { d: `M${-w / 2} -32h${w}a6 6 0 0 1 6 6v20a6 6 0 0 1 -6 6h${-w / 2 + 8}l-8 8l-8 -8h${-w / 2 + 8}a6 6 0 0 1 -6 -6v-20a6 6 0 0 1 6 -6z` }, g);
-  el('text', { x: 0, y: -16 }, g).textContent = text;
-  tween(dur, k => g.setAttribute('opacity', f2(1 - smooth(.8, 1, k))), () => g.remove());
+/* 點到東西時的回饋：一小把星光往上飄（不出現文字） */
+function starPop(x, y) {
+  const NS = 'http://www.w3.org/2000/svg', box = document.createElementNS(NS, 'g');
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches, cols = ['#9ff0ff', '#d6fbff', '#ffffff'];
+  x = Math.min(1570, Math.max(30, x)); y = Math.min(570, Math.max(34, y));
+  box.setAttribute('pointer-events', 'none'); box.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
+  document.getElementById('scene').appendChild(box);
+  for (let i = 0, n = still ? 3 : 6; i < n; i++) {
+    const s = document.createElementNS(NS, 'path'), dx = (i - (n - 1) / 2) * 11, dy = -10 - Math.random() * 24, k = .55 + Math.random() * .6;
+    s.setAttribute('d', 'M0 -9Q1.2 -1.2 9 0Q1.2 1.2 0 9Q-1.2 1.2 -9 0Q-1.2 -1.2 0 -9Z');
+    s.setAttribute('style', `fill:${cols[i % cols.length]};stroke:#6a4a1a;stroke-opacity:.35;stroke-width:.8`);
+    box.appendChild(s);
+    if (still) { s.setAttribute('transform', `translate(${dx} ${dy}) scale(${k})`); continue; }
+    s.animate([{ transform: `translate(${dx * .3}px,6px) scale(0)`, opacity: 0 }, { transform: `translate(${dx}px,${dy * .6}px) scale(${k}) rotate(20deg)`, opacity: 1, offset: .3 }, { transform: `translate(${dx * 1.3}px,${dy - 12}px) scale(0) rotate(80deg)`, opacity: 0 }], { duration: 700 + i * 90, easing: 'ease-out', fill: 'both' });
+  }
+  setTimeout(() => box.remove(), 1300);
 }
 function spark(x, y, size = 6, kind) {
   const n = el('circle', { cx: f1(x), cy: f1(y), r: f1(size * 3), fill: kind || (Math.random() < .75 ? 'url(#glowBlue)' : 'url(#glowGreen)'), opacity: 0 }, G.fxMid);
@@ -1249,7 +1257,6 @@ function updateWhaleShow(t, dt) {
   whale.g.setAttribute('opacity', f2(smooth(0, .8, t) * (1 - smooth(19, 20, t))));
   // 喀喀聲（回聲定位）：越接近獵物越密集
   CLK.forEach((at, i) => cue('clk' + i, at, () => { const h = whaleHead(); sonarArc(h[0], h[1], whale.ang, 30, 300, 1.4, 1.6); }));
-  cue('say1', 2.6, () => say(sub.x + 40, sub.y - 90, '是抹香鯨！', 1.8));
   cue('scat', 4.3, () => { school.scatter = 3; school.sx = whale.x + 150; school.sy = whale.y; });
   // 魷魚：從右邊黑暗中出現，靠近鯨魚的頭，纏住，噴墨逃走
   if (t >= 4 && !squid.on) squid.on = true;
@@ -1270,10 +1277,8 @@ function updateWhaleShow(t, dt) {
     squid.g.setAttribute('transform', `translate(${f1(x)} ${f1(y)}) scale(${f2(Math.abs(squid.face) < .1 ? .1 * Math.sign(squid.face || 1) : squid.face)} 1) rotate(${f1(squid.a)})`);
     squidArms(time);
   }
-  cue('say2', 6.2, () => say(squid.x - 40, squid.y - 60, '大王魷魚！', 1.8));
   [7.3, 8.6, 10, 11.4].forEach((at, i) => cue('hit' + i, at, () => { shake = .5; for (let k = 0; k < 4; k++) spark(squid.x + rand(-40, 40), squid.y + rand(-30, 30), 5); }));
   cue('ink', 12.8, () => { inkBurst(squid.x + 20, squid.y); sfxShow('ink'); });
-  cue('say3', 13.4, () => say(900, 150, '牠噴出墨汁逃走了', 1.8));
   // 探照燈追著鯨魚
   const h = whaleHead();
   beam.aimX = t < 7 ? h[0] : (h[0] + squid.x) / 2; beam.aimY = t < 7 ? h[1] : (h[1] + squid.y) / 2;
@@ -1286,7 +1291,6 @@ function updateBioShow(t, dt) {
   dkShow = .975;
   beam.onT = t < 1.2 || t > 18.6 ? 1 : 0;
   if (t > 1.2 && t < 18.6) beam.onT = 0;
-  cue('say1', .6, () => say(sub.x + 40, sub.y - 90, '關燈，看看深海的光', 1.8));
   // 一道藍色光點的波浪，從左掃到右（被擾動的發光浮游生物）
   if (t > 3 && t < 7.5) { const fx = lerp(-50, 1650, (t - 3) / 4.5); for (let i = 0; i < 3; i++) if (Math.random() < .8) spark(fx + rand(-30, 30), rand(30, 520), rand(3, 6.5)); }
   [5, 9.5, 13.5].forEach((at, i) => cue('siph' + i, at, () => { siph.wave = 0; }));
@@ -1296,7 +1300,6 @@ function updateBioShow(t, dt) {
   if (t > 3 && t < 17.5) for (let k = 0; k < 2; k++) if (Math.random() < .6) spark(rand(0, 1600), rand(20, 540), rand(2.5, 5.5));
   if (t > 12 && t < 16.5 && Math.random() < .5) { const a = t * 2.2, r = 120 + (t - 12) * 60; spark(sub.x + Math.cos(a) * r, sub.y + Math.sin(a) * r * .55, rand(3, 6)); }
   cue('fin', 16.5, () => { for (let k = 0; k < 10; k++) setTimeout(() => burstSparks(rand(150, 1450), rand(80, 460), 16, 80), k * 120); atollas.forEach(A => A.alarm = 2.4); comb.flash = 2.4; siph.wave = 0; });
-  cue('say2', 18.8, () => say(sub.x + 40, sub.y - 90, '開燈！', 1.4));
 }
 
 /* =========================================================
@@ -1454,8 +1457,7 @@ function toLayer(x, y, layer) {
   return { x: x - parallaxX(PX[layer] * mvK()), y };
 }
 function layerPt(e, layer) { if (e.synth) return e.synth; const p = svgPt(e); return toLayer(p.x, p.y, layer); }
-const FACTS = ['這裡大約在海面下 1,500 公尺', '深海生物大多會自己發光', '海雪是從上層飄下來的有機碎屑', '陽光到了 1,000 公尺以下就完全消失', '黑煙囪噴出的熱水超過 300°C', '燈籠魚白天在深海，晚上游上去覓食'];
-let factI = 0, waterClicks = 0;
+let waterClicks = 0;
 const SUB_ACTS = ['strobe', 'sonar', 'arm'];
 function bindAll() {
   onActLater.forEach(([n, label, fn]) => { if (label) clickable(n, label); onAct(n, fn); });
@@ -1464,27 +1466,27 @@ function bindAll() {
     const p = layerPt(e, 'Lmid');
     burstSparks(p.x, p.y, 12, 36); sfx('sparkle');
     if (Math.hypot(p.x - school.x, p.y - school.y) < 200) { school.scatter = 2.2; school.sx = p.x; school.sy = p.y; }
-    if (++waterClicks % 3 === 0) say(p.x, p.y - 30, FACTS[factI++ % FACTS.length], 2.4);
+    if (++waterClicks % 3 === 0) starPop(p.x, p.y - 30);
   });
   // 潛水器：輪流拍照閃光、聲納、機械手臂採樣
   onAct(sub.g, () => {
     const a = SUB_ACTS[sub.act++ % 3];
-    if (a === 'strobe') { strobeK = 1; $('flash').setAttribute('opacity', .35); sfx('strobe'); say(sub.x + 40, sub.y - 90, '拍照！', 1.2); }
-    else if (a === 'sonar') { for (let k = 0; k < 3; k++) setTimeout(() => sonarArc(sub.x, sub.y, 0, 180, 420, 2, 2), k * 550); sfx('sonar'); say(sub.x + 40, sub.y - 90, '深度 1,512 公尺', 1.8); }
-    else { sub.armT = 3.2; sfx('servo'); say(sub.x + 40, sub.y - 90, '機械手臂採集樣本', 1.8); }
+    if (a === 'strobe') { strobeK = 1; $('flash').setAttribute('opacity', .35); sfx('strobe'); starPop(sub.x + 40, sub.y - 90); }
+    else if (a === 'sonar') { for (let k = 0; k < 3; k++) setTimeout(() => sonarArc(sub.x, sub.y, 0, 180, 420, 2, 2), k * 550); sfx('sonar'); starPop(sub.x + 40, sub.y - 90); }
+    else { sub.armT = 3.2; sfx('servo'); starPop(sub.x + 40, sub.y - 90); }
   });
-  onAct(ang.g, () => { ang.snap = 1; ang.flash = 1.6; sfx('snap'); say(ang.x + 60, ang.y - 110, factI % 2 ? '鮟鱇魚用發光的餌引誘獵物' : '餌球裡住著發光細菌', 2); factI++; });
-  atollas.forEach(A => onAct(A.g, () => { A.alarm = 2.6; sfx('alarm'); say(A.x, A.y - 60 * A.s, '冠水母的「防盜警報」', 1.8); }));
-  onAct(comb.g, () => { comb.flash = 2.6; sfx('sparkle'); say(comb.x, comb.y - 60, '櫛板折射出彩虹', 1.6); });
-  onAct(siph.g, () => { siph.wave = 0; sfx('chime'); say(siph.x, siph.y - 30, '管水母是一長串小個體連成的', 2); });
-  onAct(dumbo.g, () => { dumbo.boost = 2.2; dumbo.tx = rand(dumbo.box[0], dumbo.box[2]); dumbo.ty = rand(dumbo.box[1], dumbo.box[3]); dumbo.wt = 6; sfx('flap'); say(dumbo.x, dumbo.y - 50, '小飛象章魚拍動耳朵般的鰭', 1.8); });
-  wormClusters.forEach((C, i) => onAct(C.g, () => { C.rt = 1; C.hold = 2.6; sfx('pop'); say(C.x, C.y - 110, i % 2 ? '管蟲沒有嘴巴，靠體內細菌製造養分' : '管蟲嚇得縮回管子裡', 2); }));
-  VENTS.forEach(V => { clickable(V.g, '黑煙囪熱泉'); onAct(V.g, () => { V.puff = 1.8; shrimps.forEach(Sh => { Sh.vx += rand(-50, 50); Sh.vy += rand(-50, 30); }); sfx('hiss'); say(V.x, V.y - 40, '噴出超過 300°C 的熱水', 1.8); }); });
+  onAct(ang.g, () => { ang.snap = 1; ang.flash = 1.6; sfx('snap'); starPop(ang.x + 60, ang.y - 110); });
+  atollas.forEach(A => onAct(A.g, () => { A.alarm = 2.6; sfx('alarm'); starPop(A.x, A.y - 60 * A.s); }));
+  onAct(comb.g, () => { comb.flash = 2.6; sfx('sparkle'); starPop(comb.x, comb.y - 60); });
+  onAct(siph.g, () => { siph.wave = 0; sfx('chime'); starPop(siph.x, siph.y - 30); });
+  onAct(dumbo.g, () => { dumbo.boost = 2.2; dumbo.tx = rand(dumbo.box[0], dumbo.box[2]); dumbo.ty = rand(dumbo.box[1], dumbo.box[3]); dumbo.wt = 6; sfx('flap'); starPop(dumbo.x, dumbo.y - 50); });
+  wormClusters.forEach((C, i) => onAct(C.g, () => { C.rt = 1; C.hold = 2.6; sfx('pop'); starPop(C.x, C.y - 110); }));
+  VENTS.forEach(V => { clickable(V.g, '黑煙囪熱泉'); onAct(V.g, () => { V.puff = 1.8; shrimps.forEach(Sh => { Sh.vx += rand(-50, 50); Sh.vy += rand(-50, 30); }); sfx('hiss'); starPop(V.x, V.y - 40); }); });
   crabs.forEach(C => onAct(C.g, () => { C.fast = 2; C.tx = C.x < (C.a + C.b) / 2 ? C.b : C.a; C.wait = 0; sfx('scuttle'); }));
-  seapigs.forEach(P => onAct(P.g, () => { P.wait = 0; P.dir *= -1; P.boost = 3; sfx('squish'); say(P.x, P.y - 50, '海豬：會走路的深海海參', 1.8); }));
-  onAct(isopod.g, () => { isopod.curl = 1; sfx('thud'); say(isopod.x, isopod.y - 50, '大王具足蟲', 1.4); });
-  onAct(whale.g, () => { sfx('clicks'); say(whale.x, whale.y - 80, '抹香鯨能潛到 2,000 公尺深', 1.8); });
-  onAct(squid.g, () => { sfx('whoosh'); say(squid.x, squid.y - 60, '牠的眼睛像餐盤一樣大', 1.8); });
+  seapigs.forEach(P => onAct(P.g, () => { P.wait = 0; P.dir *= -1; P.boost = 3; sfx('squish'); starPop(P.x, P.y - 50); }));
+  onAct(isopod.g, () => { isopod.curl = 1; sfx('thud'); starPop(isopod.x, isopod.y - 50); });
+  onAct(whale.g, () => { sfx('clicks'); starPop(whale.x, whale.y - 80); });
+  onAct(squid.g, () => { sfx('whoosh'); starPop(squid.x, squid.y - 60); });
   // 滑鼠：探照燈跟著轉；快速劃過海水時，發光浮游生物被擾動而閃光
   svg.addEventListener('pointermove', e => {
     const p = svgPt(e), sp = Math.hypot(p.x - mouse.lx, p.y - mouse.ly);
