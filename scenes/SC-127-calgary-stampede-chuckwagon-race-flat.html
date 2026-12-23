@@ -1059,11 +1059,14 @@ function shootStar(x, y) {
   })();
 }
 function say(x, y, text, sec = 2.2) {
+  $('bubbles').querySelectorAll('.bubble').forEach(b => b.remove());   // 一次只留一句
   const g = el('g', { class: 'bubble', transform: `translate(${clamp(x, 140, 1460)} ${clamp(y, 34, 560)})` }, $('bubbles'));
   const w = text.length * 16 + 28;
   el('rect', { x: -w / 2, y: -18, width: w, height: 36, rx: 18 }, g); el('text', {}, g).textContent = text;
   setTimeout(() => g.remove(), sec * 1000);
 }
+const sayI = {};
+const nextLine = (k, arr) => { sayI[k] = ((sayI[k] ?? -1) + 1) % arr.length; return arr[sayI[k]]; };
 function onAct(node, fn) {
   node.addEventListener('click', e => { e.stopPropagation(); fn(e); });
   node.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn(e); } });
@@ -1074,19 +1077,19 @@ const svgPt = e => { const r = $('scene').getBoundingClientRect(); return e.clie
 /* ---------------- ⑤ 互動：點擊 ---------------- */
 let torchK = 0, wheelBoost = 0, dropKick = 0, roofFlash = 0;
 const clop = () => sfx(t => [0, .22, .5, .72].forEach(k => noiseBurst(t + k, .05, .06, 900)));
-wagons.forEach((w, i) => onAct(w.g, () => { w.fidget = 1.4; clop(); const p = w.pos || { cx: 0, y: 0 }; sparkle(p.cx, p.y - 36, 8, 18); }));
+wagons.forEach((w, i) => onAct(w.g, () => { w.fidget = 1.4; clop(); const p = w.pos || { cx: 0, y: 0 }; say(p.cx, p.y - 60, nextLine('wagon', [`${TEAM[i][2]} 號篷車：一輛車由四匹馬拉`, '先繞過桶子，再衝上賽道'])); }));
 riders.forEach(r => onAct(r.g, () => { r.fidget = 1.4; clop(); const p = r.pos || { cx: 0, y: 0 }; sparkle(p.cx, p.y - 36, 8, 18); }));
-onAct(barrelHit, () => { sparkle(STAGE[1][0] - 205, 400, 8, 18); sfx(t => noiseBurst(t, .12, .05, 500)); });
-onAct(towerHit, () => { torchK = 8; sfx(t => noiseBurst(t, 1.2, .04, 700, 'lowpass')); sparkle(TWX, 78, 8, 18); });
-onAct(domeHit, () => { sparkle(610, 296, 8, 20); });
-onAct(cityHit, () => sparkle(1000, 184, 8, 18));
+onAct(barrelHit, () => { sparkle(STAGE[1][0] - 205, 400, 8, 18); say(800, 370, nextLine('barrel', ['開跑時篷車要繞過這些桶子', '撞倒桶子會被罰秒'])); sfx(t => noiseBurst(t, .12, .05, 500)); });
+onAct(towerHit, () => { torchK = 8; sfx(t => noiseBurst(t, 1.2, .04, 700, 'lowpass')); say(TWX, 54, nextLine('tower', ['卡加利塔：1968 年完工，大約 191 公尺高', '塔頂的火炬只在特別的日子點燃'])); });
+onAct(domeHit, () => { sparkle(610, 296, 8, 20); say(610, 250, nextLine('dome', ['鞍形屋頂的體育館：1983 年啟用', '屋頂從側面看就像一個馬鞍'])); });
+onAct(cityHit, () => say(1000, 160, nextLine('city', ['牛仔節期間，到處都有免費的鬆餅早餐'])));
 onAct(wheelHit, () => { wheelBoost = 4; sfx(t => [74, 78, 81].forEach((n, i) => tone(hz(n), t + i * .12, .4, .015, sfxBus, 'triangle'))); sparkle(1470, 104, 8, 18); });
 onAct(dropHit, () => { dropKick = 1; sparkle(1343, 134, 8, 18); });
 onAct(mtnHit, () => sparkle(300, 224, 8, 18));
 onAct(crowdHit, () => { fans.forEach(f => { f.cheer = 2 + Math.random() * .8; f.big = f.cheer; }); sparkle(800, 520, 10, 24); sfx(t => { for (let k = 0; k < 8; k++) noiseBurst(t + k * .09, .04, .03, 2600); }); });
 onAct(skyHit, () => { if (darkK > .6) { shootStar(500 + Math.random() * 600, 50 + Math.random() * 70); return; } magpies.forEach(m => m.boost = 2.4); sparkle(800, 134, 8, 18); sfx(t => [0, .14, .28].forEach(k => tone(hz(84), t + k, .07, .008, sfxBus, 'square'))); });
 onAct(roofHit, () => { roofFlash = 1.2; sparkle(800, 84, 8, 18); });
-onAct(trackHit, e => { const p = svgPt(e) || [800, 480]; for (let k = 0; k < 5; k++) puff(p[0] + rnd(-20, 20), p[1], 1); sparkle(p[0], p[1] - 26, 8, 18); sfx(t => noiseBurst(t, .3, .04, 400, 'lowpass')); });
+onAct(trackHit, e => { const p = svgPt(e) || [800, 480]; for (let k = 0; k < 5; k++) puff(p[0] + rnd(-20, 20), p[1], 1); say(p[0], p[1] - 50, nextLine('track', ['被叫作「地獄半英里」'])); sfx(t => noiseBurst(t, .3, .04, 400, 'lowpass')); });
 onAct(infieldHit, () => sparkle(800, 384, 8, 18));
 // 控制列
 $('btnRace').addEventListener('click', () => { ensureAudio(); startRace(); });

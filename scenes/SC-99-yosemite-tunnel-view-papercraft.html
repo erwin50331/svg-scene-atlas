@@ -56,11 +56,11 @@
   --d-hdLt:#e8e0e0; --k-hdLt:#ffc49c; --n-hdLt:#3e4472;
   --d-hdSh:#8a8abc; --k-hdSh:#9a7aa8; --n-hdSh:#1c2048;
   /* —— 花崗岩（酋長岩、大教堂岩） —— */
-  --d-gr:#c9c0b2; --k-gr:#dcb4a6; --n-gr:#393c5e;
-  --d-grLt:#e6ddcc; --k-grLt:#f4cdb2; --n-grLt:#4c5074;
-  --d-grWarm:#e0c29e; --k-grWarm:#f2b490; --n-grWarm:#3c3a5a;
-  --d-grSh:#9a93b4; --k-grSh:#9a789c; --n-grSh:#252846;
-  --d-grDk:#77708c; --k-grDk:#7a5a78; --n-grDk:#1c1e3a;
+  --d-gr:#c9c0b2; --k-gr:#dcb4a6; --n-gr:#484d6d;
+  --d-grLt:#e6ddcc; --k-grLt:#f4cdb2; --n-grLt:#595f82;
+  --d-grWarm:#e0c29e; --k-grWarm:#f2b490; --n-grWarm:#4e4c66;
+  --d-grSh:#9a93b4; --k-grSh:#9a789c; --n-grSh:#33375e;
+  --d-grDk:#77708c; --k-grDk:#7a5a78; --n-grDk:#282a4c;
   /* —— 針葉林（四季常綠，夜色自動算） —— */
   --d-fo1:#33613f; --d-fo2:#4b7f4e; --d-fo3:#234838; --d-foLt:#86a866;
   --d-foFar:#5d7d74; --d-foFar2:#7f9c8c;
@@ -79,16 +79,16 @@
   --d-fallSh:#c4d2e6; --n-fallSh:#4c5684;
   --d-snow:#f7f9fd; --k-snow:#ffe2d2; --n-snow:#8e97bc;
   /* —— 觀景台：石牆、步道、公路、隧道口 —— */
-  --d-wall:#aaa194; --k-wall:#c89a86; --n-wall:#34344e;
-  --d-wallLt:#d2c8b6; --k-wallLt:#f0b896; --n-wallLt:#45466a;
-  --d-wallSh:#7c7488; --n-wallSh:#24243c;
-  --d-walk:#bdb3a2; --k-walk:#d8ac92; --n-walk:#3a3a56;
-  --d-walk2:#a69c8c; --n-walk2:#30304a;
-  --d-road:#5c5d67; --n-road:#22222e;
-  --d-road2:#72737e; --n-road2:#2a2a38;
-  --d-roadLn:#ecd27a; --n-roadLn:#6a6040;
-  --d-roadEdge:#e2ded2; --n-roadEdge:#4a4a5c;
-  --d-tunDk:#22212a; --n-tunDk:#121018;
+  --d-wall:#aaa194; --k-wall:#c89a86; --n-wall:#40425b;
+  --d-wallLt:#d2c8b6; --k-wallLt:#f0b896; --n-wallLt:#515576;
+  --d-wallSh:#7c7488; --n-wallSh:#2e2f4c;
+  --d-walk:#bdb3a2; --k-walk:#d8ac92; --n-walk:#474964;
+  --d-walk2:#a69c8c; --n-walk2:#3d3e56;
+  --d-road:#5c5d67; --n-road:#27293b;
+  --d-road2:#72737e; --n-road2:#303347;
+  --d-roadLn:#ecd27a; --n-roadLn:#6e674b;
+  --d-roadEdge:#e2ded2; --n-roadEdge:#575b74;
+  --d-tunDk:#22212a; --n-tunDk:#13131d;
   --d-manz:#94402c; --d-manzLf:#6c8e5a;
   --d-bloom:#fbf8ef; --d-bark:#6e5040; --d-barkDk:#4a3428; --d-pine:#2c5236; --d-pine2:#447248;
   /* —— 人物 —— */
@@ -706,15 +706,27 @@ function strip(x, y0, y1, w, wob) {
 
 /* ---------------- ② 場景：天空（星星、銀河、紙雲、雲層、雲霧帶） ---------------- */
 const stars = [], clouds = [], rclouds = [], mists = [];
-// 剪紙雲：上緣一顆顆圓弧，底部平平的，下面墊一條陰影色
-function cloudHTML(w, h, cls = 'cloud', sh = 'cloudSh') {
-  const n = Math.max(3, Math.round(w / 46));
-  let d = `M${f1(-w / 2)} 0`;
-  for (let i = 0; i < n; i++) {
-    const x0 = -w / 2 + i * w / n, x1 = x0 + w / n, hh = h * (.45 + .55 * Math.sin((i + .5) / n * Math.PI)) * (i % 2 ? .86 : 1);
-    d += ` C${f1(x0 - 4)} ${f1(-hh * 1.3)} ${f1(x1 + 4)} ${f1(-hh * 1.3)} ${f1(x1)} 0`;
+// 雲的輪廓：一整朵，上緣鼓起幾團、底部平緩（以底邊中央為原點）；k 換不同的雲形
+const puffR = (i, k) => { const v = Math.sin((i + 1) * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
+function puffD(w, h, n, k) {
+  const ws = [0]; for (let i = 0; i < n; i++) ws.push(ws[i] + (i === 0 || i === n - 1 ? .55 : 1) * (.75 + puffR(i, k) * .6));
+  let px = -w / 2, py = 0, d = `M${px.toFixed(1)} 0`;
+  for (let i = 1; i <= n; i++) {
+    const t = ws[i] / ws[n], x = -w / 2 + w * t, y = i === n ? 0 : -h * .66 * Math.pow(Math.sin(Math.PI * t), .8) * (.72 + .5 * puffR(i + 20, k));
+    const r = Math.hypot(x - px, y - py) * .54;
+    d += `A${r.toFixed(1)} ${r.toFixed(1)} 0 0 1 ${x.toFixed(1)} ${y.toFixed(1)}`; px = x; py = y;
   }
-  return `<path d="${d}Z" ${F(cls)}/><path d="M${f1(-w / 2 + 8)} -3H${f1(w / 2 - 8)}" ${S(sh, 6)} stroke-linecap="round"/>`;
+  return d + `C${(w * .52).toFixed(1)} ${(h * .2).toFixed(1)} ${(w * .18).toFixed(1)} ${(h * .12).toFixed(1)} 0 ${(h * .1).toFixed(1)}S${(-w * .53).toFixed(1)} ${(h * .22).toFixed(1)} ${(-w / 2).toFixed(1)} 0Z`;
+}
+// 雲底的陰影：貼著底邊的一條起伏
+function puffShD(w, h) {
+  return `M${(-w / 2 + 3).toFixed(1)} 0Q${(-w * .36).toFixed(1)} ${(-h * .2).toFixed(1)} ${(-w * .2).toFixed(1)} ${(-h * .05).toFixed(1)}Q${(-w * .06).toFixed(1)} ${(-h * .26).toFixed(1)} ${(w * .1).toFixed(1)} ${(-h * .06).toFixed(1)}Q${(w * .26).toFixed(1)} ${(-h * .24).toFixed(1)} ${(w / 2 - 3).toFixed(1)} 0C${(w * .5).toFixed(1)} ${(h * .18).toFixed(1)} ${(w * .18).toFixed(1)} ${(h * .11).toFixed(1)} 0 ${(h * .09).toFixed(1)}S${(-w * .5).toFixed(1)} ${(h * .2).toFixed(1)} ${(-w / 2 + 3).toFixed(1)} 0Z`;
+}
+// 剪紙雲：一整朵雲形的紙，底下墊一條陰影色
+let cloudN = 0;
+function cloudHTML(w, h, cls = 'cloud', sh = 'cloudSh') {
+  const k = cloudN++, H = h * 1.25;
+  return `<path d="${puffD(w, H, Math.max(5, Math.round(w / 52)), k)}" ${F(cls)}/><path d="${puffShD(w, H)}" ${F(sh)} opacity=".75"/>`;
 }
 function drawSky() {
   for (let k = 0; k < 3; k++) {
@@ -743,13 +755,13 @@ function drawSky() {
   el('rect', { x: -40, y: 0, width: 1680, height: 420, class: 'f-rcloud', opacity: .7 }, $('overcast'));
   for (let i = 0; i < 7; i++) {
     const w = srand(420, 620), h = srand(46, 70);
-    const g = paper($('overcast'), cloudHTML(w, h, 'rcloud', 'cloudSh'), 2);
+    const g = paper($('overcast'), cloudHTML(w, h * 1.5, 'rcloud', 'rcloud'), 2);
     rclouds.push({ el: g, x: -200 + i * 290 + srand(-40, 40), y: srand(60, 220), sp: srand(5, 9) });
   }
   // 雲霧帶：暴風雪後放晴時，一條條白紙雲纏在岩壁半腰
   for (let i = 0; i < 6; i++) {
     const w = srand(380, 560), h = srand(18, 26);
-    const g = paper($('mistBands'), `<rect x="${f1(-w / 2)}" y="${f1(-h / 2)}" width="${f1(w)}" height="${f1(h)}" rx="${f1(h / 2)}" ${F('mist')}/><rect x="${f1(-w / 2 + 40)}" y="${f1(-h / 2 - 9)}" width="${f1(w * .5)}" height="${f1(h * .8)}" rx="${f1(h * .4)}" ${F('mist')}/>`, 2);
+    const g = paper($('mistBands'), `<path d="${puffD(w, h * 1.5, 9, i + 50)}" ${F('mist')}/><path d="${puffShD(w * .9, h)}" ${F('cloudSh')} opacity=".3"/>`, 2);
     mists.push({ el: g, x: srand(-100, 1700), y: [190, 250, 300, 220, 330, 270][i], sp: srand(4, 9) * (i % 2 ? -1 : 1) });
   }
 }
@@ -863,7 +875,7 @@ function drawCathedral() {
   // 新娘面紗瀑布：白色紙條一層層疊成的水簾，從懸谷缺口落下，風吹時整條往旁邊飄
   const b = $('bridal');
   const fg = el('g', {}, b);
-  hit(fg, '新娘面紗瀑布：落差約 188 公尺');
+  hit(fg, '新娘面紗瀑布，188 公尺');
   fg.id = 'fallHit';
   el('rect', { x: 1170, y: 256, width: 46, height: 150, fill: 'transparent' }, fg);
   fall.g = el('g', {}, fg);
@@ -892,7 +904,7 @@ const horse = { amt: 0, fire: 0 };
 function drawElCap() {
   const g = $('elcap');
   const c = el('g', {}, g);
-  hit(c, '酋長岩：從谷底拔起約 900 公尺的花崗岩巨壁');
+  hit(c, '酋長岩，約 900 公尺高');
   c.id = 'capHit';
   // 岩壁：底色紙板 → 受光面 → 一縱條一縱條的暖色與淡紫色帶 → 深色水痕 → 右邊「鼻子」稜線後的背光面
   let s = `<path d="${poly(ELCAP)}" ${F('gr')}/>`;
@@ -1544,7 +1556,7 @@ function applyTime(force) {
   morning = smooth(5.8, 7.2, h) * (1 - smooth(9.5, 11.5, h));
   for (const k in PAIRS) {
     const o = PAIRS[k], d = dayColor(o);
-    let n = o.nFix; if (!n) { n = mix(d, NB, .66); n[3] = d[3]; }
+    let n = o.nFix; if (!n) { n = mix(d, NB, .42); n[3] = d[3]; }
     let kk = o.kFix; if (!kk) { kk = mix(d, DB, .2); kk[3] = d[3]; }
     let c = mix(d, n, night);
     c = mix(c, kk, dusk * .8);
@@ -2053,7 +2065,7 @@ onAct($('skyHit'), e => {
 });
 onAct($('capHit'), () => {
   sfx(t => [62, 66, 69, 74].forEach((n, i) => glock(t + i * .12, hz(n + 12), .03)));
-  say(250, 160, nextLine('cap', ['酋長岩：從谷底拔起約 900 公尺的花崗岩巨壁', '攀岩者常要在岩壁上過好幾夜，睡在吊掛的帳篷裡', '右邊那道稜線叫「鼻子」，是最有名的攀登路線', '冬天東側會出現細細的馬尾瀑布', '二月黃昏，馬尾瀑布會被夕陽染成火紅']), 2.4);
+  say(250, 160, nextLine('cap', ['酋長岩，約 900 公尺高', '攀岩者會在岩壁上過夜', '那道稜線叫「鼻子」', '冬天東側會出現細細的馬尾瀑布', '二月黃昏會變成火瀑']), 2.4);
 });
 climbers.forEach(c => onAct(c.el, () => {
   c.wave = 2;
@@ -2062,21 +2074,21 @@ climbers.forEach(c => onAct(c.el, () => {
 }));
 onAct($('hdHit'), () => {
   sfx(t => [69, 73, 76, 81].forEach((n, i) => glock(t + i * .12, hz(n + 12), .03)));
-  say(900, 130, nextLine('hd', ['半圓頂：像被切掉一半的花崗岩圓頂', '海拔約 2,695 公尺，是優勝美地的招牌', '夏天可以拉著鋼索爬上頂（要先抽籤申請）', '有月亮的晚上，月亮常從它旁邊升起']), 2.4);
+  say(900, 130, nextLine('hd', ['半圓頂：像被切掉一半的花崗岩圓頂', '半圓頂，海拔 2,695 公尺', '夏天可以拉鋼索爬上去', '有月亮的晚上，月亮常從它旁邊升起']), 2.4);
 });
 onAct($('farRange'), () => { sfx(t => whoosh(t, .03)); say(720, 230, nextLine('far', ['雲歇峰：在半圓頂後面，比它還高', '更遠的是內華達山脈，冬天山頂積雪']), 2.2); });
 onAct($('cathHit'), () => { sfx(t => click(t, .05)); say(1080, 120, nextLine('cath', ['大教堂岩：新娘面紗瀑布就在它旁邊', '岩壁一層層剝落，是花崗岩的節理']), 2.2); });
 onAct($('fallHit'), () => {
   fall.gust = 3; fall.rbBoost = (T.t * 24 > 9 && T.t * 24 < 18 && wx.rain < .3) ? 1 : 0;
   sfx(splash);
-  say(1200, 230, nextLine('fall', ['新娘面紗瀑布：落差約 188 公尺', '風一吹，水花往旁邊飄，像一條白紗', '春天融雪時水量最大，午後常出現彩虹', '一年四季都有水，秋天也不會乾']), 2.4);
+  say(1200, 230, nextLine('fall', ['新娘面紗瀑布，188 公尺', '風一吹，水花往旁邊飄，像一條白紗', '午後常出現彩虹', '一年四季都有水，秋天也不會乾']), 2.4);
 });
 onAct($('portal'), () => {
   // 從隧道再開出一台車（車道上有空位才會出來）
   const c0 = cars.filter(c => c.lane === 0).sort((a, b) => b.x - a.x)[0];
   if (c0 && c0.x > 1560) c0.x = 1600;
   sfx(tunnelEcho);
-  say(1500, 420, nextLine('tun', ['瓦沃納隧道：1933 年通車', '一開出隧道，整個山谷突然出現在眼前', '隧道長約 1.3 公里']), 2.2);
+  say(1500, 420, nextLine('tun', ['瓦沃納隧道：1933 年通車', '一出隧道就是整個山谷', '隧道長約 1.3 公里']), 2.2);
 });
 cars.forEach(c => onAct(c.g, () => {
   c.boost = 2;

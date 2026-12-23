@@ -1076,6 +1076,7 @@ function setAmbience() {
 
 /* ---------------- ⑤ 互動：小泡泡 ---------------- */
 function say(x, y, text, sec = 2.3) {
+  $('bubbles').querySelectorAll('.bubble').forEach(b => b.remove());   // 一次只留一句
   if (!isFinite(x) || !isFinite(y)) { x = 800; y = 200; }
   const g = el('g', { class: 'bubble', transform: `translate(${clamp(x, 140, 1460)} ${clamp(y, 34, 560)})` }, $('bubbles'));
   const w = text.length * 16 + 28;
@@ -1093,22 +1094,22 @@ const PENTA = [69, 71, 73, 76, 78, 81];
 SAIL_HITS.forEach((h, i) => onAct(h, () => {
   if (show.on) { busyMsg(); return; }
   const s = SAILS[i];
-  if (lightsK < .2) { return; }
+  if (lightsK < .2) { say(s.cx, s.base - s.h - 20, darkK < .5 ? '風帆上的白色瓦片超過一百萬片' : '燈光節的投影晚上 6 點才開始'); return; }
   setSailMode(s, (s.mode + 1) % 6); progT = 0;
   chime(PENTA[i % 6]);
 }));
 onAct(skyHit, () => sparkle(800, 134, 8, 18));
-onAct(batHit, () => { BATS.forEach(b => b.scare = 1.5); sparkle(BATS[0].x, BATS[0].y + 30 + 24, 8, 18); sfx(t => squeak(t)); });
+onAct(batHit, () => { BATS.forEach(b => b.scare = 1.5); say(BATS[0].x, BATS[0].y + 30, '灰頭狐蝠出門覓食了', 1.8); sfx(t => squeak(t)); });
 onAct(cityHit, () => { sparkle(180, 204, 8, 18); WINS.forEach(w => w.__tw = Math.random() * 2); });
 onAct(towerHit, () => { chime(81); sparkle(295, 87, 8, 18); });
-onAct(bridgeHit, () => { if (show.on) { busyMsg(); return; } archChase = 5; sparkle(1150, 144, 8, 18); sfx(t => [69, 73, 76, 81].forEach((n, i) => bell(hz(n), t + i * .12, .9, .02, sfxBus))); });
+onAct(bridgeHit, () => { if (show.on) { busyMsg(); return; } archChase = 5; say(1150, 120, '海港大橋：大家叫它「衣架」'); sfx(t => [69, 73, 76, 81].forEach((n, i) => bell(hz(n), t + i * .12, .9, .02, sfxBus))); });
 BOATS.forEach(b => onAct(b.hit, () => {
   if (b.kind === 'ferry') { b.horn = 1; sparkle(b.x, b.y - 60 * b.s + 14, 8, 18); sfx(t => horn(t)); }
   else { b.zoom = 3; sparkle(b.x, b.y - 6, 8, 18); sfx(t => noiseBurst(t, .8, .04, 300, 'lowpass')); }
 }));
 onAct(waterHit, e => sparkle(800, 444, 8, 18));
 GULLS.forEach(g => onAct(g.hit, () => { if (g.fly) return; g.fly = .001; sfx(t => squawk(t)); }));
-CROWD.forEach(p => onAct(p.hit, () => { p.upT = 3; sparkle(p.x, p.y - 120 * p.s + 24, 8, 18); sfx(t => noiseBurst(t, .05, .05, 4000, 'highpass')); }));
+CROWD.forEach(p => onAct(p.hit, () => { p.upT = 3; say(p.x, p.y - 120 * p.s, pick(['好漂亮！', '拍一張！', '風帆換顏色了', '有點冷，戴好毛帽']), 1.6); sfx(t => noiseBurst(t, .05, .05, 4000, 'highpass')); }));
 let figBoost = 0;
 onAct(figHit, () => { figBoost = 3; sparkle(160, 144, 8, 18); [76, 81, 85].forEach((n, i) => setTimeout(() => chime(n), i * 120)); });
 // 控制列
