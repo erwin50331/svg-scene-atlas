@@ -159,7 +159,8 @@ body.kbd #scene [tabindex]:focus{outline:2px solid #ffd65a;outline-offset:3px}
 #scene .noHit{pointer-events:none}
 #scene .edge{fill:none;stroke:rgba(255,255,255,.22);stroke-width:1.3;stroke-linejoin:round}
 #scene .cut{fill:none;stroke:rgba(0,0,0,.18);stroke-width:1.2;stroke-linecap:round}
-#scene .twk{fill:#fff4c8;stroke:rgba(122,82,20,.55);stroke-width:.8;pointer-events:none}
+#scene .bubble path{fill:#fffdf4;stroke:rgba(0,0,0,.25);stroke-width:1.5}
+#scene .bubble text{fill:#2a2a22;font:700 15px var(--font-ui);text-anchor:middle;dominant-baseline:central}
 </style>
 <style id="pure-art">
 /* =========================================================
@@ -1270,18 +1271,12 @@ function setWeather(i) {
 /* ---- 小工具：補間、對話泡泡、粒子、聲波圈 ---- */
 const tweens = [];
 function tween(dur, fn, done) { tweens.push({ t: 0, dur, fn, done }); }
-/* 點到物件時的回應：一小圈星光往外散開，畫面上不冒說明文字 */
-function starPop(x, y) {
-  x = clamp(x, 24, 1576); y = clamp(y, 24, 576);
-  for (let i = 0; i < 7; i++) {
-    const a = i / 7 * Math.PI * 2 + Math.random() * .6, d = 14 + Math.random() * 16, s = .7 + Math.random() * .6;
-    const p = el('path', { d: 'M0 -6L1.4 -1.4L6 0L1.4 1.4L0 6L-1.4 1.4L-6 0L-1.4 -1.4Z', class: 'twk', opacity: 0 }, $('say'));
-    tween(.75 + Math.random() * .3, k => {
-      const q = 1 - (1 - k) * (1 - k);
-      p.setAttribute('transform', `translate(${(x + Math.cos(a) * d * q).toFixed(1)} ${(y + Math.sin(a) * d * q).toFixed(1)}) scale(${(s * Math.sin(Math.PI * Math.min(1, k * 1.15 + .05))).toFixed(2)}) rotate(${(k * 50).toFixed(0)})`);
-      p.setAttribute('opacity', Math.sin(Math.PI * Math.min(1, k + .08)).toFixed(2));
-    }, () => p.remove());
-  }
+function say(x, y, text, dur = 1.6) {
+  const g = el('g', { class: 'bubble', transform: `translate(${f1(clamp(x, 70, 1530))} ${f1(Math.max(30, y))})` }, $('say'));
+  const w = text.length * 15 + 26;
+  el('path', { d: `M${-w / 2} -16H${w / 2}Q${w / 2 + 8} -16 ${w / 2 + 8} -8V8Q${w / 2 + 8} 16 ${w / 2} 16H8L0 26L-8 16H${-w / 2}Q${-w / 2 - 8} 16 ${-w / 2 - 8} 8V-8Q${-w / 2 - 8} -16 ${-w / 2} -16Z` }, g);
+  el('text', {}, g).textContent = text;
+  tween(dur, k => g.setAttribute('opacity', f1(k < .1 ? k * 10 : k > .85 ? (1 - k) / .15 : 1)), () => g.remove());
 }
 const parts = [];
 function particle(x, y, fill, vx, vy, life, r, o = {}) {
@@ -1529,7 +1524,7 @@ const SFX = {
   boing(t) { const o = osc('triangle', 180, t, .6, envG(t, .005, .6, .2)); o.frequency.linearRampToValueAtTime(320, t + .12); o.frequency.linearRampToValueAtTime(220, t + .3); },
   chirp(t) { for (let i = 0; i < 5; i++) { const tt = t + i * .12; const o = osc('sine', 2800, tt, .07, envG(tt, .005, .07, .08)); o.frequency.exponentialRampToValueAtTime(4200, tt + .06); } },
   bats(t) { for (let i = 0; i < 6; i++) { const tt = t + Math.random() * .8; osc('sine', 5200 + Math.random() * 1500, tt, .03, envG(tt, .002, .03, .04)); } },
-  starPop(t) { [2093, 2637, 3136, 3520].forEach((f, i) => osc('sine', f, t + i * .1, .4, envG(t + i * .1, .003, .4, .06))); },
+  twinkle(t) { [2093, 2637, 3136, 3520].forEach((f, i) => osc('sine', f, t + i * .1, .4, envG(t + i * .1, .003, .4, .06))); },
   wind(t) { const f = nz(t, 2.2, 500, .18, 'bandpass', .8); f.frequency.setValueAtTime(300, t); f.frequency.linearRampToValueAtTime(900, t + 1); f.frequency.linearRampToValueAtTime(300, t + 2.2); },
   snore(t) { [0, 1].forEach(k => { const o = osc('sawtooth', 70, t + k * .9, .5, envG(t + k * .9, .2, .4, .05)); }); }
 };
@@ -1559,7 +1554,7 @@ const mouse = { x: 800, y: 300, in: false };
 function monkeyJump(M) {
   if (M.jump) return;
   if (M.palm) { // 藍猴：伸手摘油棕果吃
-    M.eat = 2.2; sfx('monkey'); starPop(M.x, M.y - 50); return;
+    M.eat = 2.2; sfx('monkey'); say(M.x, M.y - 50, '喀滋喀滋', 1.2); return;
   }
   const free = M.spots.map((s, i) => i).filter(i => i !== M.si && !monkeys.some(o => o !== M && o.si === i && o.spots === M.spots));
   if (!free.length || M.type === 'redtail') { M.hop = .6; sfx('monkey'); return; }
@@ -1983,10 +1978,10 @@ function bindAll() {
   onAct(eagle.g, () => sfx('eagle'));
   onAct($('fallG'), () => { fallBoost = 3; sfx('splash'); for (let i = 0; i < 16; i++) particle(1105 + rand(-10, 10), 350, 'var(--water)', rand(-80, 80), rand(-200, -80), 1, rand(2, 3.5)); });
   onAct($('moundG'), () => { sfx('buzz'); for (let i = 0; i < 22; i++) particle(1248 + rand(-20, 20), 410 + rand(0, 30), 'var(--termite)', rand(-70, 70), rand(-120, -40), rand(2, 3.4), 2.2, { g: -8, drag: 1 }); });
-  onAct(figCrown, e => { const p = svgPoint(e); sfx('rustle'); for (let i = 0; i < 6; i++) particle(p.x + rand(-30, 30), p.y + rand(0, 20), pick(['var(--fig-1)', 'var(--fig-2)']), rand(-20, 20), rand(-20, 20), 1.6, 4); leavesFall(4, p.x - 40, p.x + 40, p.y); setTimeout(() => { sfx('grunt'); starPop(mom.x, mom.y - 80); }, 900); });
+  onAct(figCrown, e => { const p = svgPoint(e); sfx('rustle'); for (let i = 0; i < 6; i++) particle(p.x + rand(-30, 30), p.y + rand(0, 20), pick(['var(--fig-1)', 'var(--fig-2)']), rand(-20, 20), rand(-20, 20), 1.6, 4); leavesFall(4, p.x - 40, p.x + 40, p.y); setTimeout(() => { sfx('grunt'); say(mom.x, mom.y - 80, '嗯嗯！好甜', 1.4); }, 900); });
   onAct(alpha.g, () => { if (show.on) return; alpha.drum = .25; drumHit(false); sfx('thump'); });
   onAct(mom.g, () => { baby.prev = baby.state; baby.state = (baby.state + 1) % 3; baby.t = 0; sfx('squeak'); });
-  onAct(fisher.g, () => { if (show.on) return; fisher.cycle = 3.4; fisher.fast = 2; sfx('crunch'); setTimeout(() => starPop(fisher.x - 20, fisher.y - 80), 800); });
+  onAct(fisher.g, () => { if (show.on) return; fisher.cycle = 3.4; fisher.fast = 2; sfx('crunch'); setTimeout(() => say(fisher.x - 20, fisher.y - 80, '白蟻好吃', 1.3), 800); });
   onAct(swinger.g, () => { swinger.amp = .75; swinger.jumpReq = true; sfx('hoot'); });
   monkeys.forEach(M => onAct(M.g, () => monkeyJump(M)));
   onAct(bushbuck.g, () => { if (bushbuck.run > 0) return; bushbuck.run = 9; sfx('bark'); });

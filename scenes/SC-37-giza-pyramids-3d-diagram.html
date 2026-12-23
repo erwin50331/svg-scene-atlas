@@ -169,7 +169,6 @@ body.kbd #scene [tabindex]:focus{outline:2px dashed #2f6f8a;outline-offset:3px}
 #scene .bubble text{fill:var(--label-fg);font:700 14px var(--font-ui);text-anchor:middle;dominant-baseline:central}
 #scene .room{cursor:pointer}
 #scene .room:hover{filter:brightness(1.6)}
-#scene .twk{fill:#fff4c8;stroke:rgba(122,82,20,.55);stroke-width:.8;pointer-events:none}
 </style>
 </head>
 <body>
@@ -1350,20 +1349,6 @@ function say(x, y, text, dur = 1.8) {
   el('text', {}, g).textContent = text;
   tween(dur, k => g.setAttribute('opacity', f1(k < .1 ? k * 10 : k > .85 ? (1 - k) / .15 : 1)), () => g.remove());
 }
-
-/* 點到物件時的回應：一小圈星光往外散開，畫面上不冒說明文字 */
-function starPop(x, y) {
-  x = clamp(x, 24, 1576); y = clamp(y, 24, 576);
-  for (let i = 0; i < 7; i++) {
-    const a = i / 7 * Math.PI * 2 + Math.random() * .6, d = 14 + Math.random() * 16, s = .7 + Math.random() * .6;
-    const p = el('path', { d: 'M0 -6L1.4 -1.4L6 0L1.4 1.4L0 6L-1.4 1.4L-6 0L-1.4 -1.4Z', class: 'twk', opacity: 0 }, $('say'));
-    tween(.75 + Math.random() * .3, k => {
-      const q = 1 - (1 - k) * (1 - k);
-      p.setAttribute('transform', `translate(${(x + Math.cos(a) * d * q).toFixed(1)} ${(y + Math.sin(a) * d * q).toFixed(1)}) scale(${(s * Math.sin(Math.PI * Math.min(1, k * 1.15 + .05))).toFixed(2)}) rotate(${(k * 50).toFixed(0)})`);
-      p.setAttribute('opacity', Math.sin(Math.PI * Math.min(1, k + .08)).toFixed(2));
-    }, () => p.remove());
-  }
-}
 const parts = [];
 function particle(x, y, fill, vx, vy, life, r, o = {}) {
   const n = el('circle', { r, fill, cx: 0, cy: 0 }, $('fx'));
@@ -1957,31 +1942,31 @@ function bindAll() {
   $('skyHit').addEventListener('click', e => { userGesture = true; ensureAudio(); const p = svgPoint(e); skyClick(p.x, p.y); });
   onAct($('groundHit'), e => { const p = svgPoint(e); sandPuff(p.x, p.y, 7); sfx('puff'); });
   // 金字塔
-  onAct(K.g, () => { if (build.on) return; toggleCut(); sfx('slide'); starPop(K.cx, K.C.A[1] - 30); });
+  onAct(K.g, () => { if (build.on) return; toggleCut(); sfx('slide'); say(K.cx, K.C.A[1] - 30, K.cut ? '剖開看內部' : '合上', 1.2); });
   ROOMS.forEach(R => onAct(R.node, () => {
     R.node.style.filter = 'brightness(2.2)'; setTimeout(() => R.node.style.filter = '', 900);
     const a = R.anchor; say(a[0], a[1] - 34, R.info, 2.8); sfx('echo');
   }));
   onAct(PYR.khafre.g, () => { showDims('khafre'); sfx('shimmer'); const C = PYR.khafre.C; sparkle(C.A[0], C.A[1] + 20, 10, 'var(--casing)'); });
   onAct(PYR.menkaure.g, () => { showDims('menkaure'); sfx('tape'); });
-  queens.forEach(Qp => onAct(Qp.g, () => { starPop(Qp.C.A[0], Qp.C.A[1] - 26); sfx('tape'); }));
+  queens.forEach(Qp => onAct(Qp.g, () => { say(Qp.C.A[0], Qp.C.A[1] - 26, '王后與王族的小金字塔', 1.8); sfx('tape'); }));
   onAct(SPH.g, () => { showDims('sphinx'); sfx('gong'); });
-  onAct(SPH.temple, () => { starPop(780, 470); sfx('gong'); });
+  onAct(SPH.temple, () => { say(780, 470, '花崗岩巨石，一塊重達數十噸', 2.2); sfx('gong'); });
   // 人與動物
-  onAct(camels.lead.g, () => { starPop(camels.lead.x, 384); sfx('wave'); });
+  onAct(camels.lead.g, () => { say(camels.lead.x, 384, pick(['你好！', '歡迎來吉薩！']), 1.4); sfx('wave'); });
   camels.list.forEach(C => onAct(C.g, () => { if (C.kneel > 0) return; C.kneel = 2.6; sfx('grunt'); }));
   horses.list.forEach(Hh => onAct(Hh.g, () => { if (Hh.rear > 0) return; Hh.rear = 1.4; Hh.fast = 3.2; sfx('whinny'); setTimeout(() => sfx('hooves'), 1300); }));
-  walkers.list.forEach(P => onAct(P.g, () => { P.wave = 1.4; sfx('wave'); starPop(P.x, P.y - 52); }));
+  walkers.list.forEach(P => onAct(P.g, () => { P.wave = 1.4; sfx('wave'); say(P.x, P.y - 52, pick(['哈囉！', '好壯觀！', '太熱了…']), 1.4); }));
   cars.list.forEach(V => onAct(V.g, () => {
-    if (V.kind === 'bus') { V.stop = 1.6; starPop(V.x, V.y - 62); sfx('chime'); }
-    else { starPop(V.x, V.y - 50); sfx('bell'); }
+    if (V.kind === 'bus') { V.stop = 1.6; say(V.x, V.y - 62, pick(['下一站：全景觀景台', '下一站：孟卡拉', '下一站：卡夫拉']), 2); sfx('chime'); }
+    else { say(V.x, V.y - 50, '叮鈴，借過', 1.4); sfx('bell'); }
   }));
-  onAct(guideG, () => { guideG.talk = 2.4; starPop(1030, 500); sfx('wave'); });
-  onAct(vendor.wrap, () => { vendor.hop = 1.2; starPop(1150, 510); sfx('jingle'); });
-  onAct(pinch.g, () => { flash(.4); sfx('shutter'); starPop(540, 500); });
+  onAct(guideG, () => { guideG.talk = 2.4; say(1030, 500, pick(['大金字塔蓋了大約 20 年', '人面獅身像面朝東方', '這邊走，跟緊旗子！']), 2.4); sfx('wave'); });
+  onAct(vendor.wrap, () => { vendor.hop = 1.2; say(1150, 510, pick(['小金字塔要不要？', '明信片、頭巾！']), 1.6); sfx('jingle'); });
+  onAct(pinch.g, () => { flash(.4); sfx('shutter'); say(540, 500, '捏到塔尖了！', 1.5); });
   onAct(dog.g, () => { dog.awake = 2.4; sfx('bark'); });
   onAct(seatsG, () => { audience.forEach(a => a.setAttribute('opacity', .95)); setTimeout(() => { if (!show.on) audience.forEach(a => a.setAttribute('opacity', 0)); }, 1800); sfx('clap'); });
-  onAct(PANO.g, () => { flash(.45); sfx('shutter'); starPop(70, 392); });
+  onAct(PANO.g, () => { flash(.45); sfx('shutter'); say(70, 392, '三座金字塔都入鏡！', 1.6); });
   kites.forEach(B => onAct(B.g, () => { B.away = 2.5; sfx('kite'); }));
   // 滑鼠標註
   svg.addEventListener('pointermove', e => {

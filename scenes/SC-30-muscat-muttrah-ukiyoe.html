@@ -209,8 +209,9 @@ body.kbd #scene [tabindex]:focus{outline:2px solid #fff3cc;outline-offset:3px}
 #scene .ln{stroke:var(--line);stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
 #scene .ln2{stroke:var(--line);stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
 #scene .lnT{stroke:var(--line);stroke-width:1;stroke-linejoin:round;stroke-linecap:round}
+#scene .bubble path{fill:#fffaf0;stroke:#2b2622;stroke-width:1.6}
+#scene .bubble text{fill:#2b2622;font:700 15px var(--font-ui);text-anchor:middle;dominant-baseline:central}
 @media (prefers-reduced-motion: reduce){ .panel button{transition:none} }
-#scene .twk{fill:#ffe08a;stroke:#2c2a33;stroke-width:.8;pointer-events:none}
 </style>
 </head>
 <body>
@@ -1555,18 +1556,12 @@ function setWeather(i) {
 /* ---- 小工具：補間、對話泡泡、粒子 ---- */
 const tweens = [];
 function tween(dur, fn, done) { tweens.push({ t: 0, dur, fn, done }); }
-/* 點到物件時的回應：一小圈星光往外散開，畫面上不冒說明文字 */
-function starPop(x, y) {
-  x = clamp(x, 24, 1576); y = clamp(y, 24, 576);
-  for (let i = 0; i < 7; i++) {
-    const a = i / 7 * Math.PI * 2 + Math.random() * .6, d = 14 + Math.random() * 16, s = .7 + Math.random() * .6;
-    const p = el('path', { d: 'M0 -6L1.4 -1.4L6 0L1.4 1.4L0 6L-1.4 1.4L-6 0L-1.4 -1.4Z', class: 'twk', opacity: 0 }, $('say'));
-    tween(.75 + Math.random() * .3, k => {
-      const q = 1 - (1 - k) * (1 - k);
-      p.setAttribute('transform', `translate(${(x + Math.cos(a) * d * q).toFixed(1)} ${(y + Math.sin(a) * d * q).toFixed(1)}) scale(${(s * Math.sin(Math.PI * Math.min(1, k * 1.15 + .05))).toFixed(2)}) rotate(${(k * 50).toFixed(0)})`);
-      p.setAttribute('opacity', Math.sin(Math.PI * Math.min(1, k + .08)).toFixed(2));
-    }, () => p.remove());
-  }
+function say(x, y, text, dur = 1.8) {
+  const g = el('g', { class: 'bubble', transform: `translate(${f1(clamp(x, 110, 1490))} ${f1(Math.max(30, y))})` }, $('say'));
+  const w = [...text].reduce((s, ch) => s + (ch.charCodeAt(0) > 255 ? 15 : 8.4), 0) + 26;
+  el('path', { d: `M${f1(-w / 2)} -16H${f1(w / 2)}V16H8L0 26L-8 16H${f1(-w / 2)}Z` }, g);
+  el('text', {}, g).textContent = text;
+  tween(dur, k => g.setAttribute('opacity', f1(k < .1 ? k * 10 : k > .85 ? (1 - k) / .15 : 1)), () => g.remove());
 }
 const parts = [];
 function particle(x, y, fill, vx, vy, life, r, o = {}) {
@@ -1923,29 +1918,29 @@ function bindAll() {
   clouds.forEach(c => onAct(c.g, () => { c.rain = 2.4; sfx('rain'); }));
   $('skyHit').addEventListener('click', e => { userGesture = true; ensureAudio(); const p = svgPoint(e); if (p.y < 420) skyClick(p.x, p.y); });
   onAct(burnerG, () => {
-    sfx('whoosh'); starPop(110, 100);
+    sfx('whoosh'); say(110, 100, '里亞姆公園的大香爐', 2);
     for (let i = 0; i < 4; i++) setTimeout(() => smokeCurl(74 + rand(-6, 6), 124, 1.4), i * 260);
     tween(2, k => burnerGlow.setAttribute('opacity', f1(Math.max(smooth(.5, 1, night), Math.sin(k * Math.PI)))));
   });
-  onAct(fortG, () => { sfx('flag'); fortFlag.wave = 2.5; starPop(250, 148); });
-  watchTowers.forEach(W => onAct(W.g, () => { sfx('lantern'); W.L.force = true; setTimeout(() => W.L.force = false, 2600); starPop(W.x, W.y - 70); }));
+  onAct(fortG, () => { sfx('flag'); fortFlag.wave = 2.5; say(250, 148, '穆特拉堡：16 世紀的海防堡壘', 2.2); });
+  watchTowers.forEach(W => onAct(W.g, () => { sfx('lantern'); W.L.force = true; setTimeout(() => W.L.force = false, 2600); say(W.x, W.y - 70, '山頭的瞭望塔', 1.6); }));
   onAct(mosqueG, () => {
     pigeonsSit.forEach(p => p.away = 6);
     flock(790, 370, 6, 0, 'f-pigeon lnT');
     sfx('flap');
   });
   onAct(gateG, () => {
-    sfx('lantern'); starPop(1005, 262);
+    sfx('lantern'); say(1005, 262, '穆特拉市集：香料、銀器、乳香', 2.2);
     gateLanterns.forEach((l, i) => { l.sw = 2.4 + i * .2; l.L.force = true; setTimeout(() => l.L.force = false, 3000); });
   });
-  onAct(marketG, () => { sfx('gull'); starPop(1384, 340); flock(1380, 380, 7); });
+  onAct(marketG, () => { sfx('gull'); say(1384, 340, '今天的魚很新鮮！', 1.8); flock(1380, 380, 7); });
   onAct(kahwa, () => {
-    sfx('pour'); starPop(930, 400);
+    sfx('pour'); say(930, 400, 'Kahwa 配椰棗', 1.8);
     tween(1.4, k => kahwa.pot.setAttribute('transform', `translate(2 -24) rotate(${f1(Math.sin(k * Math.PI) * 50)} 0 -6)`));
     for (let i = 0; i < 5; i++) particle(930 + 10 + rand(-2, 2), 462, 'url(#steamBall)', rand(-6, 6), rand(-26, -16), 1.8, 2.4, { g: -3, grow: 7, op: .9 });
   });
   onAct(incense, () => {
-    sfx('whoosh'); starPop(1070, 400);
+    sfx('whoosh'); say(1070, 400, '乳香 Lubān', 1.8);
     incense.burners.forEach((b, i) => setTimeout(() => smokeCurl(b.x, b.y - 4, 1.2), i * 200));
   });
   onAct(catG, () => { catWag = 1.4; sfx('meow'); });
@@ -1956,22 +1951,22 @@ function bindAll() {
   }));
   roadLanes.forEach(L => L.list.forEach(C => onAct(C.g, () => {
     C.honk = 1.6; sfx('beep');
-    starPop(C.x, L.y - 42);
+    say(C.x, L.y - 42, C.type === 'taxi' ? 'Taxi？' : pick(['嗶嗶！', '借過！']), 1.3);
   })));
   boatLanes.forEach(L => L.list.forEach(B => onAct(B.g, () => {
-    if (B.cruise) { sfx('oud'); starPop(B.x, L.y - 150 * L.k); B.wave = 2; }
+    if (B.cruise) { sfx('oud'); say(B.x, L.y - 150 * L.k, 'Marhaba！歡迎上船', 1.8); B.wave = 2; }
     else { B.boost = 2.6; sfx('engine'); }
   })));
   onAct(dhow.g, () => {
     if (show.on && show.kind === 'sail') return;
-    sfx('bell'); starPop(dhow.x, 300);
+    sfx('bell'); say(dhow.x, 300, '傳統木帆船，船身是柚木', 2);
     dhow.wave = 2.4;
   });
   onAct(heron.g, () => { if (heron.fly) return; heron.fly = 1; heron.t = 0; sfx('heron'); });
   lanes.forEach(L => L.list.forEach(w => onAct(w.g, () => {
     sfx('chime');
     w.wave = 1.4;
-    starPop(w.x, L.y - 62 * w.kk);
+    say(w.x, L.y - 62 * w.kk, w.kind === 'fisher' ? '黃鰭鮪魚，剛上岸！' : w.kind === 'tourist' ? '好美的海灣！' : pick(['As-salamu alaykum！', 'Marhaba！', '你好！']), 1.6);
   })));
   // 海面點擊與滑鼠漣漪
   svg.addEventListener('click', e => {

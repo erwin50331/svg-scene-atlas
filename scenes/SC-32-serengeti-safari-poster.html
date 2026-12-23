@@ -147,7 +147,8 @@ body.kbd #scene [tabindex]:focus{outline:2px solid #fff3cc;outline-offset:3px}
 /* ---------- SVG 內的樣式 ---------- */
 #scene .clickable{cursor:pointer}
 #scene .noHit{pointer-events:none}
-#scene .twk{fill:#fff4c8;stroke:rgba(122,82,20,.55);stroke-width:.8;pointer-events:none}
+#scene .bubble path{fill:#fff8e8;stroke:#3a2a1a;stroke-width:1.5}
+#scene .bubble text{fill:#3a2a1a;font:700 15px var(--font-ui);text-anchor:middle;dominant-baseline:central}
 </style>
 </head>
 <body>
@@ -519,6 +520,7 @@ const $ = id => document.getElementById(id);
 const root = document.documentElement;
 const svg = $('scene');
 const rand = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -1029,18 +1031,12 @@ function setWeather(i) {
 /* ---- 小工具：補間、對話泡泡、粒子、塵土 ---- */
 const tweens = [];
 function tween(dur, fn, done) { tweens.push({ t: 0, dur, fn, done }); }
-/* 點到物件時的回應：一小圈星光往外散開，畫面上不冒說明文字 */
-function starPop(x, y) {
-  x = clamp(x, 24, 1576); y = clamp(y, 24, 576);
-  for (let i = 0; i < 7; i++) {
-    const a = i / 7 * Math.PI * 2 + Math.random() * .6, d = 14 + Math.random() * 16, s = .7 + Math.random() * .6;
-    const p = el('path', { d: 'M0 -6L1.4 -1.4L6 0L1.4 1.4L0 6L-1.4 1.4L-6 0L-1.4 -1.4Z', class: 'twk', opacity: 0 }, $('say'));
-    tween(.75 + Math.random() * .3, k => {
-      const q = 1 - (1 - k) * (1 - k);
-      p.setAttribute('transform', `translate(${(x + Math.cos(a) * d * q).toFixed(1)} ${(y + Math.sin(a) * d * q).toFixed(1)}) scale(${(s * Math.sin(Math.PI * Math.min(1, k * 1.15 + .05))).toFixed(2)}) rotate(${(k * 50).toFixed(0)})`);
-      p.setAttribute('opacity', Math.sin(Math.PI * Math.min(1, k + .08)).toFixed(2));
-    }, () => p.remove());
-  }
+function say(x, y, text, dur = 1.6) {
+  const g = el('g', { class: 'bubble', transform: `translate(${f1(clamp(x, 70, 1530))} ${f1(Math.max(30, y))})` }, $('say'));
+  const w = text.length * 15 + 26;
+  el('path', { d: `M${-w / 2} -16H${w / 2}V16H8L0 26L-8 16H${-w / 2}Z` }, g);
+  el('text', {}, g).textContent = text;
+  tween(dur, k => g.setAttribute('opacity', f1(k < .1 ? k * 10 : k > .85 ? (1 - k) / .15 : 1)), () => g.remove());
 }
 const parts = [];
 function particle(x, y, fill, vx, vy, life, r, o = {}) {
@@ -1462,7 +1458,7 @@ function bindAll() {
   onAct(chee.g, () => { if (chee.state !== 'sit') return; chee.state = 'go'; chee.t = 0; sfx('chirp'); setTimeout(() => sfx('run'), 300); });
   onAct(leo.g, () => { leo.yawn = 2; sfx('yawn'); });
   onAct(rollerB.g, () => { if (rollerB.fly > 0) return; rollerB.fly = 2.2; sfx('roller'); });
-  onAct(jeep.g, () => { jeepFlash(); sfx('shutter'); starPop(jeep.x, jeep.y - 130); });
+  onAct(jeep.g, () => { jeepFlash(); sfx('shutter'); say(jeep.x, jeep.y - 130, pick(['看！長頸鹿！', '拍到了！', '好多牛羚']), 1.4); });
   onAct(balloon.g, () => { balloon.burn = 1.2; balloon.lift = 20; sfx('burner'); });
   wartQ.list.forEach(w => { clickable(w.W.g, '疣豬：點一下全家豎起尾巴加速跑'); onAct(w.W.g, () => { wartQ.list.forEach(o => o.fast = 2.5); sfx('grunt'); }); });
   migQ.list.forEach(w => { clickable(w.W.g, '遷徙的牛羚與斑馬：點一下叫一聲'); onAct(w.W.g, () => sfx(w.W.kind === 'zb' ? 'zebra' : 'honk')); });

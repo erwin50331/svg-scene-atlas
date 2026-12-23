@@ -133,7 +133,8 @@ body.kbd #scene [tabindex]:focus{outline:2px solid #b8402c;outline-offset:3px}
 /* ---------- SVG 內的樣式 ---------- */
 #scene .clickable{cursor:pointer}
 #scene .noHit{pointer-events:none}
-#scene .twk{fill:#c8452e;stroke:none;stroke-width:.8;pointer-events:none}
+#scene .bubble path{fill:#fbf7ec;stroke:#2a2622;stroke-width:1.4}
+#scene .bubble text{fill:#2a2622;font:700 16px var(--font-brush);text-anchor:middle;dominant-baseline:central}
 </style>
 <style id="pure-art">
 /* =========================================================
@@ -1246,18 +1247,12 @@ function setWeather(i) {
 /* ---- 小工具：補間、對話泡泡、粒子、墨暈 ---- */
 const tweens = [];
 function tween(dur, fn, done) { tweens.push({ t: 0, dur, fn, done }); }
-/* 點到物件時的回應：一小圈星光往外散開，畫面上不冒說明文字 */
-function starPop(x, y) {
-  x = clamp(x, 24, 1576); y = clamp(y, 24, 576);
-  for (let i = 0; i < 7; i++) {
-    const a = i / 7 * Math.PI * 2 + Math.random() * .6, d = 14 + Math.random() * 16, s = .7 + Math.random() * .6;
-    const p = el('path', { d: 'M0 -6L1.4 -1.4L6 0L1.4 1.4L0 6L-1.4 1.4L-6 0L-1.4 -1.4Z', class: 'twk', opacity: 0 }, $('say'));
-    tween(.75 + Math.random() * .3, k => {
-      const q = 1 - (1 - k) * (1 - k);
-      p.setAttribute('transform', `translate(${(x + Math.cos(a) * d * q).toFixed(1)} ${(y + Math.sin(a) * d * q).toFixed(1)}) scale(${(s * Math.sin(Math.PI * Math.min(1, k * 1.15 + .05))).toFixed(2)}) rotate(${(k * 50).toFixed(0)})`);
-      p.setAttribute('opacity', Math.sin(Math.PI * Math.min(1, k + .08)).toFixed(2));
-    }, () => p.remove());
-  }
+function say(x, y, text, dur = 1.8) {
+  const g = el('g', { class: 'bubble', transform: `translate(${f1(clamp(x, 70, 1530))} ${f1(Math.max(30, y))})` }, $('say'));
+  const w = text.length * 17 + 24;
+  el('path', { d: `M${-w / 2} -16H${w / 2}Q${w / 2 + 6} -16 ${w / 2 + 6} -10V10Q${w / 2 + 6} 16 ${w / 2} 16H8L0 26L-6 16H${-w / 2}Q${-w / 2 - 6} 16 ${-w / 2 - 6} 10V-10Q${-w / 2 - 6} -16 ${-w / 2} -16Z` }, g);
+  el('text', { x: 0, y: 0 }, g).textContent = text;
+  tween(dur, k => g.setAttribute('opacity', f1(k < .1 ? k * 10 : k > .85 ? (1 - k) / .15 : 1)), () => g.remove());
 }
 const parts = [];
 function particle(x, y, fill, vx, vy, life, r, o = {}) {
@@ -1310,9 +1305,9 @@ function showStep(dt) {
   surge = smooth(0, .18, k) * (1 - smooth(.88, 1, k));
   glowAdd = smooth(.4, .6, k) * (1 - smooth(.85, 1, k)) * .45;
   if (k > .1 && k < .85 && Math.random() < dt * 3.2) spawnFall(Math.random() < .65 ? 0 : 1);
-  if (k > .52) once('cheer', () => { starPop(guide.x + 10, guide.y - 96); raiseCams(1.8); });
-  if (k > .6) once('cheer2', () => { starPop(couple[1].x + 10, couple[1].y - 80); });
-  if (k > .66) once('cheer3', () => { starPop(photog.x + 10, photog.y - 80); tripodFlashT = .5; });
+  if (k > .52) once('cheer', () => { say(guide.x + 10, guide.y - 96, '日出了！', 2.4); raiseCams(1.8); });
+  if (k > .6) once('cheer2', () => { say(couple[1].x + 10, couple[1].y - 80, '好美！', 2); });
+  if (k > .66) once('cheer3', () => { say(photog.x + 10, photog.y - 80, '咔嚓！', 1.4); tripodFlashT = .5; });
   if (show.t >= show.dur) {
     show.on = false; surge = 0; glowAdd = 0; coatMode = null;
     T.auto = autoBefore; $('btnAuto').setAttribute('aria-pressed', String(T.auto));
@@ -1359,8 +1354,8 @@ function gloryStep(dt) {
   const up = k > .28 && k < .82 ? 1 : 0;
   couple[1].arm.setAttribute('transform', `translate(6 -40) rotate(${f1(up ? -150 + wave * 15 : 0)})`);
   gloryShadowArm.setAttribute('d', up ? `M8 6L${f1(22 + wave * 4)} ${f1(-28)}` : 'M8 6L26 40');
-  if (k > .3) once2('g1', () => starPop(couple[1].x + 6, couple[1].y - 82));
-  if (k > .5) once2('g2', () => starPop(couple[0].x - 10, couple[0].y - 78));
+  if (k > .3) once2('g1', () => say(couple[1].x + 6, couple[1].y - 82, '佛光！', 2.2));
+  if (k > .5) once2('g2', () => say(couple[0].x - 10, couple[0].y - 78, '影子在揮手！', 2));
   if (glory.t >= glory.dur) { endGlory(); couple[1].arm.setAttribute('transform', 'translate(6 -40)'); gFired = {}; }
 }
 let gFired = {};
@@ -1756,7 +1751,7 @@ function bindAll() {
   Object.entries(PEAKS).forEach(([key, P]) => onAct(P.g, e => {
     const p = svgPoint(e); inkBloom(p.x, p.y); sfx(key === 'feilai' ? 'knock' : 'pluck');
     const top = P.pts.reduce((a, b) => a[1] < b[1] ? a : b);
-    starPop(top[0], top[1] - (key === 'feilai' ? 110 : 34));
+    say(top[0], top[1] - (key === 'feilai' ? 110 : 34), P.name, 1.8);
     if (key === 'feilai') feilaiWob = 1.4;
   }));
   // 雲海：點一下雲浪湧起、雲從山坳流下
@@ -1764,9 +1759,9 @@ function bindAll() {
   onAct(pine.g, () => { pine.bow = 1; pine.gust = 1.2; sfx('pine'); });
   onAct($('birdsG'), () => { if (birds[0].fly > 0) return; birds.forEach((B, i) => setTimeout(() => B.fly = 2.6, i * 160)); sfx('song'); });
   CAB.cabins.forEach(C => onAct(C.g, () => { C.swing = 1.4; sfx('clank'); }));
-  onAct($('tourG'), () => { flagWave = 1.6; raiseCams(2.2); starPop(guide.x + 12, guide.y - 96); sfx('shutter'); });
-  onAct(guard.g.parentNode, () => { guardT = 2.6; starPop(guard.x, guard.y - 78); sfx('page'); });
-  onAct(photog.g.parentNode, () => { tripodFlashT = .5; sfx('shutter'); starPop(photog.x + 20, photog.y - 80); });
+  onAct($('tourG'), () => { flagWave = 1.6; raiseCams(2.2); say(guide.x + 12, guide.y - 96, pick(['來，大家拍照！', '跟著小旗走喔', '這就是迎客松']), 1.8); sfx('shutter'); });
+  onAct(guard.g.parentNode, () => { guardT = 2.6; say(guard.x, guard.y - 78, pick(['松樹一切安好', '今天風有點大', '枝條狀況良好']), 2); sfx('page'); });
+  onAct(photog.g.parentNode, () => { tripodFlashT = .5; sfx('shutter'); say(photog.x + 20, photog.y - 80, night > .5 ? '拍星空' : pick(['好雲！', '再等一下光']), 1.4); });
   onAct($('coupleG'), () => {
     const used = new Set([...lockG.children].map(n => n.getAttribute('transform')));
     const free = LOCK_SPOTS.filter(p => !used.has(`translate(${f1(p[0])} ${f1(p[1])})`));
@@ -1774,15 +1769,15 @@ function bindAll() {
     const l = addLock(p[0], p[1], true);
     tween(.6, k => l.setAttribute('opacity', f1(k)));
     couple[0].arm.setAttribute('transform', 'translate(6 -40) rotate(-30)'); setTimeout(() => couple[0].arm.setAttribute('transform', 'translate(6 -40)'), 900);
-    starPop(couple[0].x, couple[0].y - 80); sfx('bell');
+    say(couple[0].x, couple[0].y - 80, pick(['永結同心', '一起再來', '鎖好了']), 1.6); sfx('bell');
   });
-  onAct(kid.g.parentNode, () => { kidJump = 1.1; starPop(kid.x + 10, kid.y - 60); sfx('pop'); });
+  onAct(kid.g.parentNode, () => { kidJump = 1.1; say(kid.x + 10, kid.y - 60, pick(['雲在跑！', '好高喔！', '有猴子！']), 1.6); sfx('pop'); });
   [walkT, downT, upT].forEach(Tk => Tk.items.forEach(A => onAct(A.W, () => {
-    if (A.P.porter) { A.pause = 1.2; A.P.flip = !A.P.flip; starPop(A.x, A.y - 74); sfx('creak'); return; }
-    A.pause = .8; starPop(A.x, A.y - (Tk === walkT ? 80 : 66)); sfx('tap');
+    if (A.P.porter) { A.pause = 1.2; A.P.flip = !A.P.flip; say(A.x, A.y - 74, pick(['嘿咻！', '換個肩膀', '再挑一段']), 1.4); sfx('creak'); return; }
+    A.pause = .8; say(A.x, A.y - (Tk === walkT ? 80 : 66), pick(Tk === walkT ? ['你好！', '加油！', '去看日出嗎？'] : Tk === upT ? ['快到了！', '腿好痠', '再一百階'] : ['下山囉', '好累但值得']), 1.4); sfx('tap');
   })));
   onAct($('monkeys'), () => { const b = monkeys.find(M => M.baby); if (b.onBack) { b.onBack = false; } else b.jump = 1.2; sfx('monkey'); });
-  onAct(cleaner.wrap, () => { if (cleaner.drop > 0) return; cleaner.drop = 4; sfx('zip'); setTimeout(() => starPop(1240, cleaner.y - 30), 1700); });
+  onAct(cleaner.wrap, () => { if (cleaner.drop > 0) return; cleaner.drop = 4; sfx('zip'); setTimeout(() => say(1240, cleaner.y - 30, '撿到了！', 1.2), 1700); });
   svg.addEventListener('pointermove', e => { const p = svgPoint(e); mouse.x = p.x; mouse.y = p.y; mouse.in = true; });
   svg.addEventListener('pointerleave', () => { mouse.in = false; });
 

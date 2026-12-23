@@ -157,9 +157,11 @@ body.kbd #scene [tabindex]:focus{outline:2px solid #52f2ff;outline-offset:3px}
 /* ---------- SVG 內的樣式 ---------- */
 #scene .clickable{cursor:pointer}
 #scene .noHit{pointer-events:none}
+#scene .bubble rect{fill:#f6fbff;stroke:#0a7c9e;stroke-width:1.5}
+#scene .bubble path{fill:#f6fbff;stroke:#0a7c9e;stroke-width:1.5}
+#scene .bubble text{fill:#16202a;font:700 15px var(--font-ui);text-anchor:middle;dominant-baseline:central}
 #scene .hudtxt{font:700 13px var(--font-ui);fill:var(--hud)}
 #scene .hudmono{font:600 10px var(--font-mono);fill:var(--hud)}
-#scene .twk{fill:#fff4c8;stroke:rgba(122,82,20,.55);stroke-width:.8;pointer-events:none}
 </style>
 </head>
 <body>
@@ -1261,18 +1263,15 @@ function setWeather(i) {
 /* ---- 小工具：補間、對話泡泡、粒子 ---- */
 const tweens = [];
 function tween(dur, fn, done) { tweens.push({ t: 0, dur, fn, done }); }
-/* 點到物件時的回應：一小圈星光往外散開，畫面上不冒說明文字 */
-function starPop(x, y) {
-  x = clamp(x, 24, 1576); y = clamp(y, 24, 576);
-  for (let i = 0; i < 7; i++) {
-    const a = i / 7 * Math.PI * 2 + Math.random() * .6, d = 14 + Math.random() * 16, s = .7 + Math.random() * .6;
-    const p = el('path', { d: 'M0 -6L1.4 -1.4L6 0L1.4 1.4L0 6L-1.4 1.4L-6 0L-1.4 -1.4Z', class: 'twk', opacity: 0 }, $('say'));
-    tween(.75 + Math.random() * .3, k => {
-      const q = 1 - (1 - k) * (1 - k);
-      p.setAttribute('transform', `translate(${(x + Math.cos(a) * d * q).toFixed(1)} ${(y + Math.sin(a) * d * q).toFixed(1)}) scale(${(s * Math.sin(Math.PI * Math.min(1, k * 1.15 + .05))).toFixed(2)}) rotate(${(k * 50).toFixed(0)})`);
-      p.setAttribute('opacity', Math.sin(Math.PI * Math.min(1, k + .08)).toFixed(2));
-    }, () => p.remove());
-  }
+function say(x, y, text, dur = 1.8) {
+  const w = text.length * 15 + 26;
+  x = clamp(x, w / 2 + 6, 1594 - w / 2); y = clamp(y, 30, 560);
+  const g = el('g', { class: 'bubble', transform: `translate(${f1(x)} ${f1(y)})` }, $('say'));
+  const pop = el('g', {}, g);
+  el('rect', { x: -w / 2, y: -16, width: w, height: 30, rx: 6 }, pop);
+  el('path', { d: 'M-6 13L0 24L6 13Z' }, pop);
+  el('text', { x: 0, y: -1 }, pop).textContent = text;
+  tween(dur, k => { const s = k < .12 ? k / .12 : 1; pop.setAttribute('transform', `scale(${f1(.6 + .4 * s)})`); g.setAttribute('opacity', f1(k > .85 ? (1 - k) / .15 : 1)); }, () => g.remove());
 }
 const parts = [];
 function particle(x, y, fill, vx, vy, life, r, o = {}) {
@@ -1834,6 +1833,8 @@ function stepGrackles(dt, mv) {
 }
 
 /* ---------------- ⑤ 互動：綁定 ---------------- */
+const TRAM_TALK = ['左手邊就是農神五號！', '下一站：任務控制中心', '這枚火箭有 110 公尺長', '看！德州長角牛'];
+const PEOPLE_TALK = ['休士頓，好熱！', '我長大要當太空人', '幫我跟太空梭合照！', '休士頓，我們有麻煩了！', '那架 747 背著太空梭耶'];
 function bindAll() {
   onAct($('sunG'), () => { sunBump = 16; sfx('whoosh'); setTime(21.5); });
   onAct($('moonG'), () => { sfx('whoosh'); setTime(10); });
@@ -1853,9 +1854,9 @@ function bindAll() {
     sfx('console');
     hudScan({ x: 1212, y: 256, w: 368, h: 156 }, ['歷史任務控制中心', '阿波羅 11 號登月', '就在這裡指揮', ['大螢幕：世界地圖', '大螢幕：地球軌道', '大螢幕：月球航線'][scrMode]]);
   });
-  trams.forEach(T2 => onAct(T2.g, () => { sfx('tram'); starPop(T2.x + T2.lane.dir * -100, T2.lane.y - 70); }));
-  walkQ.forEach(Q => Q.list.forEach(w => onAct(w.P.g, () => { w.stopT = 2.2; camFlash(w.x + Q.dir * 8, Q.y - 26); sfx('shutter'); starPop(w.x, Q.y - 70); })));
-  standers.forEach(s => onAct(s.P.g, () => { camFlash(s.x + s.d * 6, s.y - 22); sfx('shutter'); starPop(s.x, s.y - 62); }));
+  trams.forEach(T2 => onAct(T2.g, () => { sfx('tram'); say(T2.x + T2.lane.dir * -100, T2.lane.y - 70, pick(TRAM_TALK), 2); }));
+  walkQ.forEach(Q => Q.list.forEach(w => onAct(w.P.g, () => { w.stopT = 2.2; camFlash(w.x + Q.dir * 8, Q.y - 26); sfx('shutter'); say(w.x, Q.y - 70, pick(PEOPLE_TALK)); })));
+  standers.forEach(s => onAct(s.P.g, () => { camFlash(s.x + s.d * 6, s.y - 22); sfx('shutter'); say(s.x, s.y - 62, pick(PEOPLE_TALK)); }));
   longhorns.forEach(L => onAct(L.g, () => { L.toss = 1.2; L.graze = 0; sfx('moo'); }));
   egrets.forEach(E => onAct(E.g, () => { if (E.fly <= 0) { E.fly = 2.4; sfx('flap'); } }));
   deers.forEach(D => onAct(D.g, () => { if (D.bound > 0) return; D.bound = 1; D.tx = D.x - D.range[0] > D.range[1] - D.x ? D.range[0] : D.range[1]; sfx('hooves'); }));

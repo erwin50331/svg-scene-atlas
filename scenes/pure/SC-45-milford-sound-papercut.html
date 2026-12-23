@@ -164,8 +164,9 @@ body.kbd #scene [tabindex]:focus{outline:2px solid #dff4ff;outline-offset:3px}
 #scene .mesh path{fill:currentColor}
 #scene .shd{fill:#000;opacity:.24}
 #scene .hil{fill:#fff;opacity:.2}
+#scene .bubble path{fill:rgba(10,16,34,.86);stroke:rgba(150,190,255,.8);stroke-width:1.4}
+#scene .bubble text{fill:#f0f6ff;font:700 15px var(--font-ui);text-anchor:middle;dominant-baseline:central}
 #scene .flow{fill:none;stroke:var(--fall);stroke-linecap:butt}
-#scene .twk{fill:#fff4c8;stroke:rgba(122,82,20,.55);stroke-width:.8;pointer-events:none}
 </style>
 <style id="pure-art">
 /* =========================================================
@@ -1369,18 +1370,12 @@ let drizzle = null;
 /* ---- 小工具：補間、對話泡泡、粒子（水花） ---- */
 const tweens = [];
 function tween(dur, fn, done) { tweens.push({ t: 0, dur, fn, done }); }
-/* 點到物件時的回應：一小圈星光往外散開，畫面上不冒說明文字 */
-function starPop(x, y) {
-  x = clamp(x, 24, 1576); y = clamp(y, 24, 576);
-  for (let i = 0; i < 7; i++) {
-    const a = i / 7 * Math.PI * 2 + Math.random() * .6, d = 14 + Math.random() * 16, s = .7 + Math.random() * .6;
-    const p = el('path', { d: 'M0 -6L1.4 -1.4L6 0L1.4 1.4L0 6L-1.4 1.4L-6 0L-1.4 -1.4Z', class: 'twk', opacity: 0 }, $('say'));
-    tween(.75 + Math.random() * .3, k => {
-      const q = 1 - (1 - k) * (1 - k);
-      p.setAttribute('transform', `translate(${(x + Math.cos(a) * d * q).toFixed(1)} ${(y + Math.sin(a) * d * q).toFixed(1)}) scale(${(s * Math.sin(Math.PI * Math.min(1, k * 1.15 + .05))).toFixed(2)}) rotate(${(k * 50).toFixed(0)})`);
-      p.setAttribute('opacity', Math.sin(Math.PI * Math.min(1, k + .08)).toFixed(2));
-    }, () => p.remove());
-  }
+function say(x, y, text, dur = 2) {
+  const g = el('g', { class: 'bubble', transform: `translate(${f1(clamp(x, 120, 1480))} ${f1(clamp(y, 50, 540))})` }, $('say'));
+  const w = text.length * 15 + 28;
+  el('path', { d: `M${-w / 2} -16H${w / 2}V12H8L0 22L-8 12H${-w / 2}Z` }, g);
+  el('text', { x: 0, y: -2 }, g).textContent = text;
+  tween(dur, k => g.setAttribute('opacity', f1(win(0, .08, .85, 1, k))), () => g.remove());
 }
 const pools = new Map();
 function spray(parent, x, y, n, o = {}) {
@@ -1744,7 +1739,7 @@ function bindAll() {
   onAct($('moonG'), () => setTime(11));
   clouds.forEach(c => onAct(c.g, () => { drizzle = { x: c.x + 20, y: c.y + 30, t: 4 }; sfx('drizzle'); }));
   // 主教冠峰：山頂聚起一圈雲帽
-  onAct(mitre.g, () => { capT = 6; sfx('cap'); starPop(440, 140); });
+  onAct(mitre.g, () => { capT = 6; sfx('cap'); say(440, 140, '主教冠峰：海拔 1692 公尺', 2.4); });
   onAct(pemb.g, () => { glintT = 2.4; sfx('glacier'); });
   falls.forEach(F => onAct(F.g, () => surge(F)));
   onAct(terminal, () => { termFlash = 2.4; sfx('chime'); wharfPeople.forEach(p => p.wave = 1.6); lighting(); });
@@ -1771,9 +1766,9 @@ function bindAll() {
   onAct(kea.g, () => { if (kea.fly > 0) return; kea.fly = 5; kea.ft = 0; sfx('kea'); });
   // 人
   onAct(photog.g, () => { photog.flash.setAttribute('opacity', .9); tween(.3, k => photog.flash.setAttribute('opacity', f1(.9 * (1 - k)))); sfx('shutter'); });
-  couple.forEach(p => onAct(p.g, () => { couple.forEach(q => q.wave = 1.8); starPop(p.x, p.y - 60); sfx('pop'); }));
+  couple.forEach(p => onAct(p.g, () => { couple.forEach(q => q.wave = 1.8); say(p.x, p.y - 60, '哇，山好高！', 1.8); sfx('pop'); }));
   onAct(kid.g, () => { if (kid.throwT > 0) return; kid.throwT = 1.6; sfx('skip'); setTimeout(skipStone, 300); });
-  walkers.forEach(p => onAct(p.g, () => { p.swat = 1.4; starPop(p.x, p.y - 64); sfx('swat'); }));
+  walkers.forEach(p => onAct(p.g, () => { p.swat = 1.4; say(p.x, p.y - 64, '沙蠅好多！', 1.6); sfx('swat'); }));
   // 空中
   onAct(plane.g, () => { plane.wag = 1.6; sfx('plane'); });
   onAct(heli.g, () => { heli.wob = 1.6; sfx('heli'); });

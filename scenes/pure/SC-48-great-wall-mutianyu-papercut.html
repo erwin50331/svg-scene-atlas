@@ -155,7 +155,8 @@ body.kbd #scene [tabindex]:focus{outline:2px solid #fff0dc;outline-offset:3px}
 #scene .mesh path[class=""]{fill:currentColor}
 #scene .shd{fill:#000;opacity:.22}
 #scene .hil{fill:#fff;opacity:.2}
-#scene .twk{fill:#fff4c8;stroke:rgba(122,82,20,.55);stroke-width:.8;pointer-events:none}
+#scene .bubble path{fill:rgba(30,18,14,.88);stroke:rgba(255,190,140,.8);stroke-width:1.4}
+#scene .bubble text{fill:#fff4ea;font:700 15px var(--font-ui);text-anchor:middle;dominant-baseline:central}
 </style>
 <style id="pure-art">
 /* =========================================================
@@ -1421,18 +1422,12 @@ function updateLeaves(dt) {
 /* ---- 小工具：補間、對話泡泡、火花粒子 ---- */
 const tweens = [];
 function tween(dur, fn, done) { tweens.push({ t: 0, dur, fn, done }); }
-/* 點到物件時的回應：一小圈星光往外散開，畫面上不冒說明文字 */
-function starPop(x, y) {
-  x = clamp(x, 24, 1576); y = clamp(y, 24, 576);
-  for (let i = 0; i < 7; i++) {
-    const a = i / 7 * Math.PI * 2 + Math.random() * .6, d = 14 + Math.random() * 16, s = .7 + Math.random() * .6;
-    const p = el('path', { d: 'M0 -6L1.4 -1.4L6 0L1.4 1.4L0 6L-1.4 1.4L-6 0L-1.4 -1.4Z', class: 'twk', opacity: 0 }, $('say'));
-    tween(.75 + Math.random() * .3, k => {
-      const q = 1 - (1 - k) * (1 - k);
-      p.setAttribute('transform', `translate(${(x + Math.cos(a) * d * q).toFixed(1)} ${(y + Math.sin(a) * d * q).toFixed(1)}) scale(${(s * Math.sin(Math.PI * Math.min(1, k * 1.15 + .05))).toFixed(2)}) rotate(${(k * 50).toFixed(0)})`);
-      p.setAttribute('opacity', Math.sin(Math.PI * Math.min(1, k + .08)).toFixed(2));
-    }, () => p.remove());
-  }
+function say(x, y, text, dur = 2) {
+  const g = el('g', { class: 'bubble', transform: `translate(${f1(clamp(x, 120, 1480))} ${f1(clamp(y, 50, 540))})` }, $('say'));
+  const w = text.length * 15 + 28;
+  el('path', { d: `M${-w / 2} -16H${w / 2}V12H8L0 22L-8 12H${-w / 2}Z` }, g);
+  el('text', { x: 0, y: -2 }, g).textContent = text;
+  tween(dur, k => g.setAttribute('opacity', f1(win(0, .08, .85, 1, k))), () => g.remove());
 }
 // 把圖層裡的座標換成畫面座標（泡泡要跟著視差與鏡頭）
 function scr(layerKey, x, y) {
@@ -1715,7 +1710,7 @@ function onAct(node, fn) {
 }
 const ptOf = e => e.synth || svgPt(e);
 function lightTower(T) { if (!T.beacon) return; T.beacon.on = 1; T.beacon.timer = 6; }
-function starPopAt(layerKey, x, y) { const [X, Y] = scr(layerKey, x, y); starPop(X, Y); }
+function bubbleAt(layerKey, x, y, text, dur) { const [X, Y] = scr(layerKey, x, y); say(X, Y, text, dur); }
 function bindAll() {
   // 天空：白天飛來一群雨燕，夜晚出現流星
   onAct($('skyHit'), e => {
@@ -1737,7 +1732,7 @@ function bindAll() {
     const p = ptOf(e); let best = gondolas[0], bd = 1e9;
     gondolas.forEach(G => { const d = Math.hypot(G.x - p.x, G.y - p.y); if (d < bd) { bd = d; best = G; } });
     best.swing = 2.4; best.wave = 2; sfx('cable');
-    starPopAt('Lvalley', best.x, best.y - 6);
+    bubbleAt('Lvalley', best.x, best.y - 6, pick(['好高喔！', '看到長城了！', '風景好美！']), 1.8);
   });
   onAct(chairG, () => { chairs.forEach(C => C.kick = 2); sfx('cable'); });
   onAct(sledG, e => {
@@ -1746,19 +1741,19 @@ function bindAll() {
     if (!best) best = sleds.find(S => S.u < 0) || sleds[0];
     if (best.u < 0) { best.u = 0; best.wait = 0; }
     best.boost = 2.5; sfx('whoosh');
-    starPopAt('Lvalley', best.x || 300, (best.y || 260) - 8);
+    bubbleAt('Lvalley', best.x || 300, (best.y || 260) - 8, '咻～', 1.2);
   });
   // 人
-  onAct(guide.p.g, () => { guide.p.wave = 2; guide.stop = 2; sfx('flag'); starPopAt('Lnear', guide.x, guide.y - 56); walkers.filter(w => w.kind === 'tour').forEach(w => w.stop = 2); });
-  onAct(hiker.p.g, () => { hiker.stop = 2.2; hiker.p.wave = 1.2; sfx('step'); starPopAt('Lnear', hiker.x, hiker.y - 60); });
-  onAct(kid.p.g, () => { kid.p.hop = 1; sfx('jump'); starPopAt('Lnear', kid.x, kid.y - 40); kid.v = 46; setTimeout(() => kid.v = 30, 2500); });
-  onAct(elder.p.g, () => { elder.stop = 2.5; sfx('pop'); starPopAt('Lnear', elder.x, elder.y - 56); });
+  onAct(guide.p.g, () => { guide.p.wave = 2; guide.stop = 2; sfx('flag'); bubbleAt('Lnear', guide.x, guide.y - 56, '跟緊我喔，這段很陡！', 2); walkers.filter(w => w.kind === 'tour').forEach(w => w.stop = 2); });
+  onAct(hiker.p.g, () => { hiker.stop = 2.2; hiker.p.wave = 1.2; sfx('step'); bubbleAt('Lnear', hiker.x, hiker.y - 60, '呼……台階好陡！', 2); });
+  onAct(kid.p.g, () => { kid.p.hop = 1; sfx('jump'); bubbleAt('Lnear', kid.x, kid.y - 40, '我先到！', 1.4); kid.v = 46; setTimeout(() => kid.v = 30, 2500); });
+  onAct(elder.p.g, () => { elder.stop = 2.5; sfx('pop'); bubbleAt('Lnear', elder.x, elder.y - 56, '慢慢爬，不著急', 2); });
   walkers.filter(w => w.kind === 'tour' || w.kind === 'tour2' || w.kind === 'parent').forEach(w => onAct(w.p.g, () => { w.stop = 1.6; w.p.wave = 1.2; sfx('shutter'); flashAt(w.x + w.dir * 8 * w.s, w.y - 40 * w.s); }));
-  couple.forEach(p => onAct(p.g, () => { couple.forEach(q => q.wave = 1.8); sfx('shutter'); flashAt(couple[0].x + 10, couple[0].y - 52); starPopAt('Lnear', 644, couple[0].y - 70); }));
-  const sell = () => { vendor.wave = 1.6; sfx('can'); starPopAt('Lnear', 770, vendor.y - 56); };
+  couple.forEach(p => onAct(p.g, () => { couple.forEach(q => q.wave = 1.8); sfx('shutter'); flashAt(couple[0].x + 10, couple[0].y - 52); bubbleAt('Lnear', 644, couple[0].y - 70, '一、二、三，耶！', 1.8); }));
+  const sell = () => { vendor.wave = 1.6; sfx('can'); bubbleAt('Lnear', 770, vendor.y - 56, '礦泉水、冰紅茶喔！', 2); };
   onAct(vendor.g, sell); onAct(cooler, sell);
   onAct(photog.g, () => { photog.flash.setAttribute('opacity', .9); tween(.3, k => photog.flash.setAttribute('opacity', f1(.9 * (1 - k)))); sfx('shutter'); });
-  onAct(summit.g, () => { summit.wave = 2.2; summit.hop = 1; sfx('zheng'); starPopAt('Lnear', summit.x, summit.y - 58); });
+  onAct(summit.g, () => { summit.wave = 2.2; summit.hop = 1; sfx('zheng'); bubbleAt('Lnear', summit.x, summit.y - 58, '我爬上來了！', 1.8); });
   // 動物
   onAct(squirrel.g, () => {
     if (squirrel.sit > 0) { squirrel.tx = clamp(squirrel.x + (Math.random() < .5 ? -1 : 1) * rand(50, 90), 250, 520); squirrel.sit = 0; squirrel.wait = 0; }

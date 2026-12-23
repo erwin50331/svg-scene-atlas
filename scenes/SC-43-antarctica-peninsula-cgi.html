@@ -167,13 +167,14 @@ body.kbd #scene [tabindex]:focus{outline:2px solid #dff4ff;outline-offset:3px}
 /* ---------- SVG 內的樣式 ---------- */
 #scene .clickable{cursor:pointer}
 #scene .noHit{pointer-events:none}
+#scene .bubble path{fill:rgba(14,20,28,.82);stroke:rgba(220,240,255,.6);stroke-width:1}
+#scene .bubble text{fill:#f0f8ff;font:700 15px var(--font-ui);text-anchor:middle;dominant-baseline:central}
 #scene .screen{mix-blend-mode:screen}
 #scene .soft{mix-blend-mode:soft-light}
 #scene .f-facel{fill:var(--face-l)}
 #scene .f-facer{fill:var(--face-r)}
 #scene .f-facel2{fill:var(--face-l2)}
 #scene .f-facer2{fill:var(--face-r2)}
-#scene .twk{fill:#fff4c8;stroke:rgba(122,82,20,.55);stroke-width:.8;pointer-events:none}
 </style>
 </head>
 <body>
@@ -1477,18 +1478,12 @@ let flurry = null;      // 點雲飄下的小雪：{x, t}
 /* ---- 小工具：補間、對話泡泡、粒子（水花、冰屑） ---- */
 const tweens = [];
 function tween(dur, fn, done) { tweens.push({ t: 0, dur, fn, done }); }
-/* 點到物件時的回應：一小圈星光往外散開，畫面上不冒說明文字 */
-function starPop(x, y) {
-  x = clamp(x, 24, 1576); y = clamp(y, 24, 576);
-  for (let i = 0; i < 7; i++) {
-    const a = i / 7 * Math.PI * 2 + Math.random() * .6, d = 14 + Math.random() * 16, s = .7 + Math.random() * .6;
-    const p = el('path', { d: 'M0 -6L1.4 -1.4L6 0L1.4 1.4L0 6L-1.4 1.4L-6 0L-1.4 -1.4Z', class: 'twk', opacity: 0 }, $('say'));
-    tween(.75 + Math.random() * .3, k => {
-      const q = 1 - (1 - k) * (1 - k);
-      p.setAttribute('transform', `translate(${(x + Math.cos(a) * d * q).toFixed(1)} ${(y + Math.sin(a) * d * q).toFixed(1)}) scale(${(s * Math.sin(Math.PI * Math.min(1, k * 1.15 + .05))).toFixed(2)}) rotate(${(k * 50).toFixed(0)})`);
-      p.setAttribute('opacity', Math.sin(Math.PI * Math.min(1, k + .08)).toFixed(2));
-    }, () => p.remove());
-  }
+function say(x, y, text, dur = 1.8) {
+  const g = el('g', { class: 'bubble', transform: `translate(${f1(clamp(x, 90, 1510))} ${f1(clamp(y, 50, 540))})` }, $('say'));
+  const w = text.length * 15 + 28;
+  el('path', { d: `M${-w / 2} -16H${w / 2}V12H8L0 22L-8 12H${-w / 2}Z`, rx: 6 }, g);
+  el('text', { x: 0, y: -2 }, g).textContent = text;
+  tween(dur, k => g.setAttribute('opacity', f1(win(0, .1, .8, 1, k))), () => g.remove());
 }
 const pools = new Map();
 function spray(parent, x, y, n, o = {}) {
@@ -2026,7 +2021,7 @@ function postcard() {
   el('rect', { x: -6, y: -4, width: 12, height: 8, fill: '#fffaf0', stroke: '#c8282a', 'stroke-width': .8 }, c);
   el('rect', { x: 2, y: -3, width: 3, height: 3, fill: '#3a7ac8' }, c);
   tween(2.6, k => { c.setAttribute('transform', `translate(${f1(1299 - k * 300)} ${f1(410 - Math.sin(k * Math.PI) * 120 - k * 60)}) rotate(${f1(k * 360)})`); c.setAttribute('opacity', f1(1 - smooth(.75, 1, k))); }, () => c.remove());
-  starPop(1299, 360);
+  say(1299, 360, '寄一張南極明信片！', 2.2);
 }
 /* ---- 企鵝陸陸續續跳水：走到浮冰左邊緣 → 停一下 → 往前撲進海裡 → 海豚式跳水游一圈 → 從水裡跳回浮冰 ---- */
 function diveAll(byClick) {

@@ -164,9 +164,10 @@ body.kbd #scene [tabindex]:focus{outline:2px solid var(--ui-accent);outline-offs
 /* ---------- SVG 內的樣式 ---------- */
 #scene .clickable{cursor:pointer}
 #scene .noHit{pointer-events:none}
+#scene .bubble rect{fill:var(--paper-white);stroke:var(--ink);stroke-width:1.5}
+#scene .bubble text{fill:var(--ink);font:700 15px var(--font-ui);text-anchor:middle;dominant-baseline:central}
 #scene .shadowCopy, #scene .shadowCopy *{fill:var(--shadow)!important;stroke:var(--shadow)!important;pointer-events:none}
 #scene .sign text{font:800 11px var(--font-ui);letter-spacing:.06em;text-anchor:middle;dominant-baseline:central}
-#scene .twk{fill:#fff4c8;stroke:rgba(122,82,20,.55);stroke-width:.8;pointer-events:none}
 </style>
 </head>
 <body>
@@ -603,6 +604,7 @@ const WL = 452;         // 停泊木船的吃水線
 const BOAT_Y = 502;     // 遊船航道（往右，在前）
 const KAYAK_Y = 476;    // 獨木舟航道（往右，在後；遊行時不會被岸上的人擋住）
 const rand = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 let seed = 20261129;    // 固定亂數：每次開啟構圖一樣
@@ -861,14 +863,14 @@ function drawFarQuay() {
       <circle cx="0" cy="-102" r="7" fill="none" class="s-hull-1" stroke-width="4"/>
       <path d="M-32 -30 Q-28 0 0 2 Q28 0 32 -30 L38 -22 L34 -38 L22 -32 L28 -28 Q22 -8 0 -8 Q-22 -8 -28 -28 L-22 -32 L-34 -38 L-38 -22Z"/>
     </g>`;
-  onAct(a, () => { sfx('shipbell'); starPop(60, B - 150); });
+  onAct(a, () => { sfx('shipbell'); say(60, B - 150, '紀念二戰中殉職的丹麥水手', 2.2); });
   // 木屋小攤
   farStallInfo.forEach(([x, name, line], i) => {
     const g = frag($('farStalls'), hutSVG(58, 40, i % 3 === 0 ? (name.includes('gløgg') ? 'GLØGG' : name.includes('æble') ? 'ÆBLESKIVER' : 'JUL') : '', true), { transform: `translate(${x} ${B + 26})`, class: 'clickable', tabindex: 0, role: 'button', 'aria-label': '聖誕市集木屋：' + name });
     // 攤位上的商品小色點
     for (let k = 0; k < 6; k++) el('circle', { cx: f1(-22 + k * 9), cy: f1(-19), r: 2.4, style: `fill:var(--${['knit-1', 'knit-2', 'knit-4', 'heart-red', 'knit-3', 'paper-white'][(k + i) % 6]})` }, g);
     farStalls.push({ g, x, name, line });
-    onAct(g, () => { sfx(name.includes('吊飾') ? 'chime' : name.includes('gløgg') ? 'clink' : 'coin'); starPop(x, B - 40); });
+    onAct(g, () => { sfx(name.includes('吊飾') ? 'chime' : name.includes('gløgg') ? 'clink' : 'coin'); say(x, B - 40, line, 2); });
   });
   // 北岸的路燈
   [240, 620, 1030, 1420].forEach(x => {
@@ -935,7 +937,7 @@ function drawShips() {
     mastX.forEach((mx, i) => el('circle', { cx: f1(mx), cy: f1(mastTop[i] * .55), r: 70, fill: 'url(#glowGrad)', opacity: .35 }, glowG));
     const S = { g, lg, glowG, bulbs, level: 1, flash: 0, x: s.x, flag: lg.querySelector('.flagP'), mastTop };
     ships.push(S);
-    onAct(g, () => { sfx('shipbell'); S.flash = 2.4; starPop(s.x, WL + mastTop[0] - 20); });
+    onAct(g, () => { sfx('shipbell'); S.flash = 2.4; say(s.x, WL + mastTop[0] - 20, pick(['叮——噹！船鐘響了', '這艘老船已經一百多歲了', '冬天的老船靜靜停在港裡']), 1.8); });
   });
 }
 
@@ -979,7 +981,7 @@ function drawNearQuay() {
     <g transform="translate(-14 -18)"><rect x="-8" y="-24" width="16" height="24" rx="6" ${F('coat-2')}/><circle cy="-30" r="7" ${F('skin-1')}/><path d="M-7 -31 Q0 -44 7 -31Z" ${F('knit-2')}/><circle cy="-42" r="3" ${F('knit-2')}/><rect x="6" y="-14" width="5" height="7" rx="1" ${F('cup')}/><path d="M-6 0 L-6 16 M4 0 L4 16" stroke="var(--pants-1)" stroke-width="5"/></g>
     <g transform="translate(14 -18)"><rect x="-8" y="-26" width="16" height="26" rx="6" ${F('coat-1')}/><circle cy="-32" r="7" ${F('skin-3')}/><path d="M-7 -33 Q0 -46 7 -33Z" ${F('knit-1')}/><rect x="-11" y="-14" width="5" height="7" rx="1" ${F('cup')}/><path d="M-4 0 L-4 16 M6 0 L6 16" stroke="var(--pants-2)" stroke-width="5"/></g>`,
     { transform: 'translate(1010 552)', class: 'clickable', tabindex: 0, role: 'button', 'aria-label': '長椅上喝熱紅酒的情侶' });
-  onAct(bench, () => { sfx('clink'); starPop(1010, 470); });
+  onAct(bench, () => { sfx('clink'); say(1010, 470, 'Skål！乾杯！', 1.6); });
   // 停放的單車
   const rack = el('g', { transform: 'translate(600 546)' }, q);
   for (let i = 0; i < 3; i++) rack.appendChild(bikeShape(i * 26, 0, ['bike-1', 'bike-2', 'bike-3'][i], false, .8));
@@ -1035,13 +1037,13 @@ function serveGloegg() {
   const iv = setInterval(() => { lad.setAttribute('transform', `rotate(${n % 2 ? -18 : 6} 14 4)`); if (++n > 5) { clearInterval(iv); lad.removeAttribute('transform'); } }, 160);
   potLevel = 3;
   setTimeout(() => sfx('clink'), 900);
-  starPop(104, 440);
+  say(104, 440, pick(['熱紅酒加葡萄乾和杏仁片', 'Skål！來一杯熱紅酒', '冬天就是要喝 gløgg']), 2);
 }
 function flipAeble() {
   sfx('sizzle'); aebleSpin = 1.6;
   const sk = $('skewer'); let n = 0;
   const iv = setInterval(() => { sk.setAttribute('transform', `rotate(${n % 2 ? 14 : -10} -10 4)`); if (++n > 6) { clearInterval(iv); sk.removeAttribute('transform'); } }, 140);
-  starPop(1496, 440);
+  say(1496, 440, pick(['蘋果球配果醬和糖粉', '用竹籤一顆顆翻面', '外酥內軟，剛起鍋！']), 2);
 }
 
 /* ---------------- ② 場景：最前景的松枝花環與編織紙心 ---------------- */
@@ -1132,7 +1134,7 @@ function addWalker(li, x) {
     const cargo = srand() < .3;
     const b = bikeShape(0, 0, spick(['bike-1', 'bike-2', 'bike-3']), true, 1, o, cargo); g.appendChild(b);
     a = { g, L, x, v: 0, base: srand(70, 95), kind: 'bike', len: cargo ? 74 : 56, wh: [...b.querySelectorAll('.wh,.wh2')], ped: [b.querySelector('.pedal'), b.querySelector('.pedal2')], ph: srand(0, 6) };
-    onAct(g, () => { sfx('bell'); starPop(a.x, L.y - 90); });
+    onAct(g, () => { sfx('bell'); say(a.x, L.y - 90, pick(['叮叮！', 'God jul!']), 1.2); });
   } else {
     let html = personSVG(o);
     if (extra === 'pram') html = pramSVG() + html;
@@ -1140,7 +1142,7 @@ function addWalker(li, x) {
     if (extra === 'kid') { const k = look(); html += `<g transform="translate(20 0) scale(.66)">${personSVG(k)}</g>`; }
     g.innerHTML = html;
     a = { g, L, x, v: 0, base: srand(28, 44) * (extra === 'kid' ? .85 : 1), kind: 'walk', len: extra === 'pram' || extra === 'dog' ? 58 : extra === 'kid' ? 44 : 30, legs: [...g.querySelectorAll('.lg1,.lg2')], arms: [...g.querySelectorAll('.arm')], umb: [...g.querySelectorAll('.umb')], ph: srand(0, 6), pause: 0 };
-    onAct(g, () => { sfx('greet'); a.wave = 1.6; starPop(a.x, L.y - (L.s < .5 ? 40 : 90)); });
+    onAct(g, () => { sfx('greet'); a.wave = 1.6; say(a.x, L.y - (L.s < .5 ? 40 : 90), pick(['God jul!', 'Glædelig jul!', 'Hej hej!']), 1.4); });
   }
   L.actors.push(a);
   return a;
@@ -1204,7 +1206,7 @@ function addBoat(x) {
   </g>`;
   const b = { g, x, v: 0, base: 38, wave: 0, pax: g.querySelector('.pax') };
   boats.push(b);
-  onAct(g, () => { sfx('putt'); b.wave = 2; starPop(b.x, BOAT_Y - 60); });
+  onAct(g, () => { sfx('putt'); b.wave = 2; say(b.x, BOAT_Y - 60, pick(['左手邊是新港最老的房子', '冬天坐玻璃船也很暖和', 'Hej！']), 1.8); });
   return b;
 }
 function stepBoats(dt) {
@@ -1224,7 +1226,7 @@ function stepBoats(dt) {
 }
 function sendBoat() {
   const vis = boats.filter(b => b.x > 0 && b.x < 1600);
-  if (vis.length) { const b = vis[0]; b.wave = 2; sfx('putt'); starPop(b.x, BOAT_Y - 60); return; }
+  if (vis.length) { const b = vis[0]; b.wave = 2; sfx('putt'); say(b.x, BOAT_Y - 60, '遊船經過新港！', 1.6); return; }
   const minX = boats.length ? Math.min(...boats.map(b => b.x)) : 1e9;
   addBoat(Math.min(-120, minX - 280)); sfx('putt');
 }
@@ -1272,18 +1274,15 @@ function gullFlock(y) {
 /* ---------------- ③ 特效：對話泡泡、漣漪、蒸氣、音符 ---------------- */
 const tweens = [];
 function tween(dur, fn, done) { tweens.push({ t: 0, dur, fn, done }); }
-/* 點到物件時的回應：一小圈星光往外散開，畫面上不冒說明文字 */
-function starPop(x, y) {
-  x = clamp(x, 24, 1576); y = clamp(y, 24, 576);
-  for (let i = 0; i < 7; i++) {
-    const a = i / 7 * Math.PI * 2 + Math.random() * .6, d = 14 + Math.random() * 16, s = .7 + Math.random() * .6;
-    const p = el('path', { d: 'M0 -6L1.4 -1.4L6 0L1.4 1.4L0 6L-1.4 1.4L-6 0L-1.4 -1.4Z', class: 'twk', opacity: 0 }, $('bubbles'));
-    tween(.75 + Math.random() * .3, k => {
-      const q = 1 - (1 - k) * (1 - k);
-      p.setAttribute('transform', `translate(${(x + Math.cos(a) * d * q).toFixed(1)} ${(y + Math.sin(a) * d * q).toFixed(1)}) scale(${(s * Math.sin(Math.PI * Math.min(1, k * 1.15 + .05))).toFixed(2)}) rotate(${(k * 50).toFixed(0)})`);
-      p.setAttribute('opacity', Math.sin(Math.PI * Math.min(1, k + .08)).toFixed(2));
-    }, () => p.remove());
-  }
+function say(x, y, text, dur = 1.6) {
+  const g = el('g', { class: 'bubble' }, $('bubbles'));
+  const t = el('text', { x: 0, y: 0 }, g); t.textContent = text;
+  const w = Math.max(60, text.length * 15 * (/^[\x00-\x7fæøåÆØÅ\s!]+$/.test(text) ? .62 : 1) + 22);
+  const r = el('rect', { x: -w / 2, y: -16, width: w, height: 32, rx: 6 }, g); g.insertBefore(r, t);
+  x = clamp(x, w / 2 + 8, 1600 - w / 2 - 8); y = clamp(y, 24, 560);
+  g.setAttribute('transform', `translate(${f1(x)} ${f1(y)})`);
+  g.setAttribute('filter', 'url(#pshS)');
+  tween(dur, k => g.setAttribute('opacity', f1(k < .85 ? 1 : (1 - k) / .15)), () => g.remove());
 }
 function ripple(x, y, big) {
   const e = el('ellipse', { cx: f1(x), cy: f1(y), rx: 4, ry: 1.4, fill: 'none', class: 's-water-hi', 'stroke-width': 2 }, $('ripples'));

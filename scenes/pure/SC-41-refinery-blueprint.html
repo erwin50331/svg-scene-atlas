@@ -130,8 +130,7 @@ body.kbd #scene [tabindex]:focus{outline:2px solid #ffd27a;outline-offset:3px}
 #scene .peep{fill:var(--peep)}
 #scene .hat{fill:var(--hat)}
 #scene .hot{cursor:pointer}
-#scene .puff{fill:var(--paper);fill:color-mix(in srgb,var(--paper) 72%,var(--steam))}
-#scene .puffInk{fill:var(--line)}
+#scene .puff{fill:var(--steam);fill-opacity:.1;stroke:var(--line);stroke-width:.7;stroke-dasharray:3 2.5}
 #scene .night{opacity:var(--non)}
 #scene .flow{fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 #scene .bubble rect,#scene .tag rect,#scene .call rect{fill:var(--paper);stroke:var(--line);stroke-width:1.4}
@@ -144,7 +143,6 @@ body.kbd #scene [tabindex]:focus{outline:2px solid #ffd27a;outline-offset:3px}
 @media (prefers-reduced-motion:reduce){
   #scene .bubble .pop,#scene .call{animation:none}
 }
-#scene .twk{fill:#f2f8ff;stroke:none;stroke-width:.8;pointer-events:none}
 </style>
 <style id="pure-art">
 /* =========================================================
@@ -577,6 +575,7 @@ const defs = $('defs');
 const GY = 452;          // 廠區地面線
 const HZ = 338;          // 海平線
 const rand = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
@@ -1662,21 +1661,10 @@ const SOURCES = [
   { x: 1139, y: 203, rate: .35, r0: 3, r1: 15, life: 4, o: .45 }
 ];
 SOURCES.forEach(s => { s.acc = Math.random(); });
-// 蒸氣團：不透明的雲團，墨線畫在後面一層，疊起來只看到整朵的外輪廓；最後縮小消失
-let puffInk = null, puffFill = null;
-function puffLayers() {
-  if (!puffInk) { const g = $('plumes'); g.setAttribute('opacity', .9); puffInk = el('g', {}, g); puffFill = el('g', {}, g); }
-}
-function setPuff(p, r) {
-  for (const n of [p.bk, p.el]) { n.setAttribute('cx', f1(p.x)); n.setAttribute('cy', f1(p.y)); }
-  p.bk.setAttribute('r', f1(r + .9)); p.el.setAttribute('r', f1(r));
-}
-const puffSize = (p, u) => (p.r0 + (p.r1 - p.r0) * Math.sqrt(u)) * Math.sqrt(p.o) * (u < .55 ? 1 : Math.cos((u - .55) / .45 * Math.PI / 2));
 function puff(x, y, r0, r1, life, o = 1, vy = -14) {
   if (puffs.length > 110) return;
-  puffLayers();
-  const bk = el('circle', { class: 'puffInk', r: 0 }, puffInk), e = el('circle', { class: 'puff', r: 0 }, puffFill);
-  puffs.push({ el: e, bk, x, y, r0, r1, life, t: 0, o, vy, vx: rand(-2, 2) });
+  const e = el('circle', { class: 'puff', cx: f1(x), cy: f1(y), r: f1(r0) }, $('plumes'));
+  puffs.push({ el: e, x, y, r0, r1, life, t: 0, o, vy, vx: rand(-2, 2) });
 }
 
 /* ---------------- ④ 動畫：表演秀 ----------------
@@ -1753,7 +1741,7 @@ function startDistill(auto) {
   Object.assign(show, { on: 'distill', t: 0, dur: 20.5, auto, steps: {} });
   $('btnDistill').classList.add('on');
   if (!auto && audioOK()) { distillMusic(actx.currentTime + .05); duckSfx(20); }
-  starPop(705, 120);
+  say(705, 120, pick(['點火開爐！', '原油要開始分家了！']), 1.8);
 }
 function startTanker(auto) {
   if (show.on) { busy(); return; }
@@ -1763,7 +1751,7 @@ function startTanker(auto) {
   $('btnTanker').classList.add('on');
   SH.oldShip = SHIP.x;
   if (!auto && audioOK()) { harborMusic(actx.currentTime + .05); duckSfx(21); }
-  starPop(1480, 300);
+  say(1480, 300, pick(['油輪準備進港！', '拖船出動！']), 1.8);
 }
 function endShow() {
   $('btnDistill').classList.remove('on'); $('btnTanker').classList.remove('on');
@@ -1830,7 +1818,7 @@ function stepTanker(dt) {
     else { g.flip = -1; g.x += (40 + i * 6) * dt; g.moving = true; if (t > 15.5) g.a = Math.max(0, g.a - dt); }
   });
   if (once('l1', 3)) callout(1470, 300, '兩艘拖船護送油輪靠泊', 1430, 430, '--p1');
-  if (once('horn', 9.4)) { if (!show.auto) sfx(t2 => shipHorn(t2, 82, 2.2, .2)); starPop(1560, 330); }
+  if (once('horn', 9.4)) { if (!show.auto) sfx(t2 => shipHorn(t2, 82, 2.2, .2)); say(1560, 330, '嘟——！', 1.6); }
   // 裝卸臂接上船舷管匯
   if (t > 10.3) ARMS.forEach((a, i) => { a.t = Math.min(1, a.t + dt / (1.8 + i * .4)); });
   if (once('l2', 10.6)) callout(1300, 340, '裝卸臂接上船舷管匯', 1470, 400, '--p3');
@@ -1845,10 +1833,10 @@ function stepTanker(dt) {
 /* ---------------- ④ 動畫：消防演練 ---------------- */
 const DRILL = { on: false, phase: '', t: 0, v: null };
 function startDrill() {
-  if (DRILL.on) { starPop(1286, 400); return; }
+  if (DRILL.on) { say(1286, 400, '消防車已經出動了！', 1.4); return; }
   DRILL.on = true; DRILL.phase = 'door'; DRILL.t = 0;
   sfx(t => siren(t, 2.6));
-  starPop(1286, 400);
+  say(1286, 400, pick(['消防演練，出動！', '每週例行的消防演練']), 1.8);
 }
 function stepDrill(dt) {
   if (!DRILL.on) return;
@@ -1946,9 +1934,11 @@ function step(dt) {
     const p = puffs[i];
     p.t += dt;
     const u = p.t / p.life;
-    if (u >= 1) { p.el.remove(); p.bk.remove(); puffs.splice(i, 1); continue; }
+    if (u >= 1) { p.el.remove(); puffs.splice(i, 1); continue; }
     p.x += (wind * 18 + p.vx) * dt; p.y += p.vy * dt * (1 - u * .6);
-    setPuff(p, puffSize(p, u));
+    p.el.setAttribute('cx', f1(p.x)); p.el.setAttribute('cy', f1(p.y));
+    p.el.setAttribute('r', f1(p.r0 + (p.r1 - p.r0) * Math.sqrt(u)));
+    p.el.setAttribute('opacity', f1(p.o * Math.min(1, u * 6) * (1 - u)));
   }
   // —— 加熱爐、裂解爐的爐火（夜裡看火孔透出橘光） ——
   HEATER.boost = Math.max(0, HEATER.boost - dt * .3);
@@ -2147,23 +2137,6 @@ function say(x, y, text, dur = 1.6) {
   setTimeout(() => g.remove(), dur * 1000);
 }
 
-/* 點到物件時的回應：一小圈星光往外散開，畫面上不冒說明文字 */
-function starPop(x, y) {
-  x = clamp(x, 24, 1576); y = clamp(y, 24, 576);
-  for (let i = 0; i < 7; i++) {
-    const a = i / 7 * Math.PI * 2 + Math.random() * .6, d = 14 + Math.random() * 16, s = .7 + Math.random() * .6;
-    const p = el('path', { d: 'M0 -6L1.4 -1.4L6 0L1.4 1.4L0 6L-1.4 1.4L-6 0L-1.4 -1.4Z', class: 'twk', opacity: 0 }, $('bubbles'));
-    const t0 = performance.now(), len = 750 + Math.random() * 300;
-    (function step(now) {
-      const k = clamp((now - t0) / len, 0, 1);
-      const q = 1 - (1 - k) * (1 - k);
-      p.setAttribute('transform', `translate(${(x + Math.cos(a) * d * q).toFixed(1)} ${(y + Math.sin(a) * d * q).toFixed(1)}) scale(${(s * Math.sin(Math.PI * Math.min(1, k * 1.15 + .05))).toFixed(2)}) rotate(${(k * 50).toFixed(0)})`);
-      p.setAttribute('opacity', Math.sin(Math.PI * Math.min(1, k + .08)).toFixed(2));
-      if (k < 1) requestAnimationFrame(step); else p.remove();
-    })(t0);
-  }
-}
-
 /* ---------------- ⑤ 互動：滑鼠標註（名稱＋尺寸，像在圖上量測） ---------------- */
 let hoverEl = null;
 function bboxOf(n) {
@@ -2281,7 +2254,7 @@ onAct($('skyHit'), e => {
     let k = 0; const x0 = p.x, y0 = clamp(p.y, 30, 240);
     const iv = setInterval(() => { k += .06; g.setAttribute('d', `M${f1(x0 - k * 180)} ${f1(y0 + k * 70)}l${f1(36 * (1 - k))} ${f1(-14 * (1 - k))}`); g.setAttribute('opacity', f1(1 - k)); if (k >= 1) { clearInterval(iv); g.remove(); } }, 30);
     sfx(whoosh);
-    starPop(x0, y0 + 40);
+    say(x0, y0 + 40, '流星！許個願吧', 1.6);
   }
 });
 // 太陽、月亮：切換日夜
@@ -2292,48 +2265,48 @@ onAct($('moon'), () => goTo(10 / 24));
 onAct(FLARE.g, () => {
   flareBoost = 1;
   sfx(t => roar(t, 2.6, .24));
-  starPop(120, 150);
+  say(120, 150, pick(['把多餘的廢氣安全燒掉', '火焰變大是在排放多餘的氣體', '平常只留一小簇長明火']), 2.2);
 });
 // 加熱爐
 onAct(HEATER.g, () => {
   HEATER.boost = 1;
   sfx(t => roar(t, 1.4, .12));
-  starPop(630, 300);
+  say(630, 300, pick(['爐火變旺了！', '原油加熱到約 350°C']), 1.8);
 });
 // 常壓蒸餾塔、側線汽提塔、減壓塔
 onAct(document.querySelector('[data-name="常壓蒸餾塔"]'), () => {
   for (let i = 0; i < 4; i++) setTimeout(() => puff(COL.cx + 8, 146, 3, 18, 2.5, 1, -30), i * 120);
   sfx(t => hiss(t, 1.3, .07));
-  starPop(COL.cx, 110);
+  say(COL.cx, 110, pick(['常壓蒸餾塔：依沸點把原油分開', '越輕的油越往上跑', '塔裡有幾十層塔盤']), 2.2);
 });
-onAct(document.querySelector('[data-name="側線汽提塔"]'), () => { sfx(t => hiss(t, .6, .05)); starPop(738, 270); });
+onAct(document.querySelector('[data-name="側線汽提塔"]'), () => { sfx(t => hiss(t, .6, .05)); say(738, 270, '用蒸汽把輕油趕出來', 2); });
 onAct(document.querySelector('[data-name="減壓蒸餾塔"]'), () => {
   sfx(t => hiss(t, .9, .06));
-  starPop(800, 180);
+  say(800, 180, pick(['減壓蒸餾塔：讓重油更容易沸騰', '低壓下油氣膨脹，所以塔比較粗']), 2.4);
 });
-onAct(FANBANK.g, () => { fans.filter(f => !f.ct).forEach(f => { f.boost = 1; }); sfx(whir); starPop(744, 380); });
+onAct(FANBANK.g, () => { fans.filter(f => !f.ct).forEach(f => { f.boost = 1; }); sfx(whir); say(744, 380, '氣冷器：用風扇把塔頂油氣冷卻', 1.8); });
 // 流體化媒裂、裂解爐
 onAct(FCC.g, () => {
   for (let i = 0; i < 5; i++) setTimeout(() => puff(1012 + rand(-3, 3), 148, 4, 26, 4, 1, -24), i * 140);
   sfx(t => noise(t, 1.2, 300, .07, 'lowpass', .7, .2));
-  starPop(915, 120);
+  say(915, 120, pick(['觸媒像流體一樣循環', '把重油裂解成汽油和液化石油氣', '燒掉焦炭，觸媒重複使用']), 2.4);
 });
 onAct(CRACK.g, () => {
   CRACK.boost = 1;
   sfx(t => roar(t, 1.2, .1));
-  starPop(1095, 170);
+  say(1095, 170, pick(['乙烯裂解爐：爐溫 800°C 以上', '石油腦在這裡裂解成乙烯、丙烯', '乙烯是做塑膠的原料']), 2.2);
 });
 // 冷卻水塔
 onAct(CT.g, () => {
   CT.boost = 1;
   sfx(t => { whir(t); noise(t, 2.2, 2400, .05, 'bandpass', .5, .4); });
-  starPop(1247, 330);
+  say(1247, 330, pick(['風扇加速，水蒸氣冒得更多了', '白煙其實是水蒸氣，不是廢氣']), 2);
 });
 // 控制室
 onAct(CTRL.g, () => {
   CTRL.flick = 1.2;
   sfx(t => { click(t); click(t + .12); bell(t + .25, 1320, .04, .4); });
-  starPop(1200, 400);
+  say(1200, 400, pick(['控制室 24 小時監控', '各單位注意，運轉正常', '防爆牆很厚，平常不開窗']), 2.2);
 });
 // 消防隊：出動演練
 onAct(FIRE.g, startDrill);
@@ -2341,25 +2314,25 @@ onAct(FIRE.g, startDrill);
 tanks.forEach(tk => onAct(tk.g, () => {
   tk.showT = 5;
   sfx(clank);
-  starPop(tk.x + tk.w / 2, tk.top - 26);
+  say(tk.x + tk.w / 2, tk.top - 26, pick(['浮頂會跟著油面上下浮動', '浮頂貼著油面，減少油氣揮發', '這是原油槽，裡面還有 ' + Math.round(tk.level * 100) + '%']), 2.2);
 }));
 // 球形槽
 document.querySelectorAll('[data-name="球形儲槽"]').forEach(s => onAct(s, () => {
   sfx(t => bell(t, 520, .06, 1.4));
-  starPop(+s.getBBox().x + 40, 330);
+  say(+s.getBBox().x + 40, 330, pick(['液化石油氣存在球形槽', '球形最能平均承受壓力', '直徑約 14 公尺']), 2.2);
 }));
 // 裝車台
-onAct(LOAD.g, () => { LOAD.armT = 3; sfx(clank); starPop(LOAD.x, 430); });
+onAct(LOAD.g, () => { LOAD.armT = 3; sfx(clank); say(LOAD.x, 430, '槽車在這裡裝液化石油氣', 1.8); });
 // 裝卸臂
-ARMS.forEach(a => onAct(a.g, () => { sfx(clank); starPop(a.x, 360); }));
+ARMS.forEach(a => onAct(a.g, () => { sfx(clank); say(a.x, 360, SHIP.docked ? '裝卸臂接著船，正在卸原油' : '裝卸臂收起來了', 1.8); }));
 // 油輪、拖船
 onAct(SHIP.g, () => {
   if (SHIP.honk > 0) return;
   SHIP.honk = 2.5;
   sfx(t => shipHorn(t, 82, 1.8, .18));
-  starPop(SHIP.x + 120, 300);
+  say(SHIP.x + 120, 300, pick(['油輪卸油中，一艘要卸一整天', '嘟——！', '船上的原油來自遠方的油田']), 2);
 });
-tugs.forEach(g => onAct(g.g, () => { sfx(toot); starPop(g.x + 18, 400); }));
+tugs.forEach(g => onAct(g.g, () => { sfx(toot); say(g.x + 18, 400, pick(['嘟嘟！拖船報到', '大船靠岸要靠我們推']), 1.6); }));
 // 海鷗
 perched.forEach(p => onAct(p.g, () => {
   p.away = 9; spawnGull(p.x, p.y - 4, rand(-90, -60) * (p.x > 1500 ? 1 : -1)); gulls[gulls.length - 1].vy = -30;
@@ -2367,17 +2340,21 @@ perched.forEach(p => onAct(p.g, () => {
 }));
 // 工人、腳踏車
 walkers.forEach(w => onAct(w.g, () => {
-  if (w.type === 'bike') { sfx(bikeBell); starPop(w.x, 418); return; }
+  if (w.type === 'bike') { sfx(bikeBell); say(w.x, 418, pick(['叮鈴！借過一下', '廠區很大，騎腳踏車比較快']), 1.6); return; }
   w.stop = 2.2;
-  starPop(w.x, 418);
+  const lines = wx.rain > .5 ? ['下雨也要巡檢，穿好雨衣', '雨天地面滑，小心走'] : wx.fog > .5 ? ['霧好濃，燃燒塔都看不清楚', '起霧了，車子開慢一點'] :
+    night > .6 ? ['夜班辛苦了！', '晚上的廠區像一座燈城', '交班時間快到了'] :
+    w.tool === 'det' ? ['氣體偵測器數值正常', '巡檢中，一切安全'] : w.tool === 'clip' ? ['抄錶紀錄：壓力、溫度都正常', '巡檢單填好了'] : w.tool === 'wrench' ? ['這個閥門要保養了', '維修完成！'] :
+    ['安全第一！', '記得戴好安全帽', '今天風往海那邊吹'];
+  say(w.x, 418, pick(lines), 1.8);
 }));
 // 爬梯巡檢員
-onAct(CLIMB.g, () => { CLIMB.wait = 2; starPop(COL.cx - 60, CLIMB.y - 40); });
+onAct(CLIMB.g, () => { CLIMB.wait = 2; say(COL.cx - 60, CLIMB.y - 40, pick(['爬上去檢查儀表', '上面風好大！', '安全帶扣好了']), 1.8); });
 // 車輛：按喇叭（只有點擊時才會響）
 function vehClick(v) {
-  if (v.type === 'fire') { sfx(t => siren(t, 1.3)); starPop(v.x, 460); return; }
+  if (v.type === 'fire') { sfx(t => siren(t, 1.3)); say(v.x, 460, '消防演練中！', 1.4); return; }
   sfx(airHorn);
-  starPop(v.x, 460);
+  say(v.x, 460, v.type === 'bus' ? pick(['交通車：載同仁上下班', '下一站，控制室']) : v.type === 'pickup' ? pick(['維修班出動', '去換個閥門']) : v.type === 'lpg' ? pick(['滿載液化石油氣', '慢慢開，安全第一']) : pick(['載著柴油出廠', '油罐車，限速行駛']), 1.6);
 }
 Object.values(LANES).forEach(L => L.list.forEach(v => onAct(v.g, () => vehClick(v))));
 // 消防車是之後才加進車道的，用事件代理處理

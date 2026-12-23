@@ -152,8 +152,9 @@ body.kbd #scene [tabindex]:focus{outline:2px solid #fff3cc;outline-offset:3px}
 /* ---------- SVG 內的樣式 ---------- */
 #scene .clickable{cursor:pointer}
 #scene .noHit{pointer-events:none}
+#scene .bubble path{fill:#fffaf0;stroke:#6a4a34;stroke-width:1.4}
+#scene .bubble text{fill:#4a3428;font:700 15px var(--font-ui);text-anchor:middle;dominant-baseline:central}
 @media (prefers-reduced-motion: reduce){ .panel button{transition:none} }
-#scene .twk{fill:#fff4c8;stroke:rgba(122,82,20,.55);stroke-width:.8;pointer-events:none}
 </style>
 <style id="pure-art">
 /* =========================================================
@@ -1371,18 +1372,12 @@ function setWeather(i) {
 /* ---- 小工具：補間、對話泡泡、粒子 ---- */
 const tweens = [];
 function tween(dur, fn, done) { tweens.push({ t: 0, dur, fn, done }); }
-/* 點到物件時的回應：一小圈星光往外散開，畫面上不冒說明文字 */
-function starPop(x, y) {
-  x = clamp(x, 24, 1576); y = clamp(y, 24, 576);
-  for (let i = 0; i < 7; i++) {
-    const a = i / 7 * Math.PI * 2 + Math.random() * .6, d = 14 + Math.random() * 16, s = .7 + Math.random() * .6;
-    const p = el('path', { d: 'M0 -6L1.4 -1.4L6 0L1.4 1.4L0 6L-1.4 1.4L-6 0L-1.4 -1.4Z', class: 'twk', opacity: 0 }, $('say'));
-    tween(.75 + Math.random() * .3, k => {
-      const q = 1 - (1 - k) * (1 - k);
-      p.setAttribute('transform', `translate(${(x + Math.cos(a) * d * q).toFixed(1)} ${(y + Math.sin(a) * d * q).toFixed(1)}) scale(${(s * Math.sin(Math.PI * Math.min(1, k * 1.15 + .05))).toFixed(2)}) rotate(${(k * 50).toFixed(0)})`);
-      p.setAttribute('opacity', Math.sin(Math.PI * Math.min(1, k + .08)).toFixed(2));
-    }, () => p.remove());
-  }
+function say(x, y, text, dur = 1.8) {
+  const g = el('g', { class: 'bubble', transform: `translate(${f1(clamp(x, 90, 1510))} ${f1(Math.max(30, y))})` }, $('say'));
+  const w = text.length * 15 + 26;
+  el('path', { d: `M${-w / 2} -16H${w / 2}V16H8L0 26L-8 16H${-w / 2}Z` }, g);
+  el('text', {}, g).textContent = text;
+  tween(dur, k => g.setAttribute('opacity', f1(k < .1 ? k * 10 : k > .85 ? (1 - k) / .15 : 1)), () => g.remove());
 }
 const parts = [];
 function particle(x, y, fill, vx, vy, life, r, o = {}) {
@@ -1668,7 +1663,7 @@ function windIn(t) {
       g.setAttribute('opacity', f1(Math.sin(Math.PI * k) * .85));
     }, () => g.remove());
   }
-  sfx('whoosh'); starPop(t.cx, t.top - 30);
+  sfx('whoosh'); say(t.cx, t.top - 30, '涼風灌進屋裡', 1.6);
 }
 const mouse = { x: 800, y: 300, lx: 0, ly: 0 };
 let blooms = 0;
@@ -1810,7 +1805,7 @@ function stepLanes(dt, mv) {
 function bindAll() {
   onAct($('sunG'), () => { sunBump = 14; sfx('chime'); setTime(21); });
   onAct($('moonG'), () => { sfx('chime'); setTime(10); });
-  clouds.forEach(c => onAct(c.g, () => { c.rain = 2.4; sfx('wind'); starPop(c.x, c.y - 40); }));
+  clouds.forEach(c => onAct(c.g, () => { c.rain = 2.4; sfx('wind'); say(c.x, c.y - 40, '雨還沒落地就蒸發了', 1.8); }));
   $('skyHit').addEventListener('click', e => { userGesture = true; ensureAudio(); const p = svgPoint(e); if (p.y < 420) skyClick(p.x, p.y); else { puff(p.x, p.y, 'url(#dustBall)', 5); sfx('wind'); } });
   windTowers.forEach(t => onAct(t.g, () => windIn(t)));
   onAct(mosqueG, () => {
@@ -1819,34 +1814,34 @@ function bindAll() {
     sfx('flap');
   });
   onAct(abG, () => {
-    sfx('drip'); starPop(700, 316);
+    sfx('drip'); say(700, 316, '捕風塔讓水窖裡的水保持清涼', 2.2);
     for (let i = 0; i < 3; i++) { const c = el('ellipse', { cx: 700, cy: 446, rx: 2, ry: 1, fill: 'none', stroke: 'var(--water)', 'stroke-width': 1.4 }, $('fx')); tween(1.2, k => { const kk = clamp(k * 1.5 - i * .25, 0, 1); c.setAttribute('rx', f1(2 + kk * 14)); c.setAttribute('ry', f1(1 + kk * 3)); c.setAttribute('opacity', f1(1 - kk)); }, () => c.remove()); }
   });
   onAct(qanatG, () => {
-    sfx('trickle'); starPop(1470, 380);
+    sfx('trickle'); say(1470, 380, '地下水道把雪水引進城', 2);
     qanatShafts.slice().reverse().forEach(([x, y, s], i) => setTimeout(() => { for (let j = 0; j < 3; j++) particle(x + rand(-3, 3), y, 'var(--water)', rand(-10, 10), rand(-50, -25), .7, 1.6 * s + .6, { g: 120 }); }, i * 130));
   });
-  onAct(yakhG, () => { sfx('chime'); starPop(1520, 300); for (let i = 0; i < 10; i++) particle(1524 + rand(-20, 20), 380 + rand(-30, 10), 'var(--frost)', rand(-20, 20), rand(-30, -5), 1, rand(1, 2.2), { g: 0, op: .9 }); });
+  onAct(yakhG, () => { sfx('chime'); say(1520, 300, '冰窖：冬天的冰存到夏天', 2); for (let i = 0; i < 10; i++) particle(1524 + rand(-20, 20), 380 + rand(-30, 10), 'var(--frost)', rand(-20, 20), rand(-30, -5), 1, rand(1, 2.2), { g: 0, op: .9 }); });
   onAct(gate.hit, () => { if (show.on) return; gate.open = gate.open ? 0 : 1; gate.user = true; sfx('creak'); });
   onAct(catG, () => { catWag = 1; sfx('meow'); });
   restCamels.forEach(R => onAct(R.g, () => { R.st = 3.2; sfx('groan'); }));
-  onAct(restMan, () => { sfx('clink'); starPop(1016, 448); restMan.cup.setAttribute('transform', 'translate(0 -6)'); setTimeout(() => restMan.cup.setAttribute('transform', ''), 900); });
-  caravan.units.forEach(U => onAct(U.g, () => { if (U.type === 'camel') sfx('bells'); else { sfx('tap'); const b = U.g.getBBox(); const m = U.g.getCTM(); starPop(m ? m.e : 1300, (m ? m.f : 500) - 70); } }));
-  onAct(spiceG, () => { sfx('shaker'); starPop(95, 430); ['var(--spice-1)', 'var(--spice-2)', 'var(--spice-3)', 'var(--spice-5)'].forEach((c, i) => puff(48 + i * 30, 482, c, 3, .8)); });
+  onAct(restMan, () => { sfx('clink'); say(1016, 448, 'Salâm！', 1.4); restMan.cup.setAttribute('transform', 'translate(0 -6)'); setTimeout(() => restMan.cup.setAttribute('transform', ''), 900); });
+  caravan.units.forEach(U => onAct(U.g, () => { if (U.type === 'camel') sfx('bells'); else { sfx('tap'); const b = U.g.getBBox(); const m = U.g.getCTM(); say(m ? m.e : 1300, (m ? m.f : 500) - 70, pick(['Salâm！', '到驛站了！', '駱駝要喝水'])); } }));
+  onAct(spiceG, () => { sfx('shaker'); say(95, 430, '番紅花、薑黃、鹽膚木', 1.8); ['var(--spice-1)', 'var(--spice-2)', 'var(--spice-3)', 'var(--spice-5)'].forEach((c, i) => puff(48 + i * 30, 482, c, 3, .8)); });
   onAct(silkG, () => {
-    sfx('rustle'); starPop(260, 430);
+    sfx('rustle'); say(260, 430, '亞茲德的手織 Termeh 布', 1.8);
     tween(2.2, k => silkBolt.setAttribute('transform', `translate(257 462) skewX(${f1(Math.sin(k * 18) * 14 * (1 - k))}) rotate(${f1(Math.sin(k * 12) * 6 * (1 - k))}) translate(-257 -462)`), () => silkBolt.setAttribute('transform', ''));
   });
   onAct(carpetG, () => {
-    sfx('thump'); starPop(420, 430);
+    sfx('thump'); say(420, 430, '手工打結的波斯地毯', 1.8);
     [0, 320, 640].forEach(d => setTimeout(() => { puff(rand(370, 470), rand(475, 515), 'url(#dustBall)', 4, 1); }, d));
     tween(1, k => carpetHang.setAttribute('transform', `translate(${f1(Math.sin(k * 30) * 2 * (1 - k))} 0)`), () => carpetHang.setAttribute('transform', ''));
   });
   onAct(fruitG, () => {
-    sfx('plop'); starPop(560, 430);
+    sfx('plop'); say(560, 430, 'Anâr！甜石榴', 1.6);
     particle(536, 484, 'var(--pome)', rand(30, 60), -60, 2.2, 6.2, { g: 420, floor: 556, op: 1 });
   });
-  onAct(samovarG, () => { sfx('pour'); starPop(660, 440); for (let i = 0; i < 6; i++) particle(660 + rand(-4, 4), 486, 'url(#steamBall)', rand(-8, 8), rand(-30, -18), 2, 4, { g: -3, grow: 10, op: .9 }); });
+  onAct(samovarG, () => { sfx('pour'); say(660, 440, 'Chai！來杯熱茶', 1.6); for (let i = 0; i < 6; i++) particle(660 + rand(-4, 4), 486, 'url(#steamBall)', rand(-8, 8), rand(-30, -18), 2, 4, { g: -3, grow: 10, op: .9 }); });
   onAct(teaManG, () => { sfx('sip'); teaManG.cup.setAttribute('transform', 'translate(-3 -9)'); setTimeout(() => teaManG.cup.setAttribute('transform', ''), 1000); });
   onAct(musicG, () => { musicians.play = 5; if (!show.on) playMusicians(); });
   onAct(treeG, () => {
@@ -1856,8 +1851,8 @@ function bindAll() {
     sfx('fall');
   });
   lanes.forEach(L => L.list.forEach(w => onAct(w.g, () => {
-    if (w.kind === 'donkey') { sfx('bray'); starPop(w.x + L.dir * 40, L.y - 60); }
-    else { sfx('tap'); starPop(w.x, L.y - 64); }
+    if (w.kind === 'donkey') { sfx('bray'); say(w.x + L.dir * 40, L.y - 60, 'Hee-haw！', 1.4); }
+    else { sfx('tap'); say(w.x, L.y - 64, pick(['Salâm！', 'Khosh âmadid！', '你好！'])); }
   })));
   svg.addEventListener('pointermove', e => { const p = svgPoint(e); mouse.x = p.x; mouse.y = p.y; if (Math.hypot(p.x - mouse.lx, p.y - mouse.ly) > 30) { mouse.lx = p.x; mouse.ly = p.y; bloom(p.x, p.y); } });
 

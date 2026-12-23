@@ -155,9 +155,10 @@ body.kbd #scene [tabindex]:focus{outline:2px solid #d8ecff;outline-offset:3px}
 /* ---------- SVG 內的樣式 ---------- */
 #scene .clickable{cursor:pointer}
 #scene .noHit{pointer-events:none}
+#scene .bubble path{fill:rgba(8,14,22,.84);stroke:rgba(180,215,255,.55);stroke-width:1}
+#scene .bubble text{fill:#f2f8ff;font:700 15px var(--font-ui);text-anchor:middle;dominant-baseline:central}
 #scene .soft{mix-blend-mode:soft-light}
 #scene .screen{mix-blend-mode:screen}
-#scene .twk{fill:#fff4c8;stroke:rgba(122,82,20,.55);stroke-width:.8;pointer-events:none}
 </style>
 </head>
 <body>
@@ -1445,21 +1446,19 @@ let drizzle = null;
 /* ---- 小工具：補間、對話泡泡、蒸氣、火花 ---- */
 const tweens = [];
 function tween(dur, fn, done) { tweens.push({ t: 0, dur, fn, done }); }
-/* 點到物件時的回應：一小圈星光往外散開，畫面上不冒說明文字 */
-function starPop(x, y) {
-  x = clamp(x, 24, 1576); y = clamp(y, 24, 576);
-  for (let i = 0; i < 7; i++) {
-    const a = i / 7 * Math.PI * 2 + Math.random() * .6, d = 14 + Math.random() * 16, s = .7 + Math.random() * .6;
-    const p = el('path', { d: 'M0 -6L1.4 -1.4L6 0L1.4 1.4L0 6L-1.4 1.4L-6 0L-1.4 -1.4Z', class: 'twk', opacity: 0 }, $('say'));
-    tween(.75 + Math.random() * .3, k => {
-      const q = 1 - (1 - k) * (1 - k);
-      p.setAttribute('transform', `translate(${(x + Math.cos(a) * d * q).toFixed(1)} ${(y + Math.sin(a) * d * q).toFixed(1)}) scale(${(s * Math.sin(Math.PI * Math.min(1, k * 1.15 + .05))).toFixed(2)}) rotate(${(k * 50).toFixed(0)})`);
-      p.setAttribute('opacity', Math.sin(Math.PI * Math.min(1, k + .08)).toFixed(2));
-    }, () => p.remove());
-  }
+const bubbles = [];
+function say(x, y, text, dur = 2) {
+  // 跟畫面上其他泡泡太近時往上挪，避免疊在一起
+  for (let i = 0; i < 4; i++) { if (bubbles.some(b => Math.abs(b.x - x) < 170 && Math.abs(b.y - y) < 34)) y -= 38; else break; }
+  const B = { x, y }; bubbles.push(B); setTimeout(() => bubbles.splice(bubbles.indexOf(B), 1), dur * 1000);
+  const g = el('g', { class: 'bubble', transform: `translate(${f1(clamp(x, 110, 1490))} ${f1(clamp(y, 50, 540))})` }, $('say'));
+  const w = [...text].reduce((a, c) => a + (c.charCodeAt(0) > 255 ? 15 : 8.5), 0) + 28;
+  el('path', { d: `M${-w / 2} -16H${w / 2}V12H8L0 22L-8 12H${-w / 2}Z` }, g);
+  el('text', { x: 0, y: -2 }, g).textContent = text;
+  tween(dur, k => g.setAttribute('opacity', f2(win(0, .1, .85, 1, k))), () => g.remove());
 }
 // 把世界座標換成泡泡位置（扣掉視差與鏡頭推近，泡泡畫在最上層）
-function sayAt(X, Y, Z, text, dur, layer = 'Lship') { const p = proj(X, Y, Z); starPop(p[0] + parallaxX(PX[layer]), p[1] - 22); }
+function sayAt(X, Y, Z, text, dur, layer = 'Lship') { const p = proj(X, Y, Z); say(p[0] + parallaxX(PX[layer]) , p[1] - 22, text, dur); }
 const steams = [];
 function steam(X, Y, Z, size, dur, op = .8) {
   if (steams.length > 60) return;
@@ -2056,8 +2055,8 @@ function bindAll() {
   onAct($('sunG'), () => setTime(21));
   onAct($('moonG'), () => setTime(12.5));
   clouds.forEach(c => onAct(c.g, () => { drizzle = { x: c.x, y: c.y + 10, t: 4 }; sfx('drizzle'); }));
-  onAct(escort.g, () => { signalT = 3.2; starPop(escort.x, escort.y - 50); sfx('signal'); });
-  onAct(supply.g, () => { starPop(supply.g.getBBox().x + 60, HORIZON - 10); sfx('radio'); });
+  onAct(escort.g, () => { signalT = 3.2; say(escort.x, escort.y - 50, '驅逐艦打燈號：一切正常', 2.2); sfx('signal'); });
+  onAct(supply.g, () => { say(supply.g.getBBox().x + 60, HORIZON - 10, '補給艦隨行，明天海上加油', 2.2); sfx('radio'); });
   onAct($('seaBg'), e => { const p = ptOf(e); if (p.y > 380) { jumpDolphins(); flyingFish(rand(-40, 120), -60); sfx('splash'); } else { flyingFish(rand(260, 420), -40); sfx('splash'); } });
   $('seaBg').classList.add('clickable');
   dolphins.forEach(D => { clickable(D.g, '海豚'); onAct(D.g, () => { jumpDolphins(); sfx('splash'); }); });

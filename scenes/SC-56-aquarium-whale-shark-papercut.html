@@ -153,7 +153,8 @@ body.kbd #scene [tabindex]:focus{outline:2px solid #dff4ff;outline-offset:3px}
 #scene .clickable{cursor:pointer}
 #scene .noHit{pointer-events:none}
 #scene .shd{fill:#02101e;opacity:.28}
-#scene .twk{fill:#fff4c8;stroke:rgba(122,82,20,.55);stroke-width:.8;pointer-events:none}
+#scene .bubble path{fill:rgba(6,14,34,.88);stroke:rgba(140,210,255,.8);stroke-width:1.4}
+#scene .bubble text{fill:#f0f8ff;font:700 15px var(--font-ui);text-anchor:middle;dominant-baseline:central}
 </style>
 </head>
 <body>
@@ -625,18 +626,12 @@ const VEILS = [[8, .22], [16, .28], [28, .36]];
 /* ---- 小工具：補間、對話泡泡 ---- */
 const tweens = [];
 function tween(dur, fn, done) { tweens.push({ t: 0, dur, fn, done }); }
-/* 點到物件時的回應：一小圈星光往外散開，畫面上不冒說明文字 */
-function starPop(x, y) {
-  x = clamp(x, 24, 1576); y = clamp(y, 24, 576);
-  for (let i = 0; i < 7; i++) {
-    const a = i / 7 * Math.PI * 2 + Math.random() * .6, d = 14 + Math.random() * 16, s = .7 + Math.random() * .6;
-    const p = el('path', { d: 'M0 -6L1.4 -1.4L6 0L1.4 1.4L0 6L-1.4 1.4L-6 0L-1.4 -1.4Z', class: 'twk', opacity: 0 }, $('say'));
-    tween(.75 + Math.random() * .3, k => {
-      const q = 1 - (1 - k) * (1 - k);
-      p.setAttribute('transform', `translate(${(x + Math.cos(a) * d * q).toFixed(1)} ${(y + Math.sin(a) * d * q).toFixed(1)}) scale(${(s * Math.sin(Math.PI * Math.min(1, k * 1.15 + .05))).toFixed(2)}) rotate(${(k * 50).toFixed(0)})`);
-      p.setAttribute('opacity', Math.sin(Math.PI * Math.min(1, k + .08)).toFixed(2));
-    }, () => p.remove());
-  }
+function say(x, y, text, dur = 2.6) {
+  const g = el('g', { class: 'bubble', transform: `translate(${f1(clamp(x, 170, 1430))} ${f1(clamp(y, 50, 540))})` }, $('say'));
+  const w = text.length * 15 + 28;
+  el('path', { d: `M${-w / 2} -16H${w / 2}V12H8L0 22L-8 12H${-w / 2}Z` }, g);
+  el('text', { x: 0, y: -2 }, g).textContent = text;
+  tween(dur, k => g.setAttribute('opacity', f2(win(0, .08, .85, 1, k))), () => g.remove());
 }
 
 /* =========================================================
@@ -947,7 +942,7 @@ const PROP_TYPES = {
     }
     P0.hide = 0;
     clickable(g, '花園鰻：點一下全部縮回沙裡');
-    P0.click = () => { P0.hide = 4.5; sfx('eel'); starPop(P0.sx, P0.sy - 40); };
+    P0.click = () => { P0.hide = 4.5; sfx('eel'); say(P0.sx, P0.sy - 40, '花園鰻一受驚就縮回沙裡'); };
   },
   // 海葵與小丑魚
   anem(g, P0) {
@@ -962,7 +957,7 @@ const PROP_TYPES = {
     P0.clown = [0, 1].map(i => el('use', { href: '#fClown' }, g));
     P0.hide = 0;
     clickable(g, '海葵與小丑魚：點一下小丑魚躲進觸手');
-    P0.click = () => { P0.hide = 3.5; sfx('clown'); starPop(P0.sx, P0.sy - 50); };
+    P0.click = () => { P0.hide = 3.5; sfx('clown'); say(P0.sx, P0.sy - 50, '身上有黏液，不怕海葵的刺'); };
   },
   // 裸胸鯙：從礁岩洞口探頭
   moray(g, P0) {
@@ -977,7 +972,7 @@ const PROP_TYPES = {
     for (let k = 0; k < 6; k++) el('circle', { cx: -4 + k * 5, cy: -2 + (k % 2) * 4, r: 1.4, class: 'f-ink', opacity: .4 }, head);
     P0.head = head; P0.peek = 0;
     clickable(g, '裸胸鯙：點一下探出頭');
-    P0.click = () => { P0.peek = 3; sfx('moray'); starPop(P0.sx, P0.sy - 60); };
+    P0.click = () => { P0.peek = 3; sfx('moray'); say(P0.sx, P0.sy - 60, '張嘴是在呼吸，不是生氣'); };
   }
 };
 function makeProp(type, X, Z, size) {
@@ -1847,16 +1842,24 @@ function rayPoint(x, y, dist) {
   if (d < R + 1.2) { const k = (R + 1.2) / (d || 1); px = ax + dx * k; py = YC + dy * k; }
   return { x: px, y: Math.min(py, YS - .3), z: pz };
 }
+const FACTS = {
+  shark: ['鯨鯊是世界上最大的魚', '鯨鯊每一隻的白色斑點都不一樣', '鮣魚吸在肚子上搭便車'],
+  manta: ['翻筋斗是在吃浮游生物', '肚子上的斑點每隻都不同'],
+  turtle: ['海龜用肺呼吸，要游到水面換氣'],
+  tiger: ['看起來兇，其實很溫和', '會吞空氣讓自己浮著']
+};
+const factI = {};
+const fact = k => { factI[k] = ((factI[k] ?? -1) + 1) % FACTS[k].length; return FACTS[k][factI[k]]; };
 function bindAll() {
   // 點大動物
   animals.forEach(a => {
     const lab = { shark: '鯨鯊：點一下張大嘴濾食', manta: '鬼蝠魟：點一下翻筋斗', turtle: '海龜：點一下游上水面換氣', tiger: '錐齒鯊：點一下游近玻璃', grouper: '石斑：點一下打呵欠' }[a.name];
     clickable(a.g, lab);
     onAct(a.g, () => {
-      if (a.name === 'shark') { a.gapeT = 3.2; gulpStream(24); sfx('gulp'); starPop(a.sx, a.sy - 60); }
-      else if (a.name === 'manta') { if (a.flipT <= 0) { a.flipT = 3.4; sfx('flip'); starPop(a.sx, a.sy - 50); } }
-      else if (a.name === 'turtle') { if (a.trip <= 0) { a.trip = 12.5; sfx('breath'); bubbles(a.sx, a.sy, 5, .7); starPop(a.sx, a.sy - 40); } }
-      else if (a.name === 'tiger') { a.closeT = 5.5; sfx('tiger'); starPop(a.sx, a.sy - 40); }
+      if (a.name === 'shark') { a.gapeT = 3.2; gulpStream(24); sfx('gulp'); say(a.sx, a.sy - 60, fact('shark')); }
+      else if (a.name === 'manta') { if (a.flipT <= 0) { a.flipT = 3.4; sfx('flip'); say(a.sx, a.sy - 50, fact('manta')); } }
+      else if (a.name === 'turtle') { if (a.trip <= 0) { a.trip = 12.5; sfx('breath'); bubbles(a.sx, a.sy, 5, .7); say(a.sx, a.sy - 40, fact('turtle')); } }
+      else if (a.name === 'tiger') { a.closeT = 5.5; sfx('tiger'); say(a.sx, a.sy - 40, fact('tiger')); }
       else if (a.name === 'grouper') { a.yawnT = 1.8; sfx('grouper'); bubbles(a.sx + a.hx * 30, a.sy, 4, .6); }
     });
   });

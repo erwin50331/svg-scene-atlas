@@ -174,9 +174,10 @@ body.kbd #scene [tabindex]:focus{outline:2px solid #ffe4c8;outline-offset:3px}
 /* ---------- SVG 內的樣式 ---------- */
 #scene .clickable{cursor:pointer}
 #scene .noHit{pointer-events:none}
+#scene .bubble path{fill:rgba(20,12,10,.84);stroke:rgba(255,200,160,.55);stroke-width:1}
+#scene .bubble text{fill:#fff4ea;font:700 15px var(--font-ui);text-anchor:middle;dominant-baseline:central}
 #scene .screen{mix-blend-mode:screen}
 #scene .soft{mix-blend-mode:soft-light}
-#scene .twk{fill:#fff4c8;stroke:rgba(122,82,20,.55);stroke-width:.8;pointer-events:none}
 </style>
 </head>
 <body>
@@ -1250,18 +1251,12 @@ let drizzle = null;      // 點雲飄下的小雨：{x, y, t}
 /* ---- 小工具：補間、對話泡泡、岩漿粒子、蒸氣 ---- */
 const tweens = [];
 function tween(dur, fn, done) { tweens.push({ t: 0, dur, fn, done }); }
-/* 點到物件時的回應：一小圈星光往外散開，畫面上不冒說明文字 */
-function starPop(x, y) {
-  x = clamp(x, 24, 1576); y = clamp(y, 24, 576);
-  for (let i = 0; i < 7; i++) {
-    const a = i / 7 * Math.PI * 2 + Math.random() * .6, d = 14 + Math.random() * 16, s = .7 + Math.random() * .6;
-    const p = el('path', { d: 'M0 -6L1.4 -1.4L6 0L1.4 1.4L0 6L-1.4 1.4L-6 0L-1.4 -1.4Z', class: 'twk', opacity: 0 }, $('say'));
-    tween(.75 + Math.random() * .3, k => {
-      const q = 1 - (1 - k) * (1 - k);
-      p.setAttribute('transform', `translate(${(x + Math.cos(a) * d * q).toFixed(1)} ${(y + Math.sin(a) * d * q).toFixed(1)}) scale(${(s * Math.sin(Math.PI * Math.min(1, k * 1.15 + .05))).toFixed(2)}) rotate(${(k * 50).toFixed(0)})`);
-      p.setAttribute('opacity', Math.sin(Math.PI * Math.min(1, k + .08)).toFixed(2));
-    }, () => p.remove());
-  }
+function say(x, y, text, dur = 1.9) {
+  const g = el('g', { class: 'bubble', transform: `translate(${f1(clamp(x, 100, 1500))} ${f1(clamp(y, 50, 540))})` }, $('say'));
+  const w = text.length * 15 + 28;
+  el('path', { d: `M${-w / 2} -16H${w / 2}V12H8L0 22L-8 12H${-w / 2}Z` }, g);
+  el('text', { x: 0, y: -2 }, g).textContent = text;
+  tween(dur, k => g.setAttribute('opacity', f1(win(0, .1, .85, 1, k))), () => g.remove());
 }
 const lava = [];
 function lavaSpray(x, y, n, o = {}) {
@@ -1695,6 +1690,8 @@ function rockfall(x) {
   }
   steam(x, y0, 10, 20, 1.6, .45);
 }
+const hello = ['Karibu！歡迎登頂', '別太靠近邊緣喔', 'Jambo！今晚岩漿很活躍'];
+let helloI = 0;
 function bindAll() {
   // 天空：白天渡鴉飛過去看看，夜晚出現流星
   onAct($('skyBg'), e => {
@@ -1707,28 +1704,28 @@ function bindAll() {
   onAct($('moonG'), () => setTime(14));
   clouds.forEach(c => onAct(c.g, () => { drizzle = { x: c.x, y: c.y + 20, t: 4 }; sfx('drizzle'); }));
   // 遠景
-  onAct(LY.Lfar.querySelector('[aria-label^="尼亞穆拉吉拉"]'), () => { nyamPulse = 1; starPop(1430, 170); sfx('boom'); });
-  onAct(kivuG, () => { boats.forEach(b => { b.lit = 1; b.boost = 4; }); starPop(170, 270); sfx('paddle'); });
+  onAct(LY.Lfar.querySelector('[aria-label^="尼亞穆拉吉拉"]'), () => { nyamPulse = 1; say(1430, 170, '隔壁的尼亞穆拉吉拉火山', 2.2); sfx('boom'); });
+  onAct(kivuG, () => { boats.forEach(b => { b.lit = 1; b.boost = 4; }); say(170, 270, night > .5 ? '基伍湖的漁夫點燈出海了' : '山下是戈馬市和基伍湖', 2.2); sfx('paddle'); });
   // 植物
-  plants.forEach(pl => { clickable(pl.g, pl.kind === 'senecio' ? '巨型千里光：點一下會搖晃' : '巨型半邊蓮：點一下會搖晃'); onAct(pl.g, () => { pl.k = 1.4; starPop(pl.x, pl.y - 80 * pl.s - 20); sfx('rustle'); }); });
+  plants.forEach(pl => { clickable(pl.g, pl.kind === 'senecio' ? '巨型千里光：點一下會搖晃' : '巨型半邊蓮：點一下會搖晃'); onAct(pl.g, () => { pl.k = 1.4; say(pl.x, pl.y - 80 * pl.s - 20, pl.kind === 'senecio' ? '巨型千里光，只長在東非高山' : '巨型半邊蓮，毛毛的能保暖', 2.2); sfx('rustle'); }); });
   // 火山口：內壁碎石滾落、噴氣孔噴蒸氣、熔岩湖冒泡、煙柱
   onAct(craterG, e => { if (show.on && show.kind === 'lava') return; const p = layerPt(e, 'Lcrater'); rockfall(clamp(p.x, CX - E.t1o.rx * .9, CX + E.t1o.rx * .9)); sfx('rocks'); });
   fumes.forEach(F => onAct(F.hit, () => { F.boost = 2.2; sfx('hiss'); }));
   onAct(lakeHit, e => { const p = layerPt(e, 'Lcrater'); const u = clamp((p.x - LAKE.cx) / LAKE.rx, -.9, .9), v = clamp((p.y - LAKE.cy) / LAKE.ry, -.8, .8); const [x, y] = lakeXY(u, v); burst(x, y, rand(18, 26), true); });
-  onAct(plumeHit.n, () => { windX = -windX; gustT = 3; starPop(760, 120); sfx('gust'); });
+  onAct(plumeHit.n, () => { windX = -windX; gustT = 3; say(760, 120, '風向變了！好嗆的硫磺味', 2.2); sfx('gust'); });
   // 人物
   hikers.forEach(p => onAct(p.g, () => {
     p.pause = 2.6;
-    if (p.kind === 'ranger') { p.wave = 2; starPop(p.x, p.y - 40); sfx('radio'); }
-    else if (p.kind === 'porter') { p.wave = 0; starPop(p.x, p.y - 44); sfx('thump'); }
-    else { p.wave = 2; starPop(p.x, p.y - 40); sfx('wave'); }
+    if (p.kind === 'ranger') { p.wave = 2; say(p.x, p.y - 40, 'Pole pole！慢慢走', 2); sfx('radio'); }
+    else if (p.kind === 'porter') { p.wave = 0; say(p.x, p.y - 44, '呼，再一下就到了', 2); sfx('thump'); }
+    else { p.wave = 2; say(p.x, p.y - 40, '快到山頂了！', 1.8); sfx('wave'); }
   }));
-  onAct(ranger.g, () => { ranger.point = 2.6; starPop(ranger.x - 10, ranger.y - 62); sfx('radio'); });
+  onAct(ranger.g, () => { ranger.point = 2.6; say(ranger.x - 10, ranger.y - 62, hello[helloI++ % hello.length], 2.4); sfx('radio'); });
   onAct(photog.g, () => { photog.act = 1.2; photoFlash(photog); sfx('shutter'); });
-  sitters.forEach(p => onAct(p.g, () => { p.wave = 2; starPop(p.x, p.y - 42); sfx('wave'); }));
-  couple.forEach(p => onAct(p.g, () => { couple[0].point = 2.4; starPop(430, 500); const [x, y] = lakeXY(rand(-.6, -.2), rand(-.3, .3)); setTimeout(() => burst(x, y, 24, true), 500); }));
-  onAct(porterW.g, () => { porterW.rest = 3; starPop(porterW.x, porterW.y - 56); sfx('thump'); });
-  huts.forEach(H => onAct(H.g, () => { H.lit = true; H.openT = 3.2; starPop(H.x, H.y - 62); sfx('latch'); lighting(); }));
+  sitters.forEach(p => onAct(p.g, () => { p.wave = 2; say(p.x, p.y - 42, '好壯觀！', 1.6); sfx('wave'); }));
+  couple.forEach(p => onAct(p.g, () => { couple[0].point = 2.4; say(430, 500, '你看，那邊在噴！', 1.8); const [x, y] = lakeXY(rand(-.6, -.2), rand(-.3, .3)); setTimeout(() => burst(x, y, 24, true), 500); }));
+  onAct(porterW.g, () => { porterW.rest = 3; say(porterW.x, porterW.y - 56, '放下來喘口氣', 1.8); sfx('thump'); });
+  huts.forEach(H => onAct(H.g, () => { H.lit = true; H.openT = 3.2; say(H.x, H.y - 62, '山頂夜裡只有幾度，好冷', 2); sfx('latch'); lighting(); }));
   ravens.forEach(R => onAct(R.g, () => { R.dive = 1.6; sfx('caw'); }));
 
   // 控制列

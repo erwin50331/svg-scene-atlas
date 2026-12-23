@@ -173,11 +173,12 @@ body.kbd #scene [tabindex]:focus{outline:2px solid var(--ui-accent-2);outline-of
 /* ---------- SVG 內的樣式 ---------- */
 #scene .clickable,#scene [role="button"]{cursor:pointer}
 #scene .deco,#scene #reflect,#scene #reflect *{pointer-events:none}
+#scene .bubble path{fill:#fffaf0;stroke:#5a4a5a;stroke-width:1.4}
+#scene .bubble text{fill:#2a1e2c;font:700 15px var(--font-ui);text-anchor:middle;dominant-baseline:central}
 /* 天氣附屬物件：雪蓋、雨傘、雨衣的透明度由 JS 寫進 --snow-op、--rain-op */
 #scene .snowcap,.snowcap{opacity:var(--snow-op,0)}
 #scene .rainwear,.rainwear{opacity:var(--rain-op,0)}
 #scene .drywear{opacity:calc(1 - var(--rain-op,0))}
-#scene .twk{fill:#fff4c8;stroke:rgba(122,82,20,.55);stroke-width:.8;pointer-events:none}
 </style>
 </head>
 <body>
@@ -599,6 +600,7 @@ const $ = id => document.getElementById(id);
 const root = document.documentElement;
 const svg = $('scene');
 const rand = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -1466,18 +1468,12 @@ function setWeather(i) {
 /* ---- 小工具：補間、對話泡泡、粒子、漣漪 ---- */
 const tweens = [];
 function tween(dur, fn, done) { tweens.push({ t: 0, dur, fn, done }); }
-/* 點到物件時的回應：一小圈星光往外散開，畫面上不冒說明文字 */
-function starPop(x, y) {
-  x = clamp(x, 24, 1576); y = clamp(y, 24, 576);
-  for (let i = 0; i < 7; i++) {
-    const a = i / 7 * Math.PI * 2 + Math.random() * .6, d = 14 + Math.random() * 16, s = .7 + Math.random() * .6;
-    const p = el('path', { d: 'M0 -6L1.4 -1.4L6 0L1.4 1.4L0 6L-1.4 1.4L-6 0L-1.4 -1.4Z', class: 'twk', opacity: 0 }, $('say'));
-    tween(.75 + Math.random() * .3, k => {
-      const q = 1 - (1 - k) * (1 - k);
-      p.setAttribute('transform', `translate(${(x + Math.cos(a) * d * q).toFixed(1)} ${(y + Math.sin(a) * d * q).toFixed(1)}) scale(${(s * Math.sin(Math.PI * Math.min(1, k * 1.15 + .05))).toFixed(2)}) rotate(${(k * 50).toFixed(0)})`);
-      p.setAttribute('opacity', Math.sin(Math.PI * Math.min(1, k + .08)).toFixed(2));
-    }, () => p.remove());
-  }
+function say(x, y, text, dur = 1.8) {
+  const g = el('g', { class: 'bubble', transform: `translate(${f1(clamp(x, 110, 1490))} ${f1(Math.max(30, y))})` }, $('say'));
+  let w = 26; for (const ch of text) w += ch.charCodeAt(0) > 255 ? 15 : 8.4;
+  el('path', { d: `M${f1(-w / 2)} -16H${f1(w / 2)}V16H8L0 26L-8 16H${f1(-w / 2)}Z` }, g);
+  el('text', {}, g).textContent = text;
+  tween(dur, k => g.setAttribute('opacity', f1(k < .1 ? k * 10 : k > .85 ? (1 - k) / .15 : 1)), () => g.remove());
 }
 const parts = [];
 function particle(x, y, fill, vx, vy, life, r, o = {}) {
@@ -1529,21 +1525,21 @@ function stepShow(dt) {
   if (show.kind === 'mill') {
     T.t = lerp(10.4, 11.6, k) / 24;
     S.boost = smooth(2.5, 6.5, t) * (1 - smooth(16.5, 20.5, t));
-    if (t > .3 && !F.a) { F.a = 1; starPop(miller ? 206 : 200, 400); miller.wave = 1.6; }
+    if (t > .3 && !F.a) { F.a = 1; say(miller ? 206 : 200, 400, '張帆囉！', 1.6); miller.wave = 1.6; }
     // 由近到遠，一座接一座張開帆布轉起來
     nearFirst().forEach((m, j) => { if (t > 1 + j * .42 && !m.showOn) { m.showOn = 1; m.run = true; m.clothT = 1; } });
     if (t > 17.5 && !F.r) { F.r = 1; mills.forEach(m => { if (m.run) m.clothT = .62; }); }
     if (t > 7 && !F.g) { F.g = 1; flockV(-80, 120, 1); }
-    if (t > 9.5 && !F.p) { F.p = 1; starPop(905, 470); photog.flash = .4; }
+    if (t > 9.5 && !F.p) { F.p = 1; say(905, 470, '全部都轉起來了！', 2); photog.flash = .4; }
     S.cheer = t > 12 && t < 17 ? 1 : 0;
-    if (t > 14 && !F.b) { F.b = 1; starPop(1190, 474); bench.wave = 2.2; }
+    if (t > 14 && !F.b) { F.b = 1; say(1190, 474, 'Mooi, hè?（好美吧）', 2.2); bench.wave = 2.2; }
   } else {
     T.t = lerp(20.3, 22.4, k) / 24;
     // 由遠到近，兩排風車交錯打上燈光
     const order = nearFirst().reverse();
     order.forEach((m, j) => { if (t > 2.5 + j * .5) m.litT = 1; });
     if (t > 12 && !F.s) { F.s = 1; shootingStar(rand(500, 1200), rand(60, 140)); }
-    if (t > 13 && !F.p) { F.p = 1; starPop(905, 470); photog.flash = .4; }
+    if (t > 13 && !F.p) { F.p = 1; say(905, 470, '好美！', 1.8); photog.flash = .4; }
     if (t > 16 && !F.s2) { F.s2 = 1; shootingStar(rand(300, 1300), rand(60, 140)); }
     S.cheer = t > 14 && t < 18 ? 1 : 0;
   }
@@ -1758,8 +1754,8 @@ function onMove(e) {
 }
 function millClick(m) {
   m.run = !m.run; m.clothT = m.run ? (S.boost > .2 ? 1 : .62) : 0;
-  if (m.run) { sfx('creak'); starPop(m.hub.x, m.hub.y - m.R - 30); }
-  else { sfx('brake'); starPop(m.hub.x, m.hub.y - m.R - 30); }
+  if (m.run) { sfx('creak'); say(m.hub.x, m.hub.y - m.R - 30, pick(['張開帆布，轉起來！', '風來了！', '排水輪開始舀水']), 1.6); }
+  else { sfx('brake'); say(m.hub.x, m.hub.y - m.R - 30, '收起帆布，煞車', 1.6); }
 }
 
 /* ---------------- ④ 動畫：主迴圈 ---------------- */
@@ -2017,33 +2013,33 @@ function bindAll() {
     ripple(p.x, p.y, 1); setTimeout(() => ripple(p.x, p.y, .7), 220); sfx('plop');
   });
   mills.forEach(m => { clickable(m.g, (m.kind === 'round' ? '磚造圓形風車' : '茅草八角形風車') + '：張開帆布轉起來，或收帆煞車'); onAct(m.g, () => millClick(m)); });
-  onAct(miller.g, () => { miller.wave = 2; sfx('hello'); starPop(206, 390); });
+  onAct(miller.g, () => { miller.wave = 2; sfx('hello'); say(206, 390, pick(['我就住在這座風車裡', '排水輪把圩田的水舀進運河', '看風向，轉動風帽']), 2.2); });
   cows.forEach(c => onAct(c.g, () => { c.up = 2.2; sfx('moo'); }));
   const [dk, sw, ct] = waterBirds;
   onAct(dk.g, () => { sfx('quack'); dk.kids.forEach((k, i) => setTimeout(() => { k.dive = 1.6; }, i * 180)); });
   onAct(sw.g, () => { sfx('flap'); sw.kids.forEach(k => { if (!k.cyg) k.flap = 2.2; }); });
   onAct(ct.g, () => { sfx('splash'); ct.rush = 1.6; });
-  onAct(boat.g, () => { sfx('ding'); boat.wave = 2.6; starPop(boat.x, boat.y - 70); });
+  onAct(boat.g, () => { sfx('ding'); boat.wave = 2.6; say(boat.x, boat.y - 70, '大家好！', 1.4); });
   onAct(canoe.g, () => { sfx('splash'); canoe.sprint = 2.2; });
-  onAct(stall.g, () => { sfx('ding'); starPop(1250, 420); for (let i = 0; i < 6; i++) particle(1238 + rand(-4, 4), 476, 'var(--fog)', rand(-6, 6), rand(-30, -18), 1.6, 2.4, { g: -3, grow: 6, op: .7 }); });
+  onAct(stall.g, () => { sfx('ding'); say(1250, 420, '熱巧克力，暖暖身子', 2); for (let i = 0; i < 6; i++) particle(1238 + rand(-4, 4), 476, 'var(--fog)', rand(-6, 6), rand(-30, -18), 1.6, 2.4, { g: -3, grow: 6, op: .7 }); });
   skaters.forEach(s => onAct(clickable(s.g, '溜冰的人：轉一圈'), () => { s.spin = 1; sfx('scrape'); }));
-  riderLanes.forEach(L => L.list.forEach(r => onAct(r.g, () => { sfx('bell'); starPop(r.x, L.y - 76); })));
+  riderLanes.forEach(L => L.list.forEach(r => onAct(r.g, () => { sfx('bell'); say(r.x, L.y - 76, '叮鈴叮鈴！', 1.2); })));
   walkers.list.forEach(w => onAct(w.g, () => {
-    if (w.kind === 'pair') { sfx('woof'); starPop(w.x - 40, walkers.y - 40); }
+    if (w.kind === 'pair') { sfx('woof'); say(w.x - 40, walkers.y - 40, '汪！', 1); }
     else if (w.kind === 'cam') { sfx('shutter'); w.wave = 1.4; const f = el('circle', { cx: w.x - 6, cy: walkers.y - 40, r: 4, fill: '#fff' }, $('fx')); tween(.35, k => { f.setAttribute('r', f1(4 + k * 14)); f.setAttribute('opacity', f1(1 - k)); }, () => f.remove()); }
-    else { sfx('hello'); w.wave = 1.6; starPop(w.x, walkers.y - 76); }
+    else { sfx('hello'); w.wave = 1.6; say(w.x, walkers.y - 76, 'Hallo!', 1.4); }
   }));
   onAct(family.g, () => {
     family.throwT = .6; sfx('plop');
     for (let i = 0; i < 6; i++) particle(452, 520, 'var(--d-path)', rand(-60, -10), rand(-90, -40), 1, 1.8, { g: 260, floor: 535 + rand(-10, 10) });
-    sw.lure = 5; sw.lureX = 470; starPop(470, 470);
+    sw.lure = 5; sw.lureX = 470; say(470, 470, '天鵝游過來了！', 1.8);
   });
   onAct(photog.g, () => {
     sfx('shutter'); photog.flash = .4;
     const f = el('circle', { cx: 893, cy: 532, r: 4, fill: '#fff' }, $('fx'));
     tween(.35, k => { f.setAttribute('r', f1(4 + k * 18)); f.setAttribute('opacity', f1(1 - k)); }, () => f.remove());
   });
-  onAct(bench.g, () => { bench.wave = 2; sfx('hello'); starPop(1190, 474); });
+  onAct(bench.g, () => { bench.wave = 2; sfx('hello'); say(1190, 474, 'Mooi, hè?（好美吧）', 2); });
   onAct(heron.g, () => {
     if (heron.mode !== 'stand') return;
     sfx('croak'); setTimeout(() => sfx('flap'), 300);

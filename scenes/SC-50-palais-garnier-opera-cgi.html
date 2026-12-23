@@ -174,10 +174,11 @@ body.kbd #scene [tabindex]:focus{outline:2px solid #fff3cc;outline-offset:3px}
 /* ---------- SVG 內的樣式 ---------- */
 #scene .clickable{cursor:pointer}
 #scene .noHit{pointer-events:none}
+#scene .bubble path{fill:rgba(20,14,16,.84);stroke:rgba(255,226,170,.6);stroke-width:1}
+#scene .bubble text{fill:#fff4e0;font:700 15px var(--font-ui);text-anchor:middle;dominant-baseline:central}
 #scene .screen{mix-blend-mode:screen}
 #scene .soft{mix-blend-mode:soft-light}
 #scene .carve{font:700 13px Georgia,"Times New Roman",serif;letter-spacing:3px;text-anchor:middle}
-#scene .twk{fill:#fff4c8;stroke:rgba(122,82,20,.55);stroke-width:.8;pointer-events:none}
 </style>
 </head>
 <body>
@@ -1716,18 +1717,12 @@ function stepFlares() {
 /* ---- 小工具：補間、對話泡泡、粒子、閃光燈 ---- */
 const tweens = [], parts = [];
 function tween(dur, fn, done) { tweens.push({ t: 0, dur, fn, done }); }
-/* 點到物件時的回應：一小圈星光往外散開，畫面上不冒說明文字 */
-function starPop(r, x, y) {
-  x = clamp(x, 24, 1576); y = clamp(y, 24, 576);
-  for (let i = 0; i < 7; i++) {
-    const a = i / 7 * Math.PI * 2 + Math.random() * .6, d = 14 + Math.random() * 16, s = .7 + Math.random() * .6;
-    const p = el('path', { d: 'M0 -6L1.4 -1.4L6 0L1.4 1.4L0 6L-1.4 1.4L-6 0L-1.4 -1.4Z', class: 'twk', opacity: 0 }, r ? RB.fx : RA.fx);
-    tween(.75 + Math.random() * .3, k => {
-      const q = 1 - (1 - k) * (1 - k);
-      p.setAttribute('transform', `translate(${(x + Math.cos(a) * d * q).toFixed(1)} ${(y + Math.sin(a) * d * q).toFixed(1)}) scale(${(s * Math.sin(Math.PI * Math.min(1, k * 1.15 + .05))).toFixed(2)}) rotate(${(k * 50).toFixed(0)})`);
-      p.setAttribute('opacity', Math.sin(Math.PI * Math.min(1, k + .08)).toFixed(2));
-    }, () => p.remove());
-  }
+function say(r, x, y, text, dur = 1.9) {
+  const g = el('g', { class: 'bubble', transform: `translate(${f1(clamp(x, 110, 1490))} ${f1(Math.max(40, y))})` }, r ? RB.fx : RA.fx);
+  const w = text.length * 15 + 28;
+  el('path', { d: `M${-w / 2} -16H${w / 2}V16H8L0 26L-8 16H${-w / 2}Z` }, g);
+  el('text', {}, g).textContent = text;
+  tween(dur, k => g.setAttribute('opacity', f1(k < .1 ? k * 10 : k > .85 ? (1 - k) / .15 : 1)), () => g.remove());
 }
 function particle(parent, x, y, vx, vy, life, o = {}) {
   const n = o.star ? el('path', { d: 'M0 -5L1.2 -1.2L5 0L1.2 1.2L0 5L-1.2 1.2L-5 0L-1.2 -1.2Z', fill: o.fill || '#fff' }, parent) : el('circle', { r: o.r || 2, fill: o.fill || '#fff' }, parent);
@@ -2030,14 +2025,15 @@ function onAct(node, fn) {
 }
 function svgPoint(e) { const p = svg.createSVGPoint(); const q = e.clientX === undefined ? (r => ({ clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 }))((e.currentTarget || svg).getBoundingClientRect()) : e;   /* 用鍵盤觸發時沒有滑鼠座標，改用物件中心 */ p.x = q.clientX; p.y = q.clientY; const m = svg.getScreenCTM(); return m ? p.matrixTransform(m.inverse()) : { x: 0, y: 0 }; }
 const evening = () => per === 'arrive' || per === 'perf' || per === 'leave';
+const HELLO = { day: ['好美！', 'Magnifique !', 'Wow!', '太壯觀了'], eve: ['Bonsoir !', '今晚好期待', 'Quelle soirée !', '好華麗'], clean: ['Bonjour !', '早安'] };
 function greet(P, r = 0) {
   P.wave = 1.4;
-  if (P.kind === 'usher') { P.bow = 1; tween(1.2, k => { P.bow = Math.sin(k * Math.PI); placeP(P); }); starPop(r, P.x, P.y - 110 * P.s); sfx('wave'); return; }
+  if (P.kind === 'usher') { P.bow = 1; tween(1.2, k => { P.bow = Math.sin(k * Math.PI); placeP(P); }); say(r, P.x, P.y - 110 * P.s, 'Bonsoir.', 1.5); sfx('wave'); return; }
   if (P.kind === 'photo') { camFlash(r, P.x + 10 * P.s * P.dir, P.y - 92 * P.s); sfx('shutter'); return; }
-  if (P.kind === 'clean') { starPop(r, P.x, P.y - 110 * P.s); sfx('vacuum'); return; }
-  if (P.kind === 'watch') { starPop(r, P.x, P.y - 110 * P.s); sfx('echo'); return; }
-  if (P.kind === 'guide') { starPop(r, P.x, P.y - 150 * P.s); sfx('wave'); return; }
-  starPop(r, P.x, P.y - 112 * P.s); sfx('wave');
+  if (P.kind === 'clean') { say(r, P.x, P.y - 110 * P.s, pick(HELLO.clean), 1.4); sfx('vacuum'); return; }
+  if (P.kind === 'watch') { say(r, P.x, P.y - 110 * P.s, '誰在那裡？', 1.6); sfx('echo'); return; }
+  if (P.kind === 'guide') { say(r, P.x, P.y - 150 * P.s, '大階梯 1875 年落成', 2.2); sfx('wave'); return; }
+  say(r, P.x, P.y - 112 * P.s, pick(evening() ? HELLO.eve : HELLO.day), 1.5); sfx('wave');
 }
 function nearestPerson(list, x, y) { let best = null, bd = 1e9; list.forEach(P => { const d = Math.hypot(P.x - x, (P.y - 50 * P.s) - y); if (d < bd && d < 90 * P.s + 20) { bd = d; best = P; } }); return best; }
 // 天頂的哪一個色區
@@ -2057,7 +2053,7 @@ function bindAll() {
   chandA.forEach(C => onAct(C.g, () => { C.sway = 1; sparkle(0, C.x, 110, 22, 60); sfx('chime'); }));
   torch.forEach(T1 => onAct(T1.g, () => { T1.boost = 1; T1.gl.__b = 1.2; lamps.find(L1 => L1.n === T1.gl).boost = 1.2; sparkle(0, T1.x, 262, 10, 40); sfx('glowUp'); }));
   onAct(door.hit, () => { door.target = door.target ? 0 : 1; sfx('door'); if (door.target && evening()) setTimeout(() => sfx('tune'), 600); });
-  onAct($('ceilA'), () => { sparkle(0, 800, 40, 18, 300); sfx('gliss', 2); starPop(0, 800, 120); });
+  onAct($('ceilA'), () => { sparkle(0, 800, 40, 18, 300); sfx('gliss', 2); say(0, 800, 120, '天頂畫：伊西多爾・皮爾斯', 2.2); });
   const people = () => lanes.flatMap(Q => Q.list.filter(S => S.P).map(S => S.P)).concat(statics.filter(S => S.P && S.room === 0).map(S => S.P), couples.flatMap(C => [C.a, C.b]));
   RA.mid.addEventListener('click', e => {
     if (e.target.closest('.clickable')) return;
@@ -2082,7 +2078,7 @@ function bindAll() {
     if (P) greet(P, 0);
   });
   // 晚上的賓客：點一下舉杯
-  statics.filter(S => S.room === 0 && S.toast).forEach(S => S.g.addEventListener('click', e => { if (S.P && evening()) { e.stopPropagation(); userGesture = true; ensureAudio(); sfx('clink'); starPop(0, S.x, S.y - 125 * S.s); } }, true));
+  statics.filter(S => S.room === 0 && S.toast).forEach(S => S.g.addEventListener('click', e => { if (S.P && evening()) { e.stopPropagation(); userGesture = true; ensureAudio(); sfx('clink'); say(0, S.x, S.y - 125 * S.s, 'Santé !', 1.4); } }, true));
   // —— 觀眾廳 ——
   onAct(CG.g, e => {
     const p = e.clientX ? svgPoint(e) : null;
@@ -2090,13 +2086,13 @@ function bindAll() {
     if (!Z) return;
     Z.h = 2.6; sfx('gliss', cgZones.indexOf(Z));
     const [zx, zy] = ell(Z.a, lerp(CG.rx, CG.RX, Z.inner ? 0 : .6), lerp(CG.ry, CG.RY, Z.inner ? 0 : .6));
-    starPop(1, zx, Math.max(60, zy + 40));
+    say(1, zx, Math.max(60, zy + 40), Z.name, 2.8);
   });
-  onAct(chandB.g.parentNode, () => { chandB.sway = 1; sparkle(1, 800, 130, 30, 110); sfx('chime'); starPop(1, 800, 230); });
+  onAct(chandB.g.parentNode, () => { chandB.sway = 1; sparkle(1, 800, 130, 30, 110); sfx('chime'); say(1, 800, 230, '大吊燈約 7 噸重', 1.8); });
   onAct(curtainG, () => { if (show.on) return; curtain.peek = 1.8; sfx('swish'); });
-  onAct(RB.pitHit, () => { if (show.on) return; sfx('tune'); starPop(1, 800, 440); });
+  onAct(RB.pitHit, () => { if (show.on) return; sfx('tune'); say(1, 800, 440, '雙簧管先吹 A，大家跟著調音', 2.2); });
   onAct(conductor.g, () => { if (show.on) return; conductor.tap = 1.6; sfx('baton'); });
-  onAct(ghostLight, () => { ghostLight.flick = 1.2; sfx('buzz'); starPop(1, 800, 330); });
+  onAct(ghostLight, () => { ghostLight.flick = 1.2; sfx('buzz'); say(1, 800, 330, '幽靈燈：深夜留一盞燈在舞台上', 2.2); });
   RB.boxHits.forEach(h => onAct(h, e => {
     const p = e.clientX ? svgPoint(e) : { x: 200, y: 300 };
     const [x, y] = toLayer(1, p.x, p.y, PARA.B_back);
@@ -2104,7 +2100,7 @@ function bindAll() {
     boxes.forEach(B1 => { const d = Math.hypot(B1.x - x, B1.y - B1.h * .4 - y); if (d < bd) { bd = d; best = B1; } });
     if (!best) return;
     if (best.five) { boxFive(best); return; }
-    if (best.heads.length) { const hd = best.heads[0]; hd.setAttribute('opacity', 1); sparkle(1, best.x, best.y - best.h * .5, 4, 6); sfx('glint'); starPop(1, best.x, best.y - best.h - 10); }
+    if (best.heads.length) { const hd = best.heads[0]; hd.setAttribute('opacity', 1); sparkle(1, best.x, best.y - best.h * .5, 4, 6); sfx('glint'); say(1, best.x, best.y - best.h - 10, pick(['看得好清楚', 'Bravo !', '好華麗的天頂']), 1.4); }
     else { sfx('echo'); }
   }));
   onAct(RB.stallsHit, e => {
@@ -2143,7 +2139,7 @@ function bindAll() {
 }
 function boxFive(B1) {
   sfx('eerie');
-  starPop(1, B1.x + 60, B1.y - B1.h - 10);
+  say(1, B1.x + 60, B1.y - B1.h - 10, '傳說留給歌劇院幽靈的包廂', 2.8);
   const L5 = lamps.filter(L1 => Math.hypot(+L1.n.getAttribute('cx') - B1.x, +L1.n.getAttribute('cy') - B1.y) < 70);
   tween(2.2, k => { L5.forEach(L1 => L1.boost = Math.random() < .5 ? -.9 : 0); B1.plaque.setAttribute('opacity', f1(.5 + Math.random() * .5)); }, () => { L5.forEach(L1 => L1.boost = 0); B1.plaque.setAttribute('opacity', 1); });
 }

@@ -145,9 +145,8 @@ body.kbd #scene [tabindex]:focus{outline:2px solid #ffd27a;outline-offset:3px}
 #scene .lbl rect{fill:var(--paper);opacity:.82}
 #scene .mono{font:600 10px ui-monospace,Menlo,Consolas,monospace;fill:var(--line)}
 #scene .hot{cursor:pointer}
-#scene .puff{fill:var(--paper);fill:color-mix(in srgb,var(--paper) 72%,var(--steam))}
-#scene .smoke{fill:var(--face-sh)}
-#scene .puffInk{fill:var(--line)}
+#scene .puff{fill:var(--steam);fill-opacity:.12;stroke:var(--line);stroke-width:.7;stroke-dasharray:3 2.5}
+#scene .smoke{fill:var(--face-sh);fill-opacity:.35;stroke:var(--line);stroke-width:.7;stroke-dasharray:2 2.5}
 #scene .night{opacity:var(--non)}
 #scene .flow{fill:none;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
 #scene .bubble rect,#scene .tag rect{fill:var(--paper);stroke:var(--line);stroke-width:1.4}
@@ -162,7 +161,6 @@ body.kbd #scene [tabindex]:focus{outline:2px solid #ffd27a;outline-offset:3px}
 @media (prefers-reduced-motion:reduce){
   #scene .bubble .pop,#scene .call{animation:none}
 }
-#scene .twk{fill:#f2f8ff;stroke:none;stroke-width:.8;pointer-events:none}
 </style>
 <style id="pure-art">
 /* =========================================================
@@ -591,6 +589,7 @@ const RY = 492;          // 軌面高度
 const P = 3200;          // 兩站之間的距離（px）：開一段就會到下一站
 const J = 720;           // 鋼軌接縫間距（12 m），車輪經過會「喀噠」
 const rand = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
@@ -1608,21 +1607,10 @@ function applyWeather(dt) {
 
 /* ---------------- ④ 動畫：蒸汽、煙、火星 ---------------- */
 const puffs = [];
-// 蒸氣團：不透明的雲團，墨線畫在後面一層，疊起來只看到整朵的外輪廓；最後縮小消失
-let puffInk = null, puffFill = null;
-function puffLayers() {
-  if (!puffInk) { const g = $('plumes'); g.setAttribute('opacity', .9); puffInk = el('g', {}, g); puffFill = el('g', {}, g); }
-}
-function setPuff(p, r) {
-  for (const n of [p.bk, p.el]) { n.setAttribute('cx', f1(p.x)); n.setAttribute('cy', f1(p.y)); }
-  p.bk.setAttribute('r', f1(r + .9)); p.el.setAttribute('r', f1(r));
-}
-const puffSize = (p, u) => (p.r0 + (p.r1 - p.r0) * Math.sqrt(u)) * Math.sqrt(p.o) * (u < .55 ? 1 : Math.cos((u - .55) / .45 * Math.PI / 2));
 function puff(x, y, r0, r1, life, o = {}) {
   if (puffs.length > 140) return;
-  puffLayers();
-  const bk = el('circle', { class: 'puffInk', r: 0 }, puffInk), e = el('circle', { class: o.smoke ? 'smoke' : 'puff', r: 0 }, puffFill);
-  puffs.push({ el: e, bk, x, y, r0, r1, life, t: 0, o: o.op ?? 1, vx: o.vx ?? rand(-3, 3), vy: o.vy ?? -16, drag: o.drag ?? 1 });
+  const e = el('circle', { class: o.smoke ? 'smoke' : 'puff', cx: f1(x), cy: f1(y), r: f1(r0) }, $('plumes'));
+  puffs.push({ el: e, x, y, r0, r1, life, t: 0, o: o.op ?? 1, vx: o.vx ?? rand(-3, 3), vy: o.vy ?? -16, drag: o.drag ?? 1 });
 }
 const sparks = [];
 function spark(x, y) {
@@ -1821,7 +1809,7 @@ function arrive() {
   for (let i = 0; i < 6; i++) setTimeout(() => puff(rand(1250, 1320), 444, 4, 26, 2.2, { vx: rand(-60, 60), vy: -8 }), i * 90);
   setTimeout(() => {
     spawnPeople(false);
-    starPop(600, 420);
+    say(600, 420, pick(['到站了！', '準時抵達', '下一站到了，請注意月台間隙']), 1.8);
   }, 300);
 }
 // 排水閥：起步前把汽缸裡的冷凝水噴掉，兩邊噴出白色蒸汽
@@ -1838,7 +1826,7 @@ function depart(who) {
   M.regT = 1;
   driver.say = 1.5;
   startRun(toStation(1800), 13, 4.2, 4.6, arrive);
-  starPop(who === 'master' ? 590 : 650, 300);
+  say(who === 'master' ? 590 : 650, 300, pick(['出發囉！', '調節閥打開，發車！', '往下一站出發！']), 1.6);
   sfx(t => clank(t + .1));
 }
 
@@ -2070,10 +2058,12 @@ function step(dt) {
     const p = puffs[i];
     p.t += dt;
     const k = p.t / p.life;
-    if (k >= 1) { p.el.remove(); p.bk.remove(); puffs.splice(i, 1); continue; }
+    if (k >= 1) { p.el.remove(); puffs.splice(i, 1); continue; }
     p.vx *= Math.pow(.55, dt); p.vy *= Math.pow(.7, dt);
     p.x += (p.vx - wind * 6 - M.v * .08) * dt; p.y += (p.vy - 6) * dt;
-    setPuff(p, puffSize(p, k));
+    p.el.setAttribute('cx', f1(p.x)); p.el.setAttribute('cy', f1(p.y));
+    p.el.setAttribute('r', f1(p.r0 + (p.r1 - p.r0) * Math.sqrt(k)));
+    p.el.setAttribute('opacity', f1(p.o * (1 - k)));
   }
   for (let i = sparks.length - 1; i >= 0; i--) {
     const s = sparks[i];
@@ -2299,23 +2289,6 @@ function say(x, y, text, dur = 1.6) {
   setTimeout(() => g.remove(), dur * 1000);
 }
 
-/* 點到物件時的回應：一小圈星光往外散開，畫面上不冒說明文字 */
-function starPop(x, y) {
-  x = clamp(x, 24, 1576); y = clamp(y, 24, 576);
-  for (let i = 0; i < 7; i++) {
-    const a = i / 7 * Math.PI * 2 + Math.random() * .6, d = 14 + Math.random() * 16, s = .7 + Math.random() * .6;
-    const p = el('path', { d: 'M0 -6L1.4 -1.4L6 0L1.4 1.4L0 6L-1.4 1.4L-6 0L-1.4 -1.4Z', class: 'twk', opacity: 0 }, $('bubbles'));
-    const t0 = performance.now(), len = 750 + Math.random() * 300;
-    (function step(now) {
-      const k = clamp((now - t0) / len, 0, 1);
-      const q = 1 - (1 - k) * (1 - k);
-      p.setAttribute('transform', `translate(${(x + Math.cos(a) * d * q).toFixed(1)} ${(y + Math.sin(a) * d * q).toFixed(1)}) scale(${(s * Math.sin(Math.PI * Math.min(1, k * 1.15 + .05))).toFixed(2)}) rotate(${(k * 50).toFixed(0)})`);
-      p.setAttribute('opacity', Math.sin(Math.PI * Math.min(1, k + .08)).toFixed(2));
-      if (k < 1) requestAnimationFrame(step); else p.remove();
-    })(t0);
-  }
-}
-
 /* ---------------- ② 場景：手寫標註、尺寸線、比例尺、速度錶 ---------------- */
 function drawLabels() {
   const g = $('labels');
@@ -2478,7 +2451,7 @@ onAct($('skyHit'), e => {
     let k = 0; const x0 = p.x, y0 = clamp(p.y, 30, 180);
     const iv = setInterval(() => { k += .06; g.setAttribute('d', `M${f1(x0 - k * 180)} ${f1(y0 + k * 70)}l${f1(36 * (1 - k))} ${f1(-14 * (1 - k))}`); g.setAttribute('opacity', f1(1 - k)); if (k >= 1) { clearInterval(iv); g.remove(); } }, 30);
     sfx(whoosh);
-    starPop(x0, y0 + 40);
+    say(x0, y0 + 40, '流星！許個願吧', 1.6);
   }
 });
 $('sun').setAttribute('class', 'hot'); $('moon').setAttribute('class', 'hot');
@@ -2488,12 +2461,12 @@ onAct($('moon'), () => goTo(10 / 24));
 // 發車：點鍋爐、車輪、連桿、汽包、煤水車轉向架、司機
 [B.boiler, B.drv, B.trail, B.pony, B.rods, TEND.bog].forEach(n => onAct(n, () => depart()));
 onAct($('loco').querySelector('[data-name="汽包・調節閥"]'), () => depart());
-onAct(driver.g, () => { if (M.run || show.on) { starPop(640, 260); return; } depart(); });
+onAct(driver.g, () => { if (M.run || show.on) { say(640, 260, pick(['專心開車中！', '前方號誌：通行']), 1.4); return; } depart(); });
 // 火箱、司爐、煤：鏟煤
 const doFire = () => {
-  if (FIRE.shovels > 0) { starPop(560, 280); return; }
+  if (FIRE.shovels > 0) { say(560, 280, '已經在鏟了！', 1.2); return; }
   FIRE.shovels = 2;
-  starPop(560, 280);
+  say(560, 280, pick(['加煤囉！', '火要燒旺一點', '一鏟、兩鏟！']), 1.6);
 };
 onAct(B.firebox, () => { doFire(); sfx(t => noise(t, 1, 300, .06, 'lowpass', .7, .2)); });
 onAct(fireman.g, doFire);
@@ -2503,7 +2476,7 @@ onAct($('loco').querySelector('[data-name="安全閥"]'), () => {
   for (let i = 0; i < 14; i++) setTimeout(() => { puff(724, 224, 3, 24, 2, { vy: -120, vx: rand(-8, 8) }); puff(740, 224, 3, 24, 2, { vy: -120, vx: rand(-8, 8) }); }, i * 80);
   sfx(t => hiss(t, 1.6, .09));
   CAB.press = .8;
-  starPop(740, 180);
+  say(740, 180, pick(['嘶——壓力太高就自動放汽', '安全第一，壓力降下來了']), 2);
 });
 // 汽笛：只有點了才響
 onAct($('loco').querySelector('[data-name="汽笛"]'), () => {
@@ -2514,7 +2487,7 @@ onAct($('loco').querySelector('[data-name="汽笛"]'), () => {
 // 沙箱：撒沙
 onAct($('loco').querySelector('[data-name="沙箱"]'), () => {
   sandT = 2; sfx(t => noise(t, 1.6, 2600, .03, 'bandpass', .6, .1));
-  starPop(1150, 200);
+  say(1150, 200, wx.rain > .5 || wx.snow > .5 ? '軌道濕滑，撒沙增加摩擦力' : '撒沙！讓車輪不打滑', 1.8);
 });
 // 煙囪、煙室：冒煙圈
 const smokeRing = () => {
@@ -2522,17 +2495,17 @@ const smokeRing = () => {
   sfx(t => chuff(t, .14));
 };
 onAct($('loco').querySelector('[data-name="煙囪"]'), smokeRing);
-onAct($('loco').querySelector('[data-name="煙室"]'), () => { smokeRing(); starPop(1290, 180); });
+onAct($('loco').querySelector('[data-name="煙室"]'), () => { smokeRing(); say(1290, 180, '煙室：煤灰在這裡集中再排出', 1.8); });
 // 頭燈
-onAct(B.headlamp, () => { headOn = !headOn; sfx(t => noise(t, .03, 2200, .06, 'bandpass', 2)); starPop(1340, 190); });
+onAct(B.headlamp, () => { headOn = !headOn; sfx(t => noise(t, .03, 2200, .06, 'bandpass', 2)); say(1340, 190, headOn ? '頭燈打開' : '頭燈關掉', 1.2); });
 // 汽缸：排水閥噴汽
-onAct(B.cyl, () => { drainCocks(1.8); starPop(1290, 360); });
+onAct(B.cyl, () => { drainCocks(1.8); say(1290, 360, pick(['排水閥打開，把汽缸裡的水噴掉', '嘶——白色蒸汽往兩邊噴']), 2); });
 // 灰盤、排障器、壓力錶、號誌、月台燈
-onAct($('loco').querySelector('[data-name="灰盤"]'), () => { sfx(t => noise(t, .4, 600, .04)); starPop(730, 450); });
-onAct($('loco').querySelector('[data-name="排障器"]'), () => { sfx(clank); starPop(1410, 430); });
-onAct(CAB.gaugeG, () => { sfx(t => bell(t, 1600, .03, .4)); starPop(620, 230); });
-onAct(SIGNAL.g, () => { sfx(clank); starPop(Math.min(1500, Math.max(100, mod(1900 - M.D + 120, P) - 120)), 170); });
-onAct(STLAMP.g, () => starPop(Math.max(100, mod(250 - M.D + 120, P) - 120), 200));
+onAct($('loco').querySelector('[data-name="灰盤"]'), () => { sfx(t => noise(t, .4, 600, .04)); say(730, 450, '煤燒完的灰掉到這裡', 1.6); });
+onAct($('loco').querySelector('[data-name="排障器"]'), () => { sfx(clank); say(1410, 430, '把軌道上的石頭推開', 1.8); });
+onAct(CAB.gaugeG, () => { sfx(t => bell(t, 1600, .03, .4)); say(620, 230, `鍋爐壓力 ${(CAB.press * 15 / .82 > 15 ? 15 : CAB.press * 15 / .82).toFixed(1)} kg/cm²`, 1.8); });
+onAct(SIGNAL.g, () => { sfx(clank); say(Math.min(1500, Math.max(100, mod(1900 - M.D + 120, P) - 120)), 170, SIGNAL.a > .5 ? '號誌放下：可以通過' : '號誌水平：停車', 1.6); });
+onAct(STLAMP.g, () => say(Math.max(100, mod(250 - M.D + 120, P) - 120), 200, nOn > .5 ? '月台燈亮著' : '天黑就會亮燈', 1.4));
 // 水鶴、水櫃：加水（要停在車站）
 const doWater = () => {
   const at = Math.abs(mod(M.D, P)) < 1 || Math.abs(mod(M.D, P) - P) < 1;
@@ -2541,24 +2514,33 @@ const doWater = () => {
   CRANE.target = 1;
   TEND.lid.setAttribute('d', 'M106 292L112 270');
   setTimeout(() => { CRANE.fill = 4; sfx(t => waterSnd(t, 4)); }, 700);
-  starPop(220, 250);
+  say(220, 250, pick(['加水囉！一次可以裝 20 噸', '水鶴轉過來，打開閥門']), 1.8);
 };
 onAct(CRANE.g, doWater);
 onAct($('tender').querySelector('[data-name="水櫃"]'), doWater);
 // 速度錶、月台時鐘
-onAct(GA.needle.parentNode, () => starPop(1450, 150));
-onAct(PLAT.clock, () => { sfx(t => { bell(t, hz('E5'), .05, 1); bell(t + .4, hz('C5'), .05, 1.2); }); starPop(Math.max(100, mod(-M.D + 700, P) - 700 + 330), 370); });
+onAct(GA.needle.parentNode, () => say(1450, 150, M.v > 1 ? `時速 ${Math.round(GA.v)} 公里` : '停車中', 1.4));
+onAct(PLAT.clock, () => { sfx(t => { bell(t, hz('E5'), .05, 1); bell(t + .4, hz('C5'), .05, 1.2); }); say(Math.max(100, mod(-M.D + 700, P) - 700 + 330), 370, `現在 ${clockText()}`, 1.6); });
 // 月台上的人（重新產生時要重新綁定）
 function bindPeople() {
   people.forEach(f => onAct(f.g, () => {
     f.wave = 2;
     const sx = f.x;
-    starPop(sx, 400);
+    const L = {
+      master: night > .6 ? ['提燈巡月台', '晚班列車注意安全'] : ['嗶——發車！', '各位旅客請退到黃線後'],
+      oiler: ['叮叮！車輪沒有裂痕', '軸箱的油也加好了'],
+      fan: ['喀嚓！這張拍得好', '蒸汽火車最好看的是連桿'],
+      girl: ['好大的火車！', '噗噗噗～', '火車會噴雲耶！'],
+      mom: ['要去外婆家囉', '行李拿好喔'],
+      pack: ['下一站要去山上', '搭蒸汽火車旅行好浪漫'],
+      porter: ['水鶴準備好了', '要加水嗎？點水鶴就好']
+    }[f.kind];
+    say(sx, 400, pick(L), 1.8);
     if (f.kind === 'master') { sfx(peep); if (!M.run && !show.on) setTimeout(() => depart('master'), 900); }
     if (f.kind === 'fan') sfx(shutter);
     if (f.kind === 'oiler') sfx(t => { bell(t, 1250, .05, .4); bell(t + .25, 1250, .05, .4); });
   }));
-  if (dog) onAct(dog.g, () => { dog.bark = 1.2; sfx(bark); starPop(20 + mod(dog.wx - M.D + 700, P) - 700 + dog.off, 450); });
+  if (dog) onAct(dog.g, () => { dog.bark = 1.2; sfx(bark); say(20 + mod(dog.wx - M.D + 700, P) - 700 + dog.off, 450, pick(['汪！汪！', '汪～（搖尾巴）']), 1.4); });
 }
 
 /* ---------------- ⑤ 互動：控制列 ---------------- */

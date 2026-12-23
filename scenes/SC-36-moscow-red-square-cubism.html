@@ -176,7 +176,8 @@ body.kbd #scene [tabindex]:focus{outline:2px solid #ffe08a;outline-offset:3px}
 /* ---------- SVG 內的樣式 ---------- */
 #scene .clickable{cursor:pointer}
 #scene .noHit,#scene .sh{pointer-events:none}
-#scene .twk{fill:#ffd76a;stroke:#2a2430;stroke-width:.8;pointer-events:none}
+#scene .bubble path{fill:#fffaf0;stroke:#1e1a26;stroke-width:1.5}
+#scene .bubble text{fill:#1e1a26;font:700 15px var(--font-ui);text-anchor:middle;dominant-baseline:central}
 </style>
 </head>
 <body>
@@ -1376,18 +1377,13 @@ function makeSnow() {
 /* ---- 小工具：補間、對話泡泡、粒子 ---- */
 const tweens = [];
 function tween(dur, fn, done) { tweens.push({ t: 0, dur, fn, done }); }
-/* 點到物件時的回應：一小圈星光往外散開，畫面上不冒說明文字 */
-function starPop(x, y) {
-  x = clamp(x, 24, 1576); y = clamp(y, 24, 576);
-  for (let i = 0; i < 7; i++) {
-    const a = i / 7 * Math.PI * 2 + Math.random() * .6, d = 14 + Math.random() * 16, s = .7 + Math.random() * .6;
-    const p = el('path', { d: 'M0 -6L1.4 -1.4L6 0L1.4 1.4L0 6L-1.4 1.4L-6 0L-1.4 -1.4Z', class: 'twk', opacity: 0 }, $('say'));
-    tween(.75 + Math.random() * .3, k => {
-      const q = 1 - (1 - k) * (1 - k);
-      p.setAttribute('transform', `translate(${(x + Math.cos(a) * d * q).toFixed(1)} ${(y + Math.sin(a) * d * q).toFixed(1)}) scale(${(s * Math.sin(Math.PI * Math.min(1, k * 1.15 + .05))).toFixed(2)}) rotate(${(k * 50).toFixed(0)})`);
-      p.setAttribute('opacity', Math.sin(Math.PI * Math.min(1, k + .08)).toFixed(2));
-    }, () => p.remove());
-  }
+function say(x, y, text, dur = 1.8) {
+  const g = el('g', { class: 'bubble' }, $('say'));
+  const w = text.length * 15 + 26;
+  x = clamp(x, w / 2 + 6, 1594 - w / 2); y = Math.max(26, y);
+  el('path', { d: `M${f1(x - w / 2)} ${f1(y - 17)}H${f1(x + w / 2)}V${f1(y + 15)}H${f1(x + 8)}L${f1(x)} ${f1(y + 25)}L${f1(x - 6)} ${f1(y + 15)}H${f1(x - w / 2)}Z` }, g);
+  el('text', { x: f1(x), y: f1(y) }, g).textContent = text;
+  tween(dur, k => g.setAttribute('opacity', f1(k > .85 ? (1 - k) / .15 : 1)), () => g.remove());
 }
 const parts = [];
 function particle(x, y, fill, vx, vy, life, r, o = {}) {
@@ -1441,7 +1437,7 @@ function stepShow(dt) {
     else if (show.strikes === 0 && t >= 5) { T.t = 0.0001; applyColors(true); }
     while (show.strikes < 12 && t >= 5 + show.strikes * .55) { show.strikes++; strikeFx(); }
     while (show.fwi < FW_T.length && t >= FW_T[show.fwi] - .7) { const i = show.fwi++; const big = i % 3 === 0; firework(i % 2 ? rand(1120, 1560) : rand(380, 760), rand(70, 210), pick(['fw-1', 'fw-2', 'fw-3', 'fw-4', 'fw-5']), big ? 1.3 : 1); }
-    if (t > 12 && t - dt <= 12) { starPop(1300, 440); setTimeout(() => starPop(140, 400), 700); }
+    if (t > 12 && t - dt <= 12) { say(1300, 440, '新年快樂！'); setTimeout(() => say(140, 400, 'С Новым годом!'), 700); }
     gum.chase += dt;
     if (t > 21.5) endShow();
   } else {
@@ -1794,7 +1790,7 @@ function strikeHour() {
   const h = Math.floor(T.t * 24) % 12 || 12;
   sfx('strike', Math.min(h, 12));
   for (let i = 0; i < h; i++) setTimeout(strikeFx, i * 600);
-  starPop(1040, 100);
+  say(1040, 100, `敲了 ${h} 響`, 1.6);
 }
 
 function bindAll() {
@@ -1807,29 +1803,29 @@ function bindAll() {
   onAct(basil.belfry, () => { basil.bells.forEach(b => b.sw = 1.6); sfx('belfry'); });
   onAct($('spasG').firstChild, () => { strikeHour(); });
   onAct(spas.star, () => { spas.starPulse = 1.2; sfx('twinkle'); });
-  onAct(stalin, () => { LIGHTS.forEach(L => { if (stalin.contains(L.e)) { L.flick = rand(1, 9); } }); sfx('windows'); starPop(318, 120); setTimeout(() => LIGHTS.forEach(L => { if (stalin.contains(L.e)) L.flick = 0; }), 4000); });
+  onAct(stalin, () => { LIGHTS.forEach(L => { if (stalin.contains(L.e)) { L.flick = rand(1, 9); } }); sfx('windows'); say(318, 120, '史達林七姐妹之一', 1.8); setTimeout(() => LIGHTS.forEach(L => { if (stalin.contains(L.e)) L.flick = 0; }), 4000); });
   onAct(senateDome, () => { crows.forEach((C, i) => setTimeout(() => C.hop = 1.2, i * 150)); sfx('caw'); });
   crows.forEach(C => onAct(C.g, () => { C.hop = 1.2; sfx('caw'); }));
   spruces.forEach(S => onAct(S.g, () => { S.shake = 1; snowPuff(S.x, S.y, 14); sfx('puff'); }));
-  onAct($('gumG'), () => { gum.mode = (gum.mode + 1) % 4; if (!gum.mode) gum.mode = 1; gum.boost = night > .5 ? 0 : 5; sfx('jingle'); starPop(150, 160); });
-  onAct(monu.g, () => { monu.puff = 1; snowPuff(426, 378, 8); snowPuff(451, 362, 8); sfx('puff'); starPop(440, 330); });
-  onAct(lob, () => { snowPuff(905, 462, 6); sfx('step'); starPop(905, 420); });
+  onAct($('gumG'), () => { gum.mode = (gum.mode + 1) % 4; if (!gum.mode) gum.mode = 1; gum.boost = night > .5 ? 0 : 5; sfx('jingle'); say(150, 160, ['燈飾：常亮', '燈飾：跑馬燈', '燈飾：閃爍'][gum.mode - 1], 1.4); });
+  onAct(monu.g, () => { monu.puff = 1; snowPuff(426, 378, 8); snowPuff(451, 362, 8); sfx('puff'); say(440, 330, '米寧與波扎爾斯基', 1.6); });
+  onAct(lob, () => { snowPuff(905, 462, 6); sfx('step'); say(905, 420, '古時候宣讀詔令的石台', 2.2); });
   onAct(rinkIce, e => { const p = svgPoint(e); for (let i = 0; i < 10; i++) particle(p.x, p.y, 'var(--ice-2)', rand(-70, 70), rand(-70, -20), .7, rand(1.5, 3), { shape: 'diamond' }); sfx('swish'); });
   onAct(tree.g, () => { tree.mode = (tree.mode + 1) % 3; sfx('jingle'); });
   skaters.forEach(S => onAct(S.g, () => { S.spin = 1; sfx('swish'); }));
-  onAct(tour.g, () => { tour.flash = 1; sfx('shutter'); const fl = el('rect', { x: 1240, y: 420, width: 180, height: 100, fill: '#fff', opacity: .8 }, $('fx')); tween(.3, k => fl.setAttribute('opacity', f1(.8 * (1 - k))), () => fl.remove()); starPop(1300, 400); });
+  onAct(tour.g, () => { tour.flash = 1; sfx('shutter'); const fl = el('rect', { x: 1240, y: 420, width: 180, height: 100, fill: '#fff', opacity: .8 }, $('fx')); tween(.3, k => fl.setAttribute('opacity', f1(.8 * (1 - k))), () => fl.remove()); say(1300, 400, pick(['這是救世主塔！', '大家看鏡頭！', '洋蔥頂好漂亮']), 1.6); });
   kiosks.forEach(K => onAct(K.g, () => {
     K.act = 1.2;
-    if (K.kind === 'sushki') { sfx('crunch'); starPop(K.cx, 410); }
-    else if (K.kind === 'tea') { sfx('pour'); steamPuff(K.cx - 18, 466, 8); starPop(K.cx, 410); }
-    else { sfx('sizzle'); starPop(K.cx, 410); }
+    if (K.kind === 'sushki') { sfx('crunch'); say(K.cx, 410, '圈餅一串！', 1.4); }
+    else if (K.kind === 'tea') { sfx('pour'); steamPuff(K.cx - 18, 466, 8); say(K.cx, 410, '熱茶來囉', 1.4); }
+    else { sfx('sizzle'); say(K.cx, 410, '翻薄餅！', 1.4); }
   }));
-  onAct(cart.g, () => { cart.act = 1.6; sfx('ding'); starPop(1200, 420); });
+  onAct(cart.g, () => { cart.act = 1.6; sfx('ding'); say(1200, 420, '冬天也吃冰淇淋！', 1.6); });
   onAct($('pigeonG'), () => { pigeons.forEach((B, i) => setTimeout(() => B.fly = 2.8, i * 60)); sfx('flutter'); });
   onAct(plow.g, () => { plow.spin = 2.5; sfx('brush'); });
   lanes.forEach(L => L.list.forEach(W => onAct(W.g, () => {
-    if (W.sled) { W.dash = 1.6; sfx('whoosh'); starPop(W.x, 470); }
-    else { W.wave = 1.6; sfx('step'); starPop(W.x, 470); }
+    if (W.sled) { W.dash = 1.6; sfx('whoosh'); say(W.x, 470, '衝啊！', 1.2); }
+    else { W.wave = 1.6; sfx('step'); say(W.x, 470, pick(['你好！', '好冷喔', '雪好美', 'Привет!']), 1.3); }
   })));
   svg.addEventListener('pointermove', e => { const p = svgPoint(e); mouse.x = p.x; mouse.y = p.y; mouse.in = true; shadeDirty = true; });
   svg.addEventListener('pointerleave', () => { mouse.in = false; shadeDirty = true; });

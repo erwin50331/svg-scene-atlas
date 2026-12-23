@@ -159,8 +159,9 @@ body.kbd #scene [tabindex]:focus{outline:2px solid #fff3cc;outline-offset:3px}
 /* ---------- SVG 內的樣式 ---------- */
 #scene .clickable{cursor:pointer}
 #scene .noHit{pointer-events:none}
+#scene .bubble path{fill:#fffaf0;stroke:#5a6a4a;stroke-width:1.4}
+#scene .bubble text{fill:#33402c;font:700 15px var(--font-ui);text-anchor:middle;dominant-baseline:central}
 @media (prefers-reduced-motion: reduce){ .panel button{transition:none} }
-#scene .twk{fill:#fff4c8;stroke:rgba(122,82,20,.55);stroke-width:.8;pointer-events:none}
 </style>
 <style id="pure-art">
 /* =========================================================
@@ -1435,18 +1436,12 @@ function setWeather(i) {
 /* ---- 小工具：補間、對話泡泡、粒子 ---- */
 const tweens = [];
 function tween(dur, fn, done) { tweens.push({ t: 0, dur, fn, done }); }
-/* 點到物件時的回應：一小圈星光往外散開，畫面上不冒說明文字 */
-function starPop(x, y) {
-  x = clamp(x, 24, 1576); y = clamp(y, 24, 576);
-  for (let i = 0; i < 7; i++) {
-    const a = i / 7 * Math.PI * 2 + Math.random() * .6, d = 14 + Math.random() * 16, s = .7 + Math.random() * .6;
-    const p = el('path', { d: 'M0 -6L1.4 -1.4L6 0L1.4 1.4L0 6L-1.4 1.4L-6 0L-1.4 -1.4Z', class: 'twk', opacity: 0 }, $('say'));
-    tween(.75 + Math.random() * .3, k => {
-      const q = 1 - (1 - k) * (1 - k);
-      p.setAttribute('transform', `translate(${(x + Math.cos(a) * d * q).toFixed(1)} ${(y + Math.sin(a) * d * q).toFixed(1)}) scale(${(s * Math.sin(Math.PI * Math.min(1, k * 1.15 + .05))).toFixed(2)}) rotate(${(k * 50).toFixed(0)})`);
-      p.setAttribute('opacity', Math.sin(Math.PI * Math.min(1, k + .08)).toFixed(2));
-    }, () => p.remove());
-  }
+function say(x, y, text, dur = 1.8) {
+  const g = el('g', { class: 'bubble', transform: `translate(${f1(clamp(x, 110, 1490))} ${f1(Math.max(30, y))})` }, $('say'));
+  const w = text.length * 15 + 26;
+  el('path', { d: `M${-w / 2} -16H${w / 2}V16H8L0 26L-8 16H${-w / 2}Z` }, g);
+  el('text', {}, g).textContent = text;
+  tween(dur, k => g.setAttribute('opacity', f1(k < .1 ? k * 10 : k > .85 ? (1 - k) / .15 : 1)), () => g.remove());
 }
 const parts = [];
 function particle(x, y, fill, vx, vy, life, r, o = {}) {
@@ -1724,8 +1719,8 @@ function climbHP() {
     h.g.setAttribute('opacity', f1(kk > 0 ? Math.min(1, (1 - k) * 6) : 0));
     h.ph += .3; h.legs.setAttribute('transform', kk < 1 ? `skewX(${f1(Math.sin(h.ph) * 20)})` : '');
   }), () => { cl.forEach(h => h.g.remove()); climbing = false; });
-  setTimeout(() => starPop(690, 26), 6800);
-  starPop(600, 200);
+  setTimeout(() => say(690, 26, '登頂瓦納比丘！', 2), 6800);
+  say(600, 200, '石階又陡又窄', 1.8);
   sfx('tap');
 }
 const mouse = { x: -999, y: -999, lx: 0, ly: 0, on: false };
@@ -1866,33 +1861,33 @@ function bindAll() {
   onAct($('sunG'), () => { sunBump = 14; sfx('chime'); if (show.on) endShow(true); setTime(21); });
   onAct($('moonG'), () => { sfx('chime'); if (show.on) endShow(true); setTime(9); });
   clouds.forEach(c => onAct(c.g, () => { c.rain = 2.4; sfx(wx.rain > .5 ? 'thunder' : 'drops'); }));
-  onAct($('yacanaHit'), () => { yacana.t = 6; sfx('chime'); starPop(640, 250); });
+  onAct($('yacanaHit'), () => { yacana.t = 6; sfx('chime'); say(640, 250, '印加暗星座：駱馬', 3.4); });
   $('skyHit').addEventListener('click', e => { userGesture = true; ensureAudio(); const p = svgPoint(e); if (p.y < 330) skyClick(p.x, p.y); });
   onAct($('hpG'), climbHP);
   onAct(intiG, () => {
     sfx('stone'); setTimeout(() => sfx('chime'), 200);
-    starPop(374, 218);
+    say(374, 218, '拴日石：印加人觀測太陽的石柱', 2.4);
     tween(3, k => intiGlow.setAttribute('opacity', f1(Math.sin(Math.PI * k) * .9)));
   });
   onAct(torreonG, () => {
-    sfx('chime'); starPop(448, 340);
+    sfx('chime'); say(448, 340, '冬至清晨，陽光正好穿過這扇窗', 2.6);
     tween(3.4, k => beamG.setAttribute('opacity', f1(Math.sin(Math.PI * k))));
   });
   onAct(fountainG, () => {
-    fountainOn = 4; sfx('trickle'); starPop(530, 350);
+    fountainOn = 4; sfx('trickle'); say(530, 350, '印加水道的泉水至今還在流', 2.2);
     for (let i = 0; i < 4; i++) setTimeout(() => { for (let j = 0; j < 3; j++) particle(530 + i, 392 + i * 14, 'var(--water)', rand(-8, 8), rand(-30, -10), .6, 1.4, { g: 200 }); }, i * 250);
   });
   llamas.forEach(Ll => onAct(Ll.g, () => {
     Ll.hum = 1.2; Ll.look = 3; sfx('hum');
     if (Ll.cria) Ll.t = 0;
     const m = Ll.g.getCTM();
-    if (!Ll.plaza) starPop(Ll.x, llamaY(Ll) - 70 * Ll.s - 20);
+    if (!Ll.plaza) say(Ll.x, llamaY(Ll) - 70 * Ll.s - 20, Ll.cria ? '小駱馬跟著媽媽' : pick(['嗯～', '駱馬在吃草', '安地斯的駱馬']), 1.4);
   }));
-  onAct(visc.hit, () => { visc.t = 3; sfx('squeak'); starPop(792, 492); });
-  onAct(orchidG, () => { humVisit(); sfx('buzz'); starPop(1530, 470); });
-  onAct(guard.g, () => { guard.blow = 1.4; sfx('whistle'); starPop(930, 486); });
+  onAct(visc.hit, () => { visc.t = 3; sfx('squeak'); say(792, 492, '山絨鼠探出頭來', 1.6); });
+  onAct(orchidG, () => { humVisit(); sfx('buzz'); say(1530, 470, '蜂鳥來吸蘭花蜜', 1.6); });
+  onAct(guard.g, () => { guard.blow = 1.4; sfx('whistle'); say(930, 486, '請走步道，不要踩梯田！', 2); });
   lanes.forEach(L => { if (!L.city) L.list.forEach(w => onAct(w.g, () => {
-    if (w.kind === 'guide') { sfx('tap'); w.pause = 2; starPop(w.x, L.y - 90); }
+    if (w.kind === 'guide') { sfx('tap'); w.pause = 2; say(w.x, L.y - 90, pick(['這裡是印加古城', '那座尖山是瓦納比丘', '這些梯田用來種玉米'])); }
     else {
       w.photo = 1.6; sfx('shutter');
       const fl = el('circle', { cx: w.x + L.dir * 12 * L.s, cy: L.y - 38 * L.s, r: 4, fill: '#fff' }, $('fx'));

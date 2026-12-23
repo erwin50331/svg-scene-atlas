@@ -180,11 +180,12 @@ body.kbd #scene [tabindex]:focus{outline:2px solid #fff3cc;outline-offset:3px}
 /* ---------- SVG 內的樣式 ---------- */
 #scene .clickable{cursor:pointer}
 #scene .noHit{pointer-events:none}
+#scene .bubble path{fill:rgba(20,20,26,.82);stroke:rgba(255,240,210,.6);stroke-width:1}
+#scene .bubble text{fill:#fff4e0;font:700 15px var(--font-ui);text-anchor:middle;dominant-baseline:central}
 #scene .screen{mix-blend-mode:screen}
 #scene .soft{mix-blend-mode:soft-light}
 #scene .signTxt{font:700 15px var(--font-ui);text-anchor:middle;dominant-baseline:central;letter-spacing:2px}
 #scene .signSm{font:600 8px var(--font-ui);text-anchor:middle;dominant-baseline:central;letter-spacing:1px}
-#scene .twk{fill:#fff4c8;stroke:rgba(122,82,20,.55);stroke-width:.8;pointer-events:none}
 </style>
 <style id="pure-art">
 /* =========================================================
@@ -1610,18 +1611,12 @@ function drawFog() {
 /* ---- 小工具：補間、對話泡泡、粒子 ---- */
 const tweens = [];
 function tween(dur, fn, done) { tweens.push({ t: 0, dur, fn, done }); }
-/* 點到物件時的回應：一小圈星光往外散開，畫面上不冒說明文字 */
-function starPop(x, y) {
-  x = clamp(x, 24, 1576); y = clamp(y, 24, 576);
-  for (let i = 0; i < 7; i++) {
-    const a = i / 7 * Math.PI * 2 + Math.random() * .6, d = 14 + Math.random() * 16, s = .7 + Math.random() * .6;
-    const p = el('path', { d: 'M0 -6L1.4 -1.4L6 0L1.4 1.4L0 6L-1.4 1.4L-6 0L-1.4 -1.4Z', class: 'twk', opacity: 0 }, $('say'));
-    tween(.75 + Math.random() * .3, k => {
-      const q = 1 - (1 - k) * (1 - k);
-      p.setAttribute('transform', `translate(${(x + Math.cos(a) * d * q).toFixed(1)} ${(y + Math.sin(a) * d * q).toFixed(1)}) scale(${(s * Math.sin(Math.PI * Math.min(1, k * 1.15 + .05))).toFixed(2)}) rotate(${(k * 50).toFixed(0)})`);
-      p.setAttribute('opacity', Math.sin(Math.PI * Math.min(1, k + .08)).toFixed(2));
-    }, () => p.remove());
-  }
+function say(x, y, text, dur = 1.8) {
+  const g = el('g', { class: 'bubble', transform: `translate(${f1(clamp(x, 90, 1510))} ${f1(clamp(y, 50, 540))})` }, $('say'));
+  const w = text.length * 15 + 28;
+  el('path', { d: `M${-w / 2} -16H${w / 2}V16H8L0 26L-8 16H${-w / 2}Z` }, g);
+  el('text', {}, g).textContent = text;
+  tween(dur, k => g.setAttribute('opacity', f1(k < .1 ? k * 10 : k > .85 ? (1 - k) / .15 : 1)), () => g.remove());
 }
 const parts = [];
 function particle(parent, x, y, fill, vx, vy, life, r, o = {}) {
@@ -1811,7 +1806,7 @@ function stepShow(dt, mv) {
     if (t > 3 && !F.phones) { F.phones = 1; deckCrowd.forEach((P, i) => setTimeout(() => P.phoneArm.setAttribute('opacity', 1), i * 180)); }
     seaChurn = smooth(7, 11, t) * (1 - smooth(18, 20, t) * .5);
     if (t > 11.5 && !F.flash) { F.flash = 1; deckCrowd.forEach((P, i) => setTimeout(() => { const [x, y] = toScreen(P.x + 3, P.y - 46 * P.s / .4 * .4 - 40, 1); camFlash(x, y); }, i * 160 + rand(0, 200))); }
-    if (t > 12 && !F.say) { F.say = 1; const [x, y] = toScreen(SEC.zs.deck + 120, trackY(SEC.zs.deck) - 150); starPop(x, y); }
+    if (t > 12 && !F.say) { F.say = 1; const [x, y] = toScreen(SEC.zs.deck + 120, trackY(SEC.zs.deck) - 150); say(x, y, '太陽出來了！', 2.2); }
     // 鏡頭推近玉山與太陽
     const k = smooth(12, 19, t) * (1 - smooth(19.2, 20.4, t));
     cam.push = k; cam.fz = 1.14; cam.fx = 1100; cam.fy = 250;
@@ -2023,22 +2018,22 @@ function clickTrain(U) {
   const [x, y] = toScreen(U.x0 + U.len / 2, U.y0 - 80);
   if (U.kind === 'loco') { sfx('horn'); }
   else if (U.kind === 'shay') { sfx('whistle'); train.horn = 1.3; }
-  else { U.wave = 2; sfx('wave'); starPop(x, y); }
+  else { U.wave = 2; sfx('wave'); say(x, y, pick(['雲海好美！', '好多大樹！', '出發囉～', '空氣好清新']), 1.6); }
 }
 function bindAll() {
   onAct($('moonG'), () => { sfx('chime'); setTime(10); });
   $('clouds').querySelectorAll('[data-cloud]').forEach(g => onAct(g, () => { clouds[+g.dataset.cloud].rain = 2.4; sfx('drops'); }));
   $('skyHit').addEventListener('click', e => { userGesture = true; ensureAudio(); const p = svgPoint(e); skyClick(p.x, p.y); });
   onAct(seaHit, () => { seaSurge = 3; sfx('whoosh'); });
-  onAct(shenmuG, () => { if (show.on) return; cam.pushT = 5; sfx('wood'); const [x, y] = toScreen(SEC.shenmu, trackY(SEC.shenmu) - 330); starPop(x, y + 60); });
+  onAct(shenmuG, () => { if (show.on) return; cam.pushT = 5; sfx('wood'); const [x, y] = toScreen(SEC.shenmu, trackY(SEC.shenmu) - 330); say(x, y + 60, '紅檜巨木：樹齡兩千年以上', 2.6); });
   cherries.forEach(C => onAct(C.g, () => { burstPetals(C, 26); sfx('chime'); }));
   onAct(squirrel.g, () => { if (squirrel.run <= 0) { squirrel.run = 3; sfx('chatter'); } });
   birds.forEach(B => onAct(B.g, () => { B.sing = 1.4; sfx('thrush'); }));
-  onAct(teaStall, () => { teaPour = 2.4; sfx('pour'); const [x, y] = toScreen(SEC.zp.a + 50, trackY(SEC.zp.a) - 70); starPop(x, y); });
-  onAct(zpMaster.g, () => { zpMaster.flagT = 2; sfx('handbell'); const [x, y] = toScreen(zpMaster.x, zpMaster.y - 70); starPop(x, y); });
+  onAct(teaStall, () => { teaPour = 2.4; sfx('pour'); const [x, y] = toScreen(SEC.zp.a + 50, trackY(SEC.zp.a) - 70); say(x, y, '高山茶，來一杯！', 1.8); });
+  onAct(zpMaster.g, () => { zpMaster.flagT = 2; sfx('handbell'); const [x, y] = toScreen(zpMaster.x, zpMaster.y - 70); say(x, y, '列車即將出發', 1.6); });
   const crowdG = deckCrowd[0].g.parentNode;
-  onAct(crowdG, () => { deckCrowd.forEach((P, i) => { P.phoneArm.setAttribute('opacity', 1); setTimeout(() => { const [x, y] = toScreen(P.x + 3, P.y - 48); camFlash(x, y); }, i * 120); setTimeout(() => { if (!show.on && P.kind === 'back') P.phoneArm.setAttribute('opacity', 0); }, 4000); }); sfx('shutter'); const [x, y] = toScreen(SEC.zs.deck + 120, trackY(SEC.zs.deck) - 150); starPop(x, y); });
-  ALLP.forEach(P => { if (!P.g.classList.contains('clickable')) return; if (P === zpMaster) return; onAct(P.g, () => { P.wave = 1.4; sfx('wave'); const [x, y] = toScreen(P.x, P.y - 100 * P.s - 20); starPop(x, y); }); });
+  onAct(crowdG, () => { deckCrowd.forEach((P, i) => { P.phoneArm.setAttribute('opacity', 1); setTimeout(() => { const [x, y] = toScreen(P.x + 3, P.y - 48); camFlash(x, y); }, i * 120); setTimeout(() => { if (!show.on && P.kind === 'back') P.phoneArm.setAttribute('opacity', 0); }, 4000); }); sfx('shutter'); const [x, y] = toScreen(SEC.zs.deck + 120, trackY(SEC.zs.deck) - 150); say(x, y, '哇～雲海！', 1.6); });
+  ALLP.forEach(P => { if (!P.g.classList.contains('clickable')) return; if (P === zpMaster) return; onAct(P.g, () => { P.wave = 1.4; sfx('wave'); const [x, y] = toScreen(P.x, P.y - 100 * P.s - 20); say(x, y, pick(['早安！', '好冷喔！', '你好！', '芬多精～', '看到雲海了嗎？']), 1.4); }); });
   svg.addEventListener('pointermove', e => { const p = svgPoint(e); mouse.x = p.x; mouse.y = p.y; mouse.in = true; });
   svg.addEventListener('pointerleave', () => { mouse.in = false; });
 

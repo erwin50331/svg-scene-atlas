@@ -180,7 +180,6 @@ body.kbd #scene [tabindex]:focus{outline:2px solid var(--ui-accent);outline-offs
   #scene .bubble .pop{animation:none}
   #scene .spout{animation:none}
 }
-#scene .twk{fill:none;stroke:#ffd978;stroke-width:2.4;stroke-linecap:round;pointer-events:none}
 </style>
 </head>
 <body>
@@ -2065,17 +2064,17 @@ function step(dt) {
       lanternsHall.forEach((l, i) => l.el.setAttribute('opacity', f1(smooth(2 + i * .45, 2.6 + i * .45, t) * fade)));
       pavLanterns.forEach((l, i) => l.el.setAttribute('opacity', f1(smooth(5 + i * .35, 5.6 + i * .35, t) * fade)));
       projStrip().setAttribute('transform', `translate(${f1(-(t * 46) % 1600)} 0)`);
-      if (t > 1 && !show.said) { show.said = 1; starPop(420, 470); }
+      if (t > 1 && !show.said) { show.said = 1; say(420, 470, '上元之夜，紫禁城點燈囉！', 2.2); }
       if (t > 12 && !show.m1) { show.m1 = 1; meteor(); }
-      if (t > 16.5 && !show.m2) { show.m2 = 1; meteor(); starPop(1100, 470); }
+      if (t > 16.5 && !show.m2) { show.m2 = 1; meteor(); say(1100, 470, '好美！快拍！', 1.8); }
     } else if (show.kind === 'dragon') {
       show.bolts = show.bolts.filter(b => { if (t >= b) { strike(rand(150, 1450)); return false; } return true; });
       if (t > 12 && wxI === 2) setWx(0);
       [5.2, 4.6, 4].forEach((s, ti) => { water[ti] = smooth(s, s + 1.5, t) * (1 - smooth(15, 20, t) * .85) * (1 - smooth(20, 22.5, t)); });
       rb = smooth(14, 16.5, t) * (1 - smooth(23.5, 27, t));
       gushSound(water[0] > .3);
-      if (t > 6.5 && !show.said) { show.said = 1; starPop(330, 470); }
-      if (t > 16 && !show.said2) { show.said2 = 1; starPop(1100, 480); }
+      if (t > 6.5 && !show.said) { show.said = 1; say(330, 470, '千龍吐水！太壯觀了！', 2); }
+      if (t > 16 && !show.said2) { show.said2 = 1; say(1100, 480, '看！彩虹！', 1.8); }
       if (water[0] > .2 && Math.random() < dt * 30) { const hh = pick(heads.filter(x => x.ti === 0)); puff(hh.x + hh.dx, GY - 1, 2, 'water'); }
     }
     if (t >= show.end) endShow();
@@ -2153,23 +2152,6 @@ function say(x, y, text, dur = 1.6) {
   setTimeout(() => g.remove(), dur * 1000);
 }
 
-/* 點到物件時的回應：一小圈星光往外散開，畫面上不冒說明文字 */
-function starPop(x, y) {
-  x = clamp(x, 24, 1576); y = clamp(y, 24, 576);
-  for (let i = 0; i < 7; i++) {
-    const a = i / 7 * Math.PI * 2 + Math.random() * .6, d = 14 + Math.random() * 16, s = .7 + Math.random() * .6;
-    const p = el('path', { d: 'M-4 -4L4 4M4 -4L-4 4', class: 'twk', opacity: 0 }, $('bubbles'));
-    const t0 = performance.now(), len = 750 + Math.random() * 300;
-    (function step(now) {
-      const k = clamp((now - t0) / len, 0, 1);
-      const q = 1 - (1 - k) * (1 - k);
-      p.setAttribute('transform', `translate(${(x + Math.cos(a) * d * q).toFixed(1)} ${(y + Math.sin(a) * d * q).toFixed(1)}) scale(${(s * Math.sin(Math.PI * Math.min(1, k * 1.15 + .05))).toFixed(2)}) rotate(${(k * 50).toFixed(0)})`);
-      p.setAttribute('opacity', Math.sin(Math.PI * Math.min(1, k + .08)).toFixed(2));
-      if (k < 1) requestAnimationFrame(step); else p.remove();
-    })(t0);
-  }
-}
-
 /* ---------------- 動畫迴圈 ---------------- */
 let last = 0, rafId = 0;
 function loop(now) {
@@ -2236,47 +2218,60 @@ onAct($('moon'), () => goTo(10 / 24));
 onAct($('hallHit'), () => {
   door.target = 1; door.t = 4;
   bellChord();
-  starPop(800, 214);
+  say(800, 214, pick(['太和殿：皇帝在這裡登基', '俗稱「金鑾殿」', '面闊十一間，是紫禁城最大的殿']), 2.2);
 });
 // 脊獸：從仙人開始一隻接一隻跳起來
 beastGroups.forEach((bg, gi) => onAct(bg.el, () => {
   // 第 k 隻在 0.2＋k×0.16 秒後跳起來
   bg.figs.forEach((f, k) => { f.k = k; f.hop = 2.4; f.start = .2 + k * .16; f.pl = 0; });
   const [x, y] = [bg.figs[5].x, bg.figs[5].y];
-  starPop(x, y - 30);
+  say(x, y - 30, pick(['仙人騎鳳，後面跟著十隻脊獸', '第十隻「行什」只有太和殿才有', '龍、鳳、獅子、天馬、海馬……']), 2.2);
 }));
 // 銅鶴、銅龜：抬頭鳴叫，嘴裡冒出香煙
 [['craneL', 605, 295], ['craneR', 995, 295], ['turtleL', 658, 331], ['turtleR', 942, 331]].forEach(([k, mx, my]) => onAct(props[k], () => {
   props[k]._t = 2.2;
-  if (k.startsWith('crane')) { craneCall(); starPop(mx, my - 30); }
-  else { sizzleSmoke(); starPop(mx, my - 30); }
+  if (k.startsWith('crane')) { craneCall(); say(mx, my - 30, '銅鶴：象徵長壽', 1.6); }
+  else { sizzleSmoke(); say(mx, my - 30, '銅龜：龍頭龜身，象徵江山永固', 1.8); }
   setTimeout(() => puff(mx, my - (k.startsWith('crane') ? 4 : 0), 7), 350);
 }));
 // 日晷：用時辰報時
 onAct(props.sd, () => {
+  const h = T.t * 24;
+  const names = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
+  const i = Math.floor(((h + 1) % 24) / 2);
   softTick();
-  starPop(1025, 290);
+  if (night > .6) say(1025, 290, '沒有太陽，日晷看不出時間', 1.8);
+  else if (wx.storm > .5 || wx.snow > .5) say(1025, 290, '陰天沒影子，日晷休息中', 1.8);
+  else say(1025, 290, `日晷：現在是${names[i]}時`, 1.8);
 });
-onAct(props.jl, () => { softTick(); starPop(575, 290); });
+onAct(props.jl, () => { softTick(); say(575, 290, '嘉量：乾隆年間的標準量器', 1.9); });
 // 鎏金銅缸：門海
 [['vatL', 526], ['vatR', 1074]].forEach(([k, x]) => onAct(props[k], () => {
   vatDong();
-  starPop(x, 300);
+  say(x, 300, wx.snow > .5 ? '冬天以前會在缸下燒炭防結冰' : pick(['門海：儲水防火的大銅缸', '鎏金銅缸，敲起來「噹——」']), 2);
   puff(x, 318, 4);
 }));
 // 螭首：點一個就吐一道水
-heads.forEach(h => onAct(h.el, () => { headSpurt(h); spurt(); if (Math.random() < .3) starPop(h.x, h.y - 26); }));
+heads.forEach(h => onAct(h.el, () => { headSpurt(h); spurt(); if (Math.random() < .3) say(h.x, h.y - 26, '螭首：台基的排水口', 1.5); }));
 // 御貓
-onAct(cats[0].el, () => { cats[0].stretch = 1.4; meow(); starPop(330, 380); });
-onAct(cats[1].el, () => { meow(.2); const c = cats[1]; c.tx = clamp(c.x + c.dir * rand(120, 220), 60, 1540); c.idle = 3; starPop(c.x, c.y - 40); });
-onAct(cats[2].el, () => { cats[2].awake = 3.2; meow(.14); starPop(672, 446); });
+onAct(cats[0].el, () => { cats[0].stretch = 1.4; meow(); say(330, 380, '喵～（伸懶腰）', 1.4); });
+onAct(cats[1].el, () => { meow(.2); const c = cats[1]; c.tx = clamp(c.x + c.dir * rand(120, 220), 60, 1540); c.idle = 3; say(c.x, c.y - 40, '喵！', 1.2); });
+onAct(cats[2].el, () => { cats[2].awake = 3.2; meow(.14); say(672, 446, '喵嗚～（打哈欠）', 1.6); });
 // 屋脊上的烏鴉
 perched.forEach(p => onAct(p.el, () => { crowCaw(2); crowFly(p); }));
 // 麻雀
 sparrows.forEach(s => onAct(s.el, () => { chirp(); sparrowFlee(s, true); }));
 // 夜巡保全
-onAct(guardN.el, () => starPop(guardN.x, 480));
+onAct(guardN.el, () => say(guardN.x, 480, '閉館了，明天再來喔', 1.8));
 // 遊客
+const LINES = {
+  tourist: ['好大的廣場！', '每個屋簷都是黃色的耶', '來，拍一張！'], couple: ['這裡真的好大', '下次下雪再來'], student: ['課本裡的太和殿！', '台階好多層'],
+  kid: ['貓咪在哪裡？', '我要看脊獸！'], family: ['寶寶睡著了', '慢慢走'], hanfu: ['穿漢服來拍照', '這個角度最好看'], elder: ['年輕時來過一次', '慢慢逛'],
+  selfie: ['自拍一張！', '背景是金鑾殿'], qing: ['格格駕到～', '花盆底鞋好難走'],
+  guide: ['這就是太和殿，俗稱金鑾殿！', '大家跟緊小旗子喔', '屋脊上有十隻脊獸'], redcap: ['哎呀，真氣派！', '快幫我拍一張', '導遊等等我'],
+  photog: ['再側一點，好！', '光線剛剛好'], model: ['拍好了沒～', '這樣可以嗎？'], hanfuSelfie: ['和大殿一起自拍', '再一張！'],
+  mom: ['皇帝登基就在這裡喔', '那些是脊獸'], kidPoint: ['媽媽，那是金鑾殿嗎？', '屋頂上有小動物！'], guard: ['請勿攀爬欄杆', '下午五點閉館'], crowd: ['好美！', '燈全亮了！']
+};
 $('people').addEventListener('click', e => {
   const pt = svgPoint(e);
   let best = null, bd = 1e9;
@@ -2286,10 +2281,11 @@ $('people').addEventListener('click', e => {
   e.stopPropagation(); userGesture = true; ensureAudio();
   if (best.w != null) best.stop = 2.2;
   const by = (best.w != null ? WLANES[best.w].y : best.y) - 86 * (best.s || 1);
+  const lines = wx.storm > .5 ? ['雨好大，先躲一下', '雷陣雨來得快去得也快'] : wx.snow > .5 ? ['下雪的故宮好美！', '紅牆白雪黃琉璃瓦'] : LINES[best.type] || ['你好！'];
   if (['tourist', 'selfie', 'photog', 'hanfuSelfie', 'crowd', 'redcap'].includes(best.type)) { shutter(); camFlash(best.x + 12 * (best.dir || 1), by + 30); }
   else softTick();
   if (best.type === 'photog' || best.type === 'model') { shutter(); camFlash(props.photog.x + 22, props.photog.y - 36); }
-  starPop(best.x, by);
+  say(best.x, by, pick(lines), 1.8);
   if (reduced) renderStill();
 });
 
@@ -2307,7 +2303,7 @@ $('btnTour').addEventListener('click', () => {
   if (walkers.some(w => w.temp)) { say(800, 470, '導覽團已經在路上了！', 1.4); return; }
   spawnTour();
   softTick();
-  setTimeout(() => starPop(1460, 450), 1500);
+  setTimeout(() => say(1460, 450, '各位團員，跟緊小旗子喔！', 2), 1500);
   if (reduced) settle(4);
 });
 $('btnWeather').addEventListener('click', () => {
