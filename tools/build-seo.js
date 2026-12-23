@@ -23,7 +23,7 @@ const ORIGIN = "https://svg-scene-atlas.pages.dev";   // 正式網址（結尾�
 global.window = {};
 require(path.join(ROOT, "data/scenes.js"));
 const SITE = window.SITE, SCENES = window.SCENES;
-const OFF_MAP = window.OFF_MAP || ["原創地點"];      // 不在地圖上的「地區」（太空、神話世界……）
+const OFF_MAP = window.OFF_MAP || ["原創地點"];      // 不是國家的 region 值
 const SITE_NAME = SITE.name;                           // SVG 動畫圖鑑
 
 /* ---------- 小工具 ---------- */
@@ -119,7 +119,7 @@ const list = [
     },
   }),
   `<noscript><nav class="wrap" aria-label="全部作品清單"><h2>全部作品</h2><ul>`,
-  ...SCENES.map((s) => `<li><a href="scenes/${slug(s)}">${esc(s.title)}</a>（${esc(s.region)}・${esc(s.style)}）</li>`),
+  ...SCENES.map((s) => `<li><a href="scenes/${slug(s)}">${esc(s.title)}</a>（${s.region ? esc(s.region) + "・" : ""}${esc(s.style)}）</li>`),
   `</ul></nav></noscript>`,
   "<!-- /atlas-seo-list -->",
 ].join("\n");
