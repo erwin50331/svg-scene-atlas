@@ -907,7 +907,7 @@ function drawIsland() {
   el('path', { d: 'M-70 -24L70 -24', class: 's-thatch-dk', 'stroke-width': 3 }, rg);
   for (let i = 0; i < 12; i++) { const x = -60 + i * 11; el('path', { d: `M${x} -25L${f1(x * .45)} -60`, class: 's-thatch-dk', 'stroke-width': .7, opacity: .5 }, rg); }
   clickable(rg, '海灘餐廳');
-  onActLater.push([rg, null, () => { const p = { x: 255, y: HZ - 30 }; if (night > .5) { starPop(p.x, p.y); sfx('clink'); } else { starPop(p.x, p.y); sfx('clink'); } }]);
+  onActLater.push([rg, null, () => { const p = { x: 255, y: HZ - 30 }; if (night > .5) { say(p.x, p.y, '晚餐的鮪魚咖哩上桌了', 2.2); sfx('clink'); } else { say(p.x, p.y, '來一顆新鮮椰子嗎？', 2); sfx('clink'); } }]);
   // 白沙灘
   el('path', { d: `M-80 ${HZ + 4}L380 ${HZ + 5}Q470 ${HZ + 7} 528 ${HZ + 13}Q500 ${HZ + 19} 400 ${HZ + 19}L-80 ${HZ + 19}Z`, class: 'f-beach' }, g);
   el('path', { d: `M-80 ${HZ + 16}L400 ${HZ + 16}Q490 ${HZ + 16} 520 ${HZ + 14}`, class: 's-beach-dk', 'stroke-width': 2, opacity: .7 }, g);
@@ -1708,8 +1708,8 @@ function lightning() {
   if (userGesture) sfx('thunder');
 }
 
-/* ---- 小工具：水花、泡泡、沙塵、夜光 ---- */
-/* 點到東西時的回饋：一小把星光往上飄（不出現文字） */
+/* ---- 小工具：說話泡泡、水花、泡泡、沙塵、夜光 ---- */
+/* 路人、車輛等重複的小回應：一小把星光往上飄 */
 function starPop(x, y) {
   const NS = 'http://www.w3.org/2000/svg', box = document.createElementNS(NS, 'g');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches, cols = ['#fff6d0', '#ffd76a', '#ffffff'];
@@ -1725,6 +1725,14 @@ function starPop(x, y) {
     s.animate([{ transform: `translate(${dx * .3}px,6px) scale(0)`, opacity: 0 }, { transform: `translate(${dx}px,${dy * .6}px) scale(${k}) rotate(20deg)`, opacity: 1, offset: .3 }, { transform: `translate(${dx * 1.3}px,${dy - 12}px) scale(0) rotate(80deg)`, opacity: 0 }], { duration: 700 + i * 90, easing: 'ease-out', fill: 'both' });
   }
   setTimeout(() => box.remove(), 1300);
+}
+function say(x, y, text, dur = 2) {
+  const w = text.length * 15 + 28;   // 文字框寬度，靠邊時不超出畫面
+  const g = el('g', { class: 'bubble', transform: `translate(${f1(clamp(x, w / 2 + 8, 1592 - w / 2))} ${f1(clamp(y, 40, 540))})` }, $('say'));
+  if (say.last) say.last.remove(); say.last = g;   // 同一時間只留一句，畫面不會太多字
+  el('path', { d: `M${-w / 2} -16H${w / 2}V12H8L0 22L-8 12H${-w / 2}Z` }, g);
+  el('text', { x: 0, y: -2 }, g).textContent = text;
+  tween(dur, k => g.setAttribute('opacity', f1(win(0, .1, .85, 1, k))), () => g.remove());
 }
 function splash(parent, x, y, size = 1) {
   const g = el('g', { class: 'noHit' }, parent);
@@ -2068,7 +2076,8 @@ function layerPt(e, layer) {
   if (cam.s > 1.001) { x = (x - cam.fx) / cam.s + cam.fx; y = (y - cam.fy) / cam.s + cam.fy; }
   return { x: x - parallaxX(PX[layer] || 0), y };
 }
-let scatterT = 0, scatterX = 0, scatterY = 0, frigFocus = null;
+const FACTS = ['馬爾地夫由 26 個環礁組成', '全國有一千多座珊瑚島', '鸚哥魚會把珊瑚咬碎排出白沙', '這裡的白沙多半是鸚哥魚做的', '島上最高處只比海面高幾公尺', '多尼船是馬爾地夫的傳統木船'];
+let factI = 0, scatterT = 0, scatterX = 0, scatterY = 0, frigFocus = null;
 function bindAll() {
   onActLater.forEach(([n, label, fn]) => { if (label) clickable(n, label); onAct(n, fn); });
   // 天空：白天軍艦鳥飛過去看看，夜晚出現流星
@@ -2089,33 +2098,33 @@ function bindAll() {
   // 水上屋：晚上開關燈；白天有人從陽台跳下海
   villas.forEach(V => onAct(V.g, () => {
     if (night > .4) { V.on = V.on ? 0 : 1; lastColor = -1; sfx('lights'); }
-    else { splash(LY.Lvilla, V.x + 50 * V.s, V.y, V.s * .6); sfx('splash'); starPop(V.x, V.y - 90 * V.s); }
+    else { splash(LY.Lvilla, V.x + 50 * V.s, V.y, V.s * .6); sfx('splash'); say(V.x, V.y - 90 * V.s, '有人從陽台跳下海了', 1.8); }
   }));
-  onAct(platform.g, () => { platform.wiggle = 2; starPop(platform.x, platform.y - 50); sfx('wave'); });
+  onAct(platform.g, () => { platform.wiggle = 2; say(platform.x, platform.y - 50, '水上飛機的浮動碼頭', 1.8); sfx('wave'); });
   clickable(platform.g, '水上飛機浮動碼頭');
   onAct(plane.g, () => {
     if (plane.st === 'docked') { plane.st = 'takeoff'; plane.t = 0; sfx('plane'); }
-    else { sfx('plane'); starPop(plane.x, plane.y - 60); }
+    else { sfx('plane'); say(plane.x, plane.y - 60, plane.st === 'taxi' ? '水上飛機滑行中' : '水上飛機來了', 1.6); }
   });
-  onAct(dhoni.g, () => { dhoni.people[0].wave = 2.4; sfx('engine'); starPop(dhoni.x, dhoni.y - 80 * dhoni.s); if (dhoni.st === 'wait') dhoni.wait = 0; else dhoni.boost = 3; });
-  onAct(kayak.g, () => { kayak.boost = 2.5; splash(LY.Lboat, kayak.x, kayak.y + 2, .4); sfx('paddle'); starPop(kayak.x, kayak.y - 52); });
-  onAct(sup.g, () => { sup.wobble = 2; sfx('paddle'); starPop(sup.x, sup.y - 54 * sup.s); });
+  onAct(dhoni.g, () => { dhoni.people[0].wave = 2.4; sfx('engine'); say(dhoni.x, dhoni.y - 80 * dhoni.s, night > .5 ? '夜釣船要出海了' : '要不要一起去看海豚？', 2); if (dhoni.st === 'wait') dhoni.wait = 0; else dhoni.boost = 3; });
+  onAct(kayak.g, () => { kayak.boost = 2.5; splash(LY.Lboat, kayak.x, kayak.y + 2, .4); sfx('paddle'); say(kayak.x, kayak.y - 52, '船底是透明的！', 1.8); });
+  onAct(sup.g, () => { sup.wobble = 2; sfx('paddle'); say(sup.x, sup.y - 54 * sup.s, '站穩站穩～', 1.6); });
   beachPeople.forEach(F => onAct(F.g, () => { F.wave = 2; sfx('hi'); starPop(F.x, F.y - 30); }));
-  jettyPeople.forEach(F => onAct(F.g, () => { F.wave = 2; sfx(F.staff ? 'clink' : 'hi'); starPop(F.x, F.y - 34); }));
+  jettyPeople.forEach(F => onAct(F.g, () => { F.wave = 2; sfx(F.staff ? 'clink' : 'hi'); say(F.x, F.y - 34, F.staff ? '您的椰子水來了' : FACTS[factI++ % FACTS.length], 2.2); }));
   onAct(heron.g, () => { if (!heron.fly) heronFly(); });
   onAct(deckA.g, () => { if (deckA.st === 'lie') startJump(); });
-  onAct(deckB.g, () => { deckB.sip = 1.6; sfx('clink'); starPop(deckB.x, deckB.y - 60); });
+  onAct(deckB.g, () => { deckB.sip = 1.6; sfx('clink'); say(deckB.x, deckB.y - 60, night > .5 ? '今晚的星星好多' : '椰子水好甜！', 1.8); });
   snorkelers.forEach(F => onAct(F.g, () => { if (F.st === 'float') { F.st = 'dive'; F.t = 0; sfx('bubble'); } }));
   // 海底生物
   onAct(eagle.g, () => { eagle.boost = 3; sfx('whoosh'); bubbles(eagle.x, eagle.y, 4); });
   onAct(sting.g, () => { stingFlee(); sfx('whoosh'); });
-  [shark, shark2].forEach(S => onAct(S.g, () => { S.boost = 3; sfx('whoosh'); starPop(S.x, S.y - 40); }));
+  [shark, shark2].forEach(S => onAct(S.g, () => { S.boost = 3; sfx('whoosh'); say(S.x, S.y - 40, '黑鰭礁鯊很害羞，不會咬人', 2.2); }));
   onAct(turtle.g, () => { if (turtle.st === 'swim') { turtle.st = 'up'; turtle.t = 0; } sfx('bubble'); });
   onAct(anemone.g, () => { anemone.hide = 2.5; sfx('pop'); });
   onAct(LY.eelHit, () => { eels.forEach(E => { E.ht = 0; E.cool = 2.5; }); sfx('pop'); });
   onAct(LY.schoolHit, () => { scatterT = 2.5; scatterX = schoolC.x; scatterY = schoolC.y; sfx('bubble'); });
   reefFish.forEach(F => onAct(F.g, () => {
-    if (F.tp === 'parrot') { sfx('crunch'); sandPuff(F.x - F.face * 14, F.y + 8, 22); starPop(F.x, F.y - 30); }
+    if (F.tp === 'parrot') { sfx('crunch'); sandPuff(F.x - F.face * 14, F.y + 8, 22); say(F.x, F.y - 30, '鸚哥魚在咬珊瑚', 1.8); }
     else if (F.tp === 'clown') { anemone.hide = 2; sfx('pop'); }
     else { F.tx = F.x + rand(-80, 80); F.ty = F.y + rand(-30, 20); F.v2 = 3; bubbles(F.x, F.y, 3); sfx('bubble'); }
   }));

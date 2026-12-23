@@ -1572,7 +1572,7 @@ function releaseBalloon(w) {
   B.g.remove();
   flying.push({ g, x: bx, y: by, vy: -38, ph: rand(0, 6), s });
   w.stop = 2.6;
-  starPop(w.x, L.y - 70 * s);
+  say(w.x, L.y - 70 * s, pick(['啊！我的氣球！', '氣球飛走了～', '氣球掰掰！']), 1.8);
   sfx(t => whoosh(t));
 }
 
@@ -1673,7 +1673,7 @@ function applyWeather(dt) {
    ④ 動畫：小工具（泡泡、漣漪、水花、粒子）
    ========================================================= */
 const bubblesSay = [];
-/* 點到東西時的回饋：一小把星光往上飄（不出現文字） */
+/* 路人、車輛等重複的小回應：一小把星光往上飄 */
 function starPop(x, y) {
   const NS = 'http://www.w3.org/2000/svg', box = document.createElementNS(NS, 'g');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches, cols = ['#fff6d0', '#ffd76a', '#ffffff'];
@@ -1692,6 +1692,7 @@ function starPop(x, y) {
 }
 function say(x, y, text, dur = 1.6) {
   const g = el('g', { class: 'say' }, $('fx'));
+  if (say.last) say.last.remove(); say.last = g;   // 同一時間只留一句，畫面不會太多字
   const w = Math.max(48, text.length * 17 + 24);
   x = clamp(x, w / 2 + 6, 1600 - w / 2 - 6); y = clamp(y, 26, 560);
   el('rect', { x: f1(x - w / 2), y: f1(y - 17), width: f1(w), height: 34, rx: 17, style: F('wool'), filter: 'url(#feltS)' }, g);
@@ -2728,36 +2729,36 @@ function svgPoint(e) {
 }
 function bindAll() {
   giraffes.forEach(G => onAct(G.P.g, () => {
-    if (G.lock) { starPop(G.x, G.y - 170 * G.s); return; }
+    if (G.lock) { say(G.x, G.y - 170 * G.s, '我在吃生菜～', 1.2); return; }
     G.stretch = 2.4; sfx(t => munch(t));
-    starPop(G.x, G.y - 175 * G.s);
+    say(G.x, G.y - 175 * G.s, G.calf ? pick(['我是長頸鹿寶寶', '我要跟著媽媽']) : pick(['長頸鹿的舌頭是深紫色的！', '伸長脖子吃最高的葉子', '長頸鹿睡覺的時間很短喔']), 1.8);
   }));
   zebras.forEach(Z => onAct(Z.P.g, () => {
     Z.mode = 'run'; Z.tx = Z.x < 690 ? rand(780, 990) : rand(380, 560);
     if (Math.abs(Z.tx - Z.x) < 60) Z.tx = Z.x > 690 ? 400 : 980;
     zebras.forEach(o => { if (o !== Z && o.mode !== 'run') { o.mode = 'alert'; o.t = 1.8; } });
     sfx(t => zebraBark(t));
-    starPop(Z.x, Z.y - 70);
+    say(Z.x, Z.y - 70, pick(['哈—哈—哈！', '每隻斑馬的條紋都不一樣']), 1.5);
   }));
-  onAct(ostrich.P.g, () => { ostrich.mode = 'run'; ostrich.tx = ostrich.x < 780 ? 980 : 580; sfx(t => ostrichBoom(t)); starPop(ostrich.x, ostrich.y - 100); });
+  onAct(ostrich.P.g, () => { ostrich.mode = 'run'; ostrich.tx = ostrich.x < 780 ? 980 : 580; sfx(t => ostrichBoom(t)); say(ostrich.x, ostrich.y - 100, '鴕鳥跑超快！', 1.4); });
   eles.forEach(E => onAct(E.P.g, () => {
-    if (E.lock) { starPop(E.x, E.y - 110 * E.s); return; }
+    if (E.lock) { say(E.x, E.y - 110 * E.s, '西瓜好好吃！', 1.2); return; }
     E.trumpet = 1.2; sfx(t => trumpet(t, E.calf));
     setTimeout(() => { E.mode = 'spray'; E.t = 2.8; }, 900);
-    starPop(E.x + E.dir * 40 * E.s, E.y - 130 * E.s);
+    say(E.x + E.dir * 40 * E.s, E.y - 130 * E.s, E.calf ? pick(['噗噗！', '我也會噴水！']) : pick(['用鼻子沖個澡！', '大象的耳朵可以搧風散熱']), 1.6);
   }));
   lions.forEach(L => onAct(L.P.g, () => {
     if (L.male) {
       L.roar = 2.4; sfx(t => roar(t));
       walkers.forEach(w => { if (w.x > 1250) w.cheer = 1.4; });
-      setTimeout(() => starPop(1380, 420), 600);
-    } else { L.yawn = 2.2; sfx(t => roar(t)); starPop(L.x, L.y - 60); }
+      setTimeout(() => say(1380, 420, pick(['哇！好大聲！', '是獅吼！']), 1.4), 600);
+    } else { L.yawn = 2.2; sfx(t => roar(t)); say(L.x, L.y - 60, '呼啊～好睏', 1.4); }
   }));
   flamingos.forEach(Fm => onAct(Fm.P.g, () => {
     Fm.flap = 1.6;
     flamingos.forEach(o => { if (o !== Fm && Math.abs(o.x - Fm.x) < 70 && Math.random() < .6) o.flap = rand(.8, 1.4); });
     sfx(t => flamingoHonk(t));
-    starPop(Fm.x, Fm.y - 100 * Fm.s);
+    say(Fm.x, Fm.y - 100 * Fm.s, pick(['翅膀下面是黑色的羽毛！', '吃蝦子才會這麼粉紅', '單腳站最舒服']), 1.6);
   }));
   penguins.forEach(p => onAct(p.P.g, () => {
     sfx(t => penguinCall(t));
@@ -2765,30 +2766,30 @@ function bindAll() {
     if (p.layer === 'pgLand' && (p.mode === 'stand' || p.mode === 'walk')) dive(p);
     else if (p.mode === 'swim') p.t = 0;
   }));
-  onAct(chick.P.g, () => { chick.flapT = 1.4; sfx(t => chickPeep(t)); starPop(chick.x, chick.y - 50); });
+  onAct(chick.P.g, () => { chick.flapT = 1.4; sfx(t => chickPeep(t)); say(chick.x, chick.y - 50, pick(['我是企鵝寶寶！', '我的毛還是棕色的']), 1.6); });
   meerkats.forEach(m => onAct(m.P.g, () => {
     mkAlarm = 2.4; sfx(t => mkChirp(t));
-    starPop(m.x + 20, 520);
+    say(m.x + 20, 520, pick(['有老鷹！快躲！', '站崗的狐獴發出警報！']), 1.5);
   }));
   onAct(grandpa.g, () => {
     grandpa.t = 1.4; crumbs = 7;
     for (let i = 0; i < 10; i++) particle(640, 548, rand(-60, 60), rand(-60, -20), 'f-hay', 1.4, .6, 300);
     sparrows.forEach(b => { b.t = rand(0, .4); });
-    starPop(624, 500);
+    say(624, 500, '麻雀，來吃麵包屑～', 1.6);
   });
-  sitters.slice(1).forEach(s => onAct(s.g, () => { starPop(s.x, 500); sfx(t => pop(t)); }));
+  sitters.slice(1).forEach(s => onAct(s.g, () => { say(s.x, 500, pick(['冰淇淋好好吃！', '等一下去看企鵝散步', '大象好大一隻！']), 1.5); sfx(t => pop(t)); }));
   deckPeople.forEach(d => onAct(d.g, () => {
     const A = giraffes[0];
     if (!A.lock && A.mode !== 'feed') { A.goal = 'feed'; A.tx = FEED_X(A.s); A.mode = 'walk'; A.lock = false; }
-    d.reach = 5; starPop(d.x, 240); sfx(t => pop(t));
+    d.reach = 5; say(d.x, 240, pick(['長頸鹿～來吃葉子！', '牠的舌頭好長！']), 1.6); sfx(t => pop(t));
   }));
-  viewers.forEach(v => onAct(v.g, () => { v.wave = 2; starPop(v.x, 400); sfx(t => pop(t)); }));
+  viewers.forEach(v => onAct(v.g, () => { v.wave = 2; say(v.x, 400, pick(['企鵝在游泳！', '牠在看我耶！', '好快喔！']), 1.5); sfx(t => pop(t)); }));
   onAct($('iceCart'), () => {
     sfx(t => cartBellSnd(t));
     let k = 0; const iv = setInterval(() => { cartBell.setAttribute('transform', `translate(-26 -46) rotate(${k % 2 ? 18 : -18})`); if (++k > 6) { clearInterval(iv); cartBell.setAttribute('transform', 'translate(-26 -46)'); } }, 90);
-    starPop(780, 360);
+    say(780, 360, pick(['冰淇淋～有草莓和薄荷喔！', '一球還是兩球？']), 1.6);
   });
-  cabins.forEach(c => onAct(c.g, () => { c.wave = 2; sfx(t => pop(t)); starPop(c.x, cableY(c.C, c.x) + 70); }));
+  cabins.forEach(c => onAct(c.g, () => { c.wave = 2; sfx(t => pop(t)); say(c.x, cableY(c.C, c.x) + 70, pick(['從空中看長頸鹿！', '看得到整個動物園！', '哈囉～']), 1.6); }));
   onAct($('sun'), () => goTo(21 / 24));
   onAct($('moon'), () => goTo(11 / 24));
   onAct($('skyHit'), e => { if (isNight()) { const p = svgPoint(e); shootingStar(p.x, p.y); } else flock(); });

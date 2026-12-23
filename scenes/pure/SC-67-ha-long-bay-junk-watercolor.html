@@ -174,6 +174,8 @@ body.kbd #scene [tabindex]:focus{outline:2px solid #fff3cc;outline-offset:3px}
 /* ---------- SVG 內的樣式 ---------- */
 #scene .clickable{cursor:pointer}
 #scene .noHit{pointer-events:none}
+#scene .bubble path{fill:#fffaf0;stroke:#3e6a66;stroke-width:1.4}
+#scene .bubble text{fill:#24363a;font:700 15px var(--font-ui);text-anchor:middle;dominant-baseline:central}
 @media (prefers-reduced-motion: reduce){ .panel button{transition:none} }
 </style>
 <style id="pure-art">
@@ -1549,7 +1551,7 @@ function drawMist() {
 /* ---- 小工具：補間、提醒、星光、粒子 ---- */
 const tweens = [];
 function tween(dur, fn, done) { tweens.push({ t: 0, dur, fn, done }); }
-/* 點到東西時的回饋：一小把星光往上飄（不出現文字） */
+/* 路人、車輛等重複的小回應：一小把星光往上飄 */
 function starPop(x, y) {
   const NS = 'http://www.w3.org/2000/svg', box = document.createElementNS(NS, 'g');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches, cols = ['#fff6d0', '#ffd76a', '#ffffff'];
@@ -1565,6 +1567,14 @@ function starPop(x, y) {
     s.animate([{ transform: `translate(${dx * .3}px,6px) scale(0)`, opacity: 0 }, { transform: `translate(${dx}px,${dy * .6}px) scale(${k}) rotate(20deg)`, opacity: 1, offset: .3 }, { transform: `translate(${dx * 1.3}px,${dy - 12}px) scale(0) rotate(80deg)`, opacity: 0 }], { duration: 700 + i * 90, easing: 'ease-out', fill: 'both' });
   }
   setTimeout(() => box.remove(), 1300);
+}
+function say(x, y, text, dur = 1.8) {
+  const w = text.length * 15 + 26;   // 文字框寬度，靠邊時不超出畫面
+  const g = el('g', { class: 'bubble', transform: `translate(${f1(clamp(x, w / 2 + 8, 1592 - w / 2))} ${f1(Math.max(30, y))})` }, $('say'));
+  if (say.last) say.last.remove(); say.last = g;   // 同一時間只留一句，畫面不會太多字
+  el('path', { d: `M${-w / 2} -16H${w / 2}V16H8L0 26L-8 16H${-w / 2}Z` }, g);
+  el('text', {}, g).textContent = text;
+  tween(dur, k => g.setAttribute('opacity', f1(k < .1 ? k * 10 : k > .85 ? (1 - k) / .15 : 1)), () => g.remove());
 }
 const parts = [];
 function particle(x, y, fill, vx, vy, life, r, o = {}) {
@@ -2267,46 +2277,48 @@ function step(dt) {
 }
 
 /* ---------------- ⑤ 互動：綁定 ---------------- */
+const ISLAND_TIPS = ['下龍灣有一千六百多座石灰岩島', '島腳被海浪蝕出一圈凹槽', '「下龍」是「龍降落之處」的意思'];
+let tipI = 0;
 function bindAll() {
   onAct($('sunG'), () => { sunBump = 14; sfx('chime'); if (show.on) endShow(true); setTime(21.5); });
   onAct($('moonG'), () => { sfx('chime'); if (show.on) endShow(true); setTime(10); });
   clouds.forEach(c => onAct(c.g, () => { c.rain = 2.4; sfx(wx.storm > .5 ? 'thunder' : 'drops'); }));
   $('skyHit').addEventListener('click', e => { userGesture = true; ensureAudio(); const p = svgPoint(e); if (p.y < 300) skyClick(p.x, p.y); });
   $('seaHit').addEventListener('click', e => { userGesture = true; ensureAudio(); const p = svgPoint(e); const s = .4 + (p.y - HZ) / 260; ring(p.x, p.y, s, 40); ring(p.x, p.y, s * .6, 30); sfx('plop'); });
-  onAct(trong.g, () => { sfx('pluck'); starPop(888, 270); });
-  onAct(titop.g, () => { titop.t = 2.6; sfx('tap'); starPop(565, 200); });
+  onAct(trong.g, () => { sfx('pluck'); say(888, 270, '鬥雞石：公雞對母雞', 2.6); });
+  onAct(titop.g, () => { titop.t = 2.6; sfx('tap'); say(565, 200, '提托普島：爬上山頂涼亭看海灣', 2.4); });
   onAct(rightIsland.g, () => {
-    sfx('drip'); starPop(1268, 360);
+    sfx('drip'); say(1268, 360, '划過拱門就是潟湖', 2.6);
     const K = kayaks.inL.find(k => !k.active); if (K && hour > 6 && hour < 18.5) { K.active = true; K.x = 1000; K.vis = 1; K.g.style.display = ''; }
   });
-  onAct(leftIsland.g, () => { sfx('kite'); starPop(160, 120); kiteDive(kites[0]); });
+  onAct(leftIsland.g, () => { sfx('kite'); say(160, 120, ISLAND_TIPS[tipI++ % ISLAND_TIPS.length], 2.4); kiteDive(kites[0]); });
   LANES.forEach(L => L.list.forEach(J => onAct(J.g, () => {
     J.sailWant = J.sailK > .5 ? .12 : 1; J.wave = 2.4; sfx('bell');
-    starPop(J.x, L.y - 175 * L.s - 30);
+    say(J.x, L.y - 175 * L.s - 30, J.sailWant > .5 ? '升帆！' : '收帆，靠引擎慢慢開', 1.6);
   })));
   [...kayaks.inL, ...kayaks.outL].forEach(K => onAct(K.g, () => {
     K.boost = 2; sfx('paddle'); const p = K.lane.path(K.x); splash(K.x, p.y, .6, 6);
-    starPop(K.x, p.y - 40);
+    say(K.x, p.y - 40, K.lane.dir > 0 ? '划進海蝕洞探險！' : '從潟湖划出來了', 1.6);
   }));
   SAMPAN.list.forEach(S => onAct(S.g, () => { S.photo = 1.8; sfx('shutter'); starPop(S.x, SAMPAN.y - 62); }));
-  baskets.forEach(B => onAct(B.g, () => { B.spin = 3; sfx('swirl'); for (let i = 0; i < 3; i++) setTimeout(() => ring(B.cx, B.cy + 3, B.s, 46), i * 500); starPop(B.cx, B.cy - 50); }));
+  baskets.forEach(B => onAct(B.g, () => { B.spin = 3; sfx('swirl'); for (let i = 0; i < 3; i++) setTimeout(() => ring(B.cx, B.cy + 3, B.s, 46), i * 500); say(B.cx, B.cy - 50, '竹籃船原地轉圈圈！', 1.8); }));
   onAct(cage.g, () => {
     sfx('plop'); setTimeout(() => sfx('splash'), 200);
     village.fishes.forEach((F, i) => { if (i < 4) setTimeout(() => { F.t = 0; F.x = rand(262, 380); F.dir = Math.random() < .5 ? -1 : 1; }, i * 180); });
-    starPop(VX(330), VY(470));
+    say(VX(330), VY(470), '養魚箱裡的魚跳出水面', 1.8);
     if (Math.random() < .5) kiteDive(pick(kites));
   });
   onAct(egret.g, () => { sfx('egret'); egretFly(); });
-  onAct(dog.g, () => { dog.bark = 1.2; sfx('bark'); starPop(VX(150), VY(470)); });
-  onAct(kid.g, () => { if (kid.catchT <= 0) { kid.catchT = 2; sfx('reel'); setTimeout(() => sfx('plop'), 300); starPop(VX(110), VY(470)); } });
-  onAct(auntie.g.parentNode, () => { auntie.t = 2; sfx('tap'); starPop(VX(512), VY(460)); });
-  onAct(vendor.g, () => { vendor.t = 2; sfx('tap'); starPop(VX(356), VY(500)); });
+  onAct(dog.g, () => { dog.bark = 1.2; sfx('bark'); say(VX(150), VY(470), '汪汪！', 1.2); });
+  onAct(kid.g, () => { if (kid.catchT <= 0) { kid.catchT = 2; sfx('reel'); setTimeout(() => sfx('plop'), 300); say(VX(110), VY(470), '釣到小魚了！', 1.6); } });
+  onAct(auntie.g.parentNode, () => { auntie.t = 2; sfx('tap'); say(VX(512), VY(460), 'Xin chào！你好！', 1.8); });
+  onAct(vendor.g, () => { vendor.t = 2; sfx('tap'); say(VX(356), VY(500), '新鮮的水果、螃蟹、蝦子喔', 2); });
   village.houses.forEach((H, i) => onAct(H.g, () => {
     H.lamps.forEach((L, j) => setTimeout(() => { L.force = 6; }, j * 60)); sfx('chime');
-    starPop(VX(H.x + H.w / 2), VY(H.yd - H.h - 30));
+    say(VX(H.x + H.w / 2), VY(H.yd - H.h - 30), ['浮在塑膠浮桶上的家', '曬衣服、養狗，都在海上', '屋頂是鐵皮波浪板'][i], 2);
   }));
-  squids.forEach(Q => onAct(Q.g, () => { if (Q.catchT < 0) Q.catchT = 0; sfx('reel'); starPop(Q.x, Q.y - 50); }));
-  kites.forEach(K => onAct(K.g, () => { sfx('kite'); kiteDive(K); starPop(K.x, K.y - 30); }));
+  squids.forEach(Q => onAct(Q.g, () => { if (Q.catchT < 0) Q.catchT = 0; sfx('reel'); say(Q.x, Q.y - 50, '魷魚被燈光吸引上來', 1.8); }));
+  kites.forEach(K => onAct(K.g, () => { sfx('kite'); kiteDive(K); say(K.x, K.y - 30, '黑鳶俯衝抓魚！', 1.6); }));
   // 滑鼠在海面上移動：划出一圈圈漣漪
   let rx0 = 0, ry0 = 0;
   svg.addEventListener('pointermove', e => {

@@ -1182,7 +1182,7 @@ function addTrain(o) {
   const body = el('g', {}, wrap);
   const parts = tramSVG(body, o.len);
   const t = Object.assign({ wrap, body, parts, v: 0, state: 'run', wait: 0, bell: 0 }, o);
-  onAct(wrap, () => { starPop(t.x, t.y - 80); sfx(tt => tramBell(tt)); });
+  onAct(wrap, () => { say(t.x, t.y - 80, pick(['高雄環狀輕軌：繞市區一圈', '沒有架空電線，靠站時充電', '軌道上鋪著綠色草皮', '下一站：真愛碼頭']), 2.2); sfx(tt => tramBell(tt)); });
   trains.push(t);
 }
 function stepTrains(dt, mv) {
@@ -1249,7 +1249,7 @@ function addShip(o) {
   const s = Object.assign({ g, body, wake, lt, v: o.v0, boost: 0, bob: rand(0, 6), len: o.big ? 310 * o.s : 70 * o.s }, o);
   onAct(g, () => {
     s.boost = 1.2;
-    starPop(s.x, HARB - 70);
+    say(s.x, HARB - 70, o.big ? pick(['高雄港是台灣最大的貨櫃港', '貨櫃輪慢慢開進港區', '一艘船可以載上千個貨櫃']) : pick(['拖船幫大船進出港', '小小拖船力氣很大！']), 2.2);
     sfx(t => engine(t, o.big ? 1 : .6));
   });
   ships.push(s);
@@ -1275,7 +1275,7 @@ function addBoat(o) {
   const body = el('g', {}, g);
   const lt = canalBoatSVG(body, o);
   const b = Object.assign({ g, body, wake, lt, v: o.v0, boost: 0, bob: rand(0, 6) }, o);
-  onAct(g, () => { b.boost = 1.4; starPop(b.x, b.y - 60 * b.s); sfx(t => engine(t, .5)); });
+  onAct(g, () => { b.boost = 1.4; say(b.x, b.y - 60 * b.s, pick(['坐遊港船看高雄港', '從船上看大港橋更壯觀', '船要從橋下穿過去囉']), 2); sfx(t => engine(t, .5)); });
   boats.push(b);
 }
 function stepVessels(list, dt, mv, tt, W0, gapK) {
@@ -1745,7 +1745,7 @@ function showStep(dt, tt) {
 
 /* ---------------- ⑤ 互動：忙碌提醒與點擊星光 ---------------- */
 const bubbles = [];
-/* 點到東西時的回饋：一小把星光往上飄（不出現文字） */
+/* 路人、車輛等重複的小回應：一小把星光往上飄 */
 function starPop(x, y) {
   const NS = 'http://www.w3.org/2000/svg', box = document.createElementNS(NS, 'g');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches, cols = ['#fff6d0', '#ffd76a', '#ffffff'];
@@ -1764,6 +1764,7 @@ function starPop(x, y) {
 }
 function say(x, y, text, dur = 1.8) {
   const g = el('g', { class: 'bubble' }, $('bubbles'));
+  if (say.last) say.last.remove(); say.last = g;   // 同一時間只留一句，畫面不會太多字
   const w = Math.min(620, text.length * 15 + 30);
   x = clamp(x, w / 2 + 16, 1600 - w / 2 - 16); y = clamp(y, 30, 560);
   el('rect', { x: -w / 2, y: -18, width: w, height: 36, rx: 18 }, g);
@@ -1956,15 +1957,19 @@ svg.addEventListener('click', e => {
 });
 onAct($('sun'), () => { T.auto = false; syncAuto(); goTo(20.5 / 24); });
 onAct($('moon'), () => { T.auto = false; syncAuto(); goTo(10.5 / 24); });
-onAct(brG, () => { starPop(BR.px - 40, 250); sfx(t => chime(t)); });
-onAct(t85G, () => { t85Flash = 2.5; t85Mode++; starPop(T85.cx, 120); sfx(t => chime(t)); });
-onAct(musicG, () => { musicMode++; starPop(560, 200); sfx(t => strum(t, [55, 62, 67, 71, 74])); });
-onAct(ctG, () => { starPop(1070, 140); sfx(t => chime(t)); });
-onAct(kw2G, () => { starPop(790, 330); sfx(t => hello(t)); });
-onAct(wareG, () => { starPop(150, 330); sfx(t => chime(t)); });
-onAct(buskG, () => { buskT = 3.6; starPop(320, TRK_F - 80); sfx(t => guitarRiff(t)); });
-onAct(iceG, () => { ice.cut = 1.4; floater(ice.x + 18, ice.y - 50, '<rect x="-6" y="-5" width="12" height="9" rx="4" fill="#fff6e0"/><circle cx="-2" cy="-6" r="3.4" fill="#f7d6a0"/><circle cx="3" cy="-7" r="3.4" fill="#f4b6c8"/><path d="M-5 -2 l3 -2 M3 -1 l2 -3" stroke="#4aa64a" stroke-width="1.4"/>', 1.4); starPop(ice.x + 20, ice.y - 120); sfx(t => scrape(t)); });
-selfie.forEach(p => onAct(p.g, () => { if (selfieT > 0) return; selfieT = 1.2; photoFlash(1266, QUAY - 26); starPop(1270, QUAY - 80); sfx(t => shutter(t)); }));
+const factsBr = ['大港橋是水平旋轉橋', '每天下午三點轉橋', '橋身會轉 90 度讓船過', '造型像貝殼和海豚'];
+let fiB = 0;
+onAct(brG, () => { say(BR.px - 40, 250, factsBr[fiB++ % factsBr.length], 2.6); sfx(t => chime(t)); });
+const facts85 = ['85 大樓：地上 85 層', '高雄最高的大樓', '大樓的樣子像「高」字'];
+let fi85 = 0;
+onAct(t85G, () => { t85Flash = 2.5; t85Mode++; say(T85.cx, 120, facts85[fi85++ % facts85.length], 2.4); sfx(t => chime(t)); });
+onAct(musicG, () => { musicMode++; say(560, 200, pick(['外牆是一格格的六角形', '晚上六角形格子會亮起彩色燈光', '常常有演唱會和音樂祭']), 2.4); sfx(t => strum(t, [55, 62, 67, 71, 74])); });
+onAct(ctG, () => { say(1070, 140, pick(['港埠旅運中心', '大型郵輪在這裡靠岸', '旁邊就是輕軌旅運中心站']), 2.6); sfx(t => chime(t)); });
+onAct(kw2G, () => { say(790, 330, pick(['棧貳庫：百年老倉庫', '以前是存放香蕉和糖的港口倉庫']), 2.4); sfx(t => hello(t)); });
+onAct(wareG, () => { say(150, 330, pick(['駁二：港邊的舊倉庫變成藝術特區', '倉庫外牆畫滿了大型壁畫', '倉庫裡常常有展覽和市集']), 2.4); sfx(t => chime(t)); });
+onAct(buskG, () => { buskT = 3.6; say(320, TRK_F - 80, pick(['謝謝大家！再來一首', '歡迎投錢支持街頭藝人']), 2); sfx(t => guitarRiff(t)); });
+onAct(iceG, () => { ice.cut = 1.4; floater(ice.x + 18, ice.y - 50, '<rect x="-6" y="-5" width="12" height="9" rx="4" fill="#fff6e0"/><circle cx="-2" cy="-6" r="3.4" fill="#f7d6a0"/><circle cx="3" cy="-7" r="3.4" fill="#f4b6c8"/><path d="M-5 -2 l3 -2 M3 -1 l2 -3" stroke="#4aa64a" stroke-width="1.4"/>', 1.4); say(ice.x + 20, ice.y - 120, pick(['花生捲冰淇淋！', '要加香菜嗎？', '潤餅皮包起來，一捲剛剛好']), 2.2); sfx(t => scrape(t)); });
+selfie.forEach(p => onAct(p.g, () => { if (selfieT > 0) return; selfieT = 1.2; photoFlash(1266, QUAY - 26); say(1270, QUAY - 80, pick(['跟大港橋合照！', '一、二、三，笑一個！']), 1.8); sfx(t => shutter(t)); }));
 
 /* ---------------- ⑤ 互動：控制列 ---------------- */
 function syncAuto() { $('btnAuto').setAttribute('aria-pressed', String(T.auto)); $('btnAuto').textContent = T.auto ? '自動播放中' : '自動播放'; }

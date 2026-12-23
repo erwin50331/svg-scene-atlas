@@ -143,6 +143,8 @@ body.kbd #scene [tabindex]:focus{outline:2px dashed var(--ui-accent);outline-off
 #scene .shc:not([fill="none"]),#scene .shc *:not([fill="none"]){fill:var(--shadowC)!important}
 #scene .click{cursor:pointer}
 #scene .noHit{pointer-events:none}
+#scene .bubble rect{fill:var(--tag)}
+#scene .bubble text{fill:var(--tagInk);font-size:17px;text-anchor:middle;dominant-baseline:central}
 @media (prefers-reduced-motion:reduce){ *{scroll-behavior:auto!important;transition:none!important} }
 </style>
 <style id="pure-art">
@@ -633,7 +635,7 @@ const PL = [
   { id: 'earth', name: '地球', r: 388, R: 29, amp: 100, sp: .4, note: 74, fact: '我們的家，71% 是海洋！' },
   { id: 'mars', name: '火星', r: 482, R: 21, amp: 115, sp: .34, note: 72, fact: '有太陽系最高的火山！' },
   { id: 'jupiter', name: '木星', r: 686, R: 70, amp: 70, sp: .24, note: 67, fact: '大紅斑比整個地球還大！' },
-  { id: 'saturn', name: '土星', r: 902, R: 52, amp: 80, sp: .2, note: 64, fact: '密度比水小，放進大浴缸會浮起來！' },
+  { id: 'saturn', name: '土星', r: 902, R: 52, amp: 80, sp: .2, note: 64, fact: '放進大浴缸會浮起來！' },
   { id: 'uranus', name: '天王星', r: 1110, R: 36, amp: 95, sp: .16, note: 62, fact: '躺著邊滾邊繞太陽～' },
   { id: 'neptune', name: '海王星', r: 1290, R: 36, amp: 100, sp: .13, note: 60, fact: '風最強的行星，呼呼呼！' }
 ];
@@ -1070,8 +1072,9 @@ function updRocket(dt) {
   if (t > s.dur) endShow(false);
 }
 
-/* ---------------- ⑤ 互動：忙碌提醒與點擊星光 ---------------- */
-/* 點到東西時的回饋：一小把星光往上飄（不出現文字） */
+/* ---------------- ⑤ 互動：對話泡泡 ---------------- */
+const bubL = $('bubbles');
+/* 路人、車輛等重複的小回應：一小把星光往上飄 */
 function starPop(x, y) {
   const NS = 'http://www.w3.org/2000/svg', box = document.createElementNS(NS, 'g');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches, cols = ['#fff6d0', '#ffd76a', '#ffffff'];
@@ -1087,6 +1090,21 @@ function starPop(x, y) {
     s.animate([{ transform: `translate(${dx * .3}px,6px) scale(0)`, opacity: 0 }, { transform: `translate(${dx}px,${dy * .6}px) scale(${k}) rotate(20deg)`, opacity: 1, offset: .3 }, { transform: `translate(${dx * 1.3}px,${dy - 12}px) scale(0) rotate(80deg)`, opacity: 0 }], { duration: 700 + i * 90, easing: 'ease-out', fill: 'both' });
   }
   setTimeout(() => box.remove(), 1300);
+}
+function bubble(x, y, s, life = 2.6) {
+  const g = el('g', { class: 'bubble' }, bubL);
+  if (bubble.last) bubble.last.remove(); bubble.last = g;   // 同一時間只留一句，畫面不會太多字
+  const w = Math.max(80, [...s].length * 17 + 26);
+  x = clamp(x, w / 2 + 8, 1600 - w / 2 - 8); y = clamp(y, 40, 560);
+  const c = el('g', {}, g);
+  el('rect', { x: -w / 2 + 2, y: -17, width: w, height: 38, rx: 19, fill: 'var(--shadowC)', opacity: .2 }, c);
+  el('rect', { x: -w / 2, y: -19, width: w, height: 38, rx: 19 }, c);
+  el('path', { d: 'M-8 17L0 30L8 17Z', fill: 'var(--tag)' }, c);
+  txt(g, 0, 0, s);
+  g.setAttribute('transform', `translate(${f1(x)} ${f1(y)})`);
+  const t0 = performance.now();
+  const step = () => { const k = (performance.now() - t0) / (life * 1000); if (k >= 1) { g.remove(); return; } g.setAttribute('opacity', f1(Math.min(1, k * 8, (1 - k) * 5))); requestAnimationFrame(step); };
+  step();
 }
 
 /* ---------------- ② 紙片投影：替每片標了 sh／shS 的紙做一片偏移的深色剪影 ---------------- */
@@ -1276,16 +1294,16 @@ PL.forEach(p => {
     if (p.id === 'neptune') SFX.wind();
     if (p.id === 'jupiter' || p.id === 'venus') SFX.swirl();
     if (p.id === 'mars') { rover.boost = 1.5; SFX.rover(); }
-    starPop(p.x, p.y - p.R - 40);
+    bubble(p.x, p.y - p.R - 40, `${p.name}：${p.fact}`);
   });
   p.g.addEventListener('pointerenter', () => p.hov = true);
   p.g.addEventListener('pointerleave', () => p.hov = false);
 });
-keyable(moon.g, () => { moon.hop = 1; SFX.hop(); starPop(E.x, E.y - 90); });
-keyable(PM.saturn.astro, () => { PM.saturn.reel = 1; SFX.reel(); const S = PM.saturn; starPop(S.x + 80, S.y - 40); });
-keyable(sunL, () => { sunBurst = 1; SFX.sun(); starPop(SX + 150, SY - 150); });
-keyable(beltL, () => { SFX.chime(84); ROCKS.forEach(o => o.sp *= -1.2); starPop(SX + 580, SY + 200); });
-keyable(whale.g, () => { whale.spout = 1.6; SFX.whale(); starPop(whale.x - 30, whale.y - 90); });
+keyable(moon.g, () => { moon.hop = 1; SFX.hop(); bubble(E.x, E.y - 90, '月兔跳跳～月球永遠同一面朝地球'); });
+keyable(PM.saturn.astro, () => { PM.saturn.reel = 1; SFX.reel(); const S = PM.saturn; bubble(S.x + 80, S.y - 40, '釣到一顆星星啦！'); });
+keyable(sunL, () => { sunBurst = 1; SFX.sun(); bubble(SX + 150, SY - 150, '太陽：裝得下 130 萬個地球！'); });
+keyable(beltL, () => { SFX.chime(84); ROCKS.forEach(o => o.sp *= -1.2); bubble(SX + 580, SY + 200, '小行星帶：好多太空石頭在漂～'); });
+keyable(whale.g, () => { whale.spout = 1.6; SFX.whale(); bubble(whale.x - 30, whale.y - 90, '噗～噴出一串星星！'); });
 HANG.forEach((h, i) => keyable(h.g, () => { h.spin = 1; h.sw = 1; SFX.chime([84, 86, 88, 91, 93][i % 5]); }));
 // 點天空：掉下一顆紙星星
 svg.addEventListener('click', e => {

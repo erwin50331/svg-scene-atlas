@@ -1334,7 +1334,7 @@ function makeCranes() {
     const w = el('path', { fill: '#a9aeb8' }, c), wt = el('path', { fill: '#2f3038' }, c);
     cranes.list.push({ c, w, wf, wt, ox, oy, ph: i * .5 });
   }
-  onAct(g, () => { sfx('crane'); starPop(clamp(cranes.x, 100, 1500), cranes.y - 40); cranes.list.forEach(k => k.boost = 1.5); });
+  onAct(g, () => { sfx('crane'); say(clamp(cranes.x, 100, 1500), cranes.y - 40, '蓑羽鶴「咕嚕——咕嚕——」', 1.8); cranes.list.forEach(k => k.boost = 1.5); });
 }
 function updateCranes(dt, t) {
   const day = smooth(.3, .7, DAY.dl) * (1 - WX.cur.rain) * (1 - WX.cur.dust) * (1 - WX.cur.snow);
@@ -1390,12 +1390,13 @@ function updateShadows(dt) {
    營地小路有往右、往左兩條子線，同方向保持距離，走到盡頭換到另一條子線掉頭 */
 const CAMP = { y: 566, x0: 220, x1: 680, subs: [-3, 4] };
 const walkers = [];
+const SAYINGS = ['賽音拜諾！（你好）', '進來喝碗奶茶吧', '今天那達慕，大家都穿新袍子', '羊都放出去了', '晚上要下雨嗎？'];
 function addWalker(x, sub, o = {}) {
   const w = { sub, dir: sub === 0 ? 1 : -1, x, speed: o.speed || rand(16, 24), ph: rand(0, 6), stop: 0, len: 24, s: o.kid ? .66 : .94 };
   w.g = el('g', { class: 'clickable', tabindex: 0, role: 'button', 'aria-label': '牧民：打招呼' }, $('campActors'));
   w.p = makePerson(w.g, o);
   walkers.push(w);
-  onAct(w.g, () => { w.stop = 2.4; sfx('pop'); starPop(w.x, CAMP.y + CAMP.subs[w.sub] - 76 * w.s); });
+  onAct(w.g, () => { w.stop = 2.4; sfx('pop'); say(w.x, CAMP.y + CAMP.subs[w.sub] - 76 * w.s, o.kid ? pick(['來玩羊拐骨！', '我長大要當騎手']) : pick(SAYINGS), 1.8); });
   return w;
 }
 function updateWalkers(dt) {
@@ -1525,7 +1526,7 @@ function makeShepherd() {
   r.g.setAttribute('transform', 'translate(0,-50)');
   shepherd = { g, h, r, x: 1050, y: 446, dir: -1, ph: 0, t: 0 };
   midList.push(shepherd);
-  onAct(g, () => { sfx('whinny'); starPop(shepherd.x, 360); });
+  onAct(g, () => { sfx('whinny'); say(shepherd.x, 360, pick(['羊群今天往河邊放', '一家人的羊有三百多隻', '夏天草長得最好']), 1.8); });
   const dg = el('g', {}, $('midActors'));
   dog = { g: dg, d: makeDog(dg), x: 940, y: 452, dir: -1, ph: 0, mode: 'rest', t: 0, tx: 0 };
   midList.push(dog);
@@ -1584,7 +1585,7 @@ function drawMilking() {
   p.g.setAttribute('transform', 'translate(0,0) scale(1,.8)');
   frag(wg, `<path d="M8 -6h12l-2 6h-8z" style="fill:var(--pail)"/><ellipse cx="14" cy="-6" rx="6" ry="1.6" style="fill:var(--milk)"/>`);
   milker = { g, foals, p, mare, t: 0, squirt: 0 };
-  onAct(g, () => { milker.squirt = 3; sfx('milk'); starPop(790, 400); });
+  onAct(g, () => { milker.squirt = 3; sfx('milk'); say(790, 400, pick(['擠好的馬奶要攪拌上千次', '發酵成馬奶酒（艾拉格）', '小馬駒在旁邊等著']), 1.8); });
 }
 function updateMilking(dt, t) {
   milker.foals.forEach((f, i) => {
@@ -1607,7 +1608,7 @@ function addNearRider() {
   r.g.setAttribute('transform', 'translate(0,-50)');
   const a = { g, h, r, x: -120, y: 566, dir: 1, speed: 34, ph: 0, kind: 'rider', len: 90, wait: 0 };
   nearOnes.push(a);
-  onAct(g, () => { sfx('whinny'); starPop(clamp(a.x, 80, 1520), a.y - 120); });
+  onAct(g, () => { sfx('whinny'); say(clamp(a.x, 80, 1520), a.y - 120, pick(['趕去看那達慕！', '蒙古馬耐力最好', '賽音拜諾！']), 1.8); });
 }
 function addNearCamels() {
   const g = el('g', { class: 'clickable', tabindex: 0, role: 'button', 'aria-label': '牽駱駝的人' }, $('laneNear'));
@@ -1617,7 +1618,7 @@ function addNearCamels() {
   const p = makePerson(pg, { deel: 'deel-3', hat: 'fedora' });
   const a = { g, c1, c2, p, x: 1900, y: 584, dir: -1, speed: 24, ph: 0, kind: 'camel', len: 220, wait: 0 };
   nearOnes.push(a);
-  onAct(g, () => { sfx('camel'); starPop(clamp(a.x, 100, 1500), a.y - 140); });
+  onAct(g, () => { sfx('camel'); say(clamp(a.x, 100, 1500), a.y - 140, pick(['雙峰駱駝很耐寒', '駱駝毛可以織成毛衣', '咕嚕咕嚕——']), 1.8); });
 }
 function updateNear(dt) {
   const mv = reduced ? 0 : 1;
@@ -1678,7 +1679,7 @@ function makeBike() {
   onAct(g, () => {
     if (bike.on) return;
     bike.on = true; bike.t = 0; bike.dir = -1; m.rider.g.setAttribute('opacity', 1); sfx('moto');
-    starPop(bike.x + 60, bike.y - 70);
+    say(bike.x + 60, bike.y - 70, '騎摩托車去看羊群', 1.6);
   });
 }
 function updateBike(dt) {
@@ -1774,7 +1775,7 @@ function dustPuff(x, y, s = 1, layer = 'front') {
   dusts.push({ el: c, x, y, r: 6 * s, s, life: 0, max: .9 + s * .5, vx: rand(-10, 10) });
 }
 const bubbles = [];
-/* 點到東西時的回饋：一小把星光往上飄（不出現文字） */
+/* 路人、車輛等重複的小回應：一小把星光往上飄 */
 function starPop(x, y) {
   const NS = 'http://www.w3.org/2000/svg', box = document.createElementNS(NS, 'g');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches, cols = ['#fff6d0', '#ffd76a', '#ffffff'];
@@ -1790,6 +1791,16 @@ function starPop(x, y) {
     s.animate([{ transform: `translate(${dx * .3}px,6px) scale(0)`, opacity: 0 }, { transform: `translate(${dx}px,${dy * .6}px) scale(${k}) rotate(20deg)`, opacity: 1, offset: .3 }, { transform: `translate(${dx * 1.3}px,${dy - 12}px) scale(0) rotate(80deg)`, opacity: 0 }], { duration: 700 + i * 90, easing: 'ease-out', fill: 'both' });
   }
   setTimeout(() => box.remove(), 1300);
+}
+function say(x, y, text, dur = 1.6) {
+  const w = text.length * 15 + 26;
+  x = clamp(x, w / 2 + 8, 1592 - w / 2); y = clamp(y, 34, 560);
+  const g = el('g', { class: 'say', transform: `translate(${f1(x)},${f1(y)})` }, $('fx'));
+  if (say.last) say.last.remove(); say.last = g;   // 同一時間只留一句，畫面不會太多字
+  el('path', { d: `M${-w / 2} -17h${w}a10 10 0 0 1 0 0v34h${-w / 2 + 8}l-8 9l-1 -9h${-w / 2 + 1}z`, style: V('wool'), filter: 'url(#feltS)' }, g);
+  el('rect', { x: -w / 2, y: -17, width: w, height: 34, rx: 13, style: V('wool'), filter: 'url(#feltS)' }, g);
+  el('text', { x: 0, y: 0 }, g).textContent = text;
+  bubbles.push({ el: g, life: 0, max: dur + .4 });
 }
 const sparks = [];
 function spark(x, y, vx, vy, col, life = 1.2, r = 2) {
@@ -2355,13 +2366,13 @@ function bindAll() {
     g.openT = 3.2; sfx('door');
     if (isNight()) g.lit = !g.lit;
     for (let i = 0; i < 4; i++) setTimeout(() => puff(g.chim[0], g.chim[1], true), i * 220);
-    starPop(g.x, g.y - 110 * g.s);
+    say(g.x, g.y - 110 * g.s, pick(['進來喝碗鹹奶茶吧', '爐子上燉著羊肉', '蒙古包的門都朝南', '牆是一片片木格柵撐起來的', '搬家時一個小時就能拆好']), 1.8);
   }));
-  onAct($('ovooG'), () => { if (ovooWalker.t < 0) { ovooWalker.t = 0; sfx('wind'); starPop(OVOO.x, OVOO.y - 76); } });
+  onAct($('ovooG'), () => { if (ovooWalker.t < 0) { ovooWalker.t = 0; sfx('wind'); say(OVOO.x, OVOO.y - 76, '順時針繞敖包三圈', 1.8); } });
   onAct($('campfire'), () => { FIRE.boost = 1; sfx('crackle'); for (let i = 0; i < 14; i++) spark(FIRE.x + rand(-8, 8), FIRE.y - 16, rand(-40, 40), rand(-220, -120), 'ember', rand(.6, 1.2), 1.6); });
-  onAct($('wrestle'), () => { if (wr.t < 0) { wr.t = 0; sfx('cheer'); starPop(830, 420); } });
+  onAct($('wrestle'), () => { if (wr.t < 0) { wr.t = 0; sfx('cheer'); say(830, 420, '搏克開賽！', 1.4); } });
   onAct($('river'), e => { const p = svgPoint(e); for (let i = 0; i < 3; i++) setTimeout(() => ripple(p.x, p.y), i * 160); sfx('splash'); for (let i = 0; i < 6; i++) spark(p.x, p.y, rand(-40, 40), rand(-120, -60), 'river-hi', .6, 1.8); });
-  marmots.forEach(m => onAct(m.g, () => { if (m.up > .5) { m.target = 0; m.t = rand(3, 6); } else { m.target = 1; m.t = 3; } sfx('marmot'); starPop(m.x, m.y - 70); }));
+  marmots.forEach(m => onAct(m.g, () => { if (m.up > .5) { m.target = 0; m.t = rand(3, 6); } else { m.target = 1; m.t = 3; } sfx('marmot'); say(m.x, m.y - 70, pick(['吱——！', '旱獺在放哨', '有老鷹，快躲！']), 1.4); }));
   onAct($('kiteG'), () => { kite.flap = 1.2; sfx('kite'); });
   onAct($('sun'), () => setTime(22.5));
   onAct($('moon'), () => setTime(10.5));
@@ -2369,7 +2380,7 @@ function bindAll() {
   $('skyHit').addEventListener('click', e => act(() => {
     const p = svgPoint(e);
     if (isNight()) { shootingStar(p.x, p.y); sfx('chime'); }
-    else { kite.dive = 2.4; kite.cx = clamp(p.x, 200, 1400); kite.flap = .8; sfx('kite'); marmots.forEach(m => { m.target = 0; m.t = rand(3, 6); }); starPop(kite.cx, 60); }
+    else { kite.dive = 2.4; kite.cx = clamp(p.x, 200, 1400); kite.flap = .8; sfx('kite'); marmots.forEach(m => { m.target = 0; m.t = rand(3, 6); }); say(kite.cx, 60, '黑鳶俯衝，旱獺全躲回洞裡', 1.8); }
   }));
   svg.addEventListener('pointermove', e => {
     const p = svgPoint(e);

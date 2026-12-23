@@ -2530,7 +2530,7 @@ function stepSparks(dt) {
 
 /* ---------------- ⑤ 互動：忙碌提醒與點擊星光 ---------------- */
 const bubbles = [];
-/* 點到東西時的回饋：一小把星光往上飄（不出現文字） */
+/* 路人、車輛等重複的小回應：一小把星光往上飄 */
 function starPop(x, y) {
   const NS = 'http://www.w3.org/2000/svg', box = document.createElementNS(NS, 'g');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches, cols = ['#fff6d0', '#ffd76a', '#ffffff'];
@@ -2549,6 +2549,7 @@ function starPop(x, y) {
 }
 function say(x, y, text, dur = 1.6) {
   const g = el('g', { class: 'bubble' }, $('bubbles'));
+  if (say.last) say.last.remove(); say.last = g;   // 同一時間只留一句，畫面不會太多字
   const w = Math.min(560, text.length * 15 + 30);
   x = clamp(x, w / 2 + 16, 1600 - w / 2 - 16); y = clamp(y, 30, 560);
   el('rect', { x: -w / 2, y: -18, width: w, height: 36, rx: 18, fill: '#fffaf0', opacity: .96 }, g);
@@ -2558,7 +2559,7 @@ function say(x, y, text, dur = 1.6) {
   bubbles.push({ g, t: reduced ? dur + 1 : dur });
   if (reduced) setTimeout(() => g.remove(), (dur + 1) * 1000);
 }
-function sayAt(A, text) { const [x, y] = prj(A.X, 2.1, A.Z); starPop(x, y - 24); }
+function sayAt(A, text) { const [x, y] = prj(A.X, 2.1, A.Z); say(x, y - 24, text, 1.8); }
 
 /* ---------------- 開始：依序畫出場景、角色 ---------------- */
 function onAct(node, fn) {
@@ -2593,12 +2594,12 @@ svg.addEventListener('pointerdown', () => { userGesture = true; ensureAudio(); d
 window.addEventListener('keydown', e => { if (e.key === 'Tab') document.body.classList.add('kbd'); });
 svg.addEventListener('pointermove', e => { const p = svgPoint(e); mouse.x = p.x; mouse.y = p.y; mouse.in = true; });
 svg.addEventListener('pointerleave', () => { mouse.in = false; });
-onAct($('church'), () => { bells.forEach((b, i) => { b.v += 70 + i * 12; }); sfx(t => { bell(t, 196); bell(t + .7, 165, .12); bell(t + 1.4, 196, .1); }); starPop(800, 70); });
+onAct($('church'), () => { bells.forEach((b, i) => { b.v += 70 + i * 12; }); sfx(t => { bell(t, 196); bell(t + .7, 165, .12); bell(t + 1.4, 196, .1); }); say(800, 70, pick(['噹——噹——', '聖多明哥教堂的鐘聲']), 1.6); });
 onAct($('Lpapel'), () => { gust = 1; scareZanates(); sfx(t => { paperRustle(t); grackle(t + .3); }); });
 onAct($('altar'), () => {
   candlesLit = !candlesLit;
   sfx(t => candlesLit ? match(t) : blowOut(t));
-  starPop(1320, 150);
+  say(1320, 150, candlesLit ? '點亮蠟燭，替亡靈照亮回家的路' : '蠟燭吹熄了', 1.6);
 });
 onAct(copalBurner, () => { copalT = 3; sfx(t => copalPuff(t)); });
 onAct(cartG, () => {

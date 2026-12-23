@@ -2445,7 +2445,7 @@ function updateBeachProps(dt) {
 }
 
 /* ---------------- ⑤ 互動：忙碌提醒與點擊星光 ---------------- */
-/* 點到東西時的回饋：一小把星光往上飄（不出現文字） */
+/* 路人、車輛等重複的小回應：一小把星光往上飄 */
 function starPop(x, y) {
   const NS = 'http://www.w3.org/2000/svg', box = document.createElementNS(NS, 'g');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches, cols = ['#f5ecd2', '#f3c552', '#fffaf0'];
@@ -2464,6 +2464,7 @@ function starPop(x, y) {
 }
 function say(x, y, text, dur = 1.6) {
   const g = el('g', { class: 'bubble' }, $('bubbles'));
+  if (say.last) say.last.remove(); say.last = g;   // 同一時間只留一句，畫面不會太多字
   const inner = el('g', { class: 'pop', style: `--dur:${dur}s` }, g);
   const t = el('text', { x: 0, y: 0 }, inner);
   t.textContent = text;
@@ -2549,19 +2550,19 @@ onAct($('wheelHit'), () => {
   if (show.on === 'wheel') return;
   wheelSpark = 3;
   sfx(wheelChime);
-  starPop(WH.x, WH.y - WH.r - 24);
+  say(WH.x, WH.y - WH.r - 24, pick(['晚上會換各種 LED 燈光', '轉一圈可以看到整片海岸', '坐上去看夕陽最美']), 1.8);
 });
 // 雲霄飛車：發車
 onAct($('coasterHit'), () => {
-  if (CO.run && CO.s > 4) { starPop(980, 220); return; }
+  if (CO.run && CO.s > 4) { say(980, 220, pick(['正在跑一圈！', '抓緊扶手！']), 1.2); return; }
   CO.run = true; CO.s = 0; CO.v = 0; coSoundCue = 1;
-  starPop(1110, 290);
+  say(1110, 290, pick(['發車囉！', '要爬坡了⋯⋯']), 1.4);
 });
 // 海盜船：越盪越高
 onAct($('shipHit'), () => {
   SHIP.boost = 9;
   sfx(t => { whoosh(t, .04); whoosh(t + 1.7, .04); whoosh(t + 3.4, .05); });
-  starPop(SHIP.x, SHIP.y - 30);
+  say(SHIP.x, SHIP.y - 30, pick(['盪高一點！', '海盜船出航！']), 1.6);
 });
 // 旋轉木馬館：手搖風琴響起，木馬轉快
 onAct($('hipHit'), () => {
@@ -2569,26 +2570,26 @@ onAct($('hipHit'), () => {
   if (organT > 0) return;
   organT = 6;
   if (audioOK()) { organTune(actx.currentTime + .05); duckMusic(7); }
-  starPop(1284, PIER_Y - 96);
+  say(1284, PIER_Y - 96, pick(['1916 年蓋的旋轉木馬館', '木馬一圈一圈轉']), 2);
 });
 // 拱門招牌：霓虹閃一閃亮起來
 onAct($('arch'), () => {
   archFlick = 3.5;
   sfx(t => buzz(t, 1.2));
-  starPop(RAMP_TOP[0] - 22, RAMP_TOP[1] - 110);
+  say(RAMP_TOP[0] - 22, RAMP_TOP[1] - 110, pick(['碼頭的老霓虹招牌', '從這裡走下坡就是碼頭']), 1.8);
 });
 // 66 號公路終點路牌：遊客合照
 onAct($('r66'), () => {
   r66T = 1;
   sfx(shutter);
-  starPop(1184, PIER_Y - 86);
+  say(1184, PIER_Y - 86, pick(['66 號公路從芝加哥一路到這裡', '3,940 公里，終點到了！', '跟終點路牌合照一張']), 2);
 });
 // 釣客：收線釣起一條魚
 fishers.forEach(f => onAct(f.el, () => {
   if (f.t > 0) return;
   f.t = 2.6;
   sfx(reel);
-  setTimeout(() => starPop(f.x, PIER_Y - 40), 1600);
+  setTimeout(() => say(f.x, PIER_Y - 40, pick(['釣到一條鯖魚！', '是竹筴魚！', '中魚了！']), 1.6), 1600);
 }));
 // 鵜鶘：起飛、俯衝入海抓魚
 pelicans.forEach(p => onAct(p.el, () => {
@@ -2598,8 +2599,8 @@ pelicans.forEach(p => onAct(p.el, () => {
 }));
 // 衝浪手：等下一道浪
 surfers.forEach(s => onAct(s.el, () => {
-  if (s.st === 'wait') { s.want = true; starPop(s.x, s.y - 40); }
-  else if (s.st === 'ride') starPop(s.x, s.y - 40);
+  if (s.st === 'wait') { s.want = true; say(s.x, s.y - 40, pick(['下一道浪是我的！', '等浪中⋯⋯']), 1.4); }
+  else if (s.st === 'ride') say(s.x, s.y - 40, pick(['好浪！', '衝啊！']), 1.2);
   else starPop(s.x, s.y - 34);
 }));
 // 海豚：跳高一點
@@ -2614,14 +2615,14 @@ riders.forEach(r => onAct(r.el, () => {
 onAct($('tower'), () => {
   lifeguard.t = 5;
   sfx(whistle);
-  starPop(lifeguard.x + 30, lifeguard.y - 40);
+  say(lifeguard.x + 30, lifeguard.y - 40, pick(['游泳別靠近碼頭木樁！', '注意離岸流！']), 2);
 });
 // 排球：下一球殺球
-onAct($('volley'), () => { volley.spikeNext = 1; starPop(1050, 440); sfx(t => thump(t, .1)); });
+onAct($('volley'), () => { volley.spikeNext = 1; say(1050, 440, pick(['殺球！', '這裡是沙灘排球的發源地']), 1.6); sfx(t => thump(t, .1)); });
 // 吊環：盪過一排吊環
 onAct($('rings'), () => {
   rings.travel = 4.2; rings.t = 0;
-  starPop(1290, 420);
+  say(1290, 420, pick(['肌肉海灘的老吊環', '一環一環盪過去！']), 1.6);
 });
 // 海鷗：一隻被嚇到，全部飛起來
 gulls.forEach(g => g.g.addEventListener('click', e => {

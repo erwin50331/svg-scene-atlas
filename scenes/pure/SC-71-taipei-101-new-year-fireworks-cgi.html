@@ -2385,7 +2385,7 @@ const parallaxX = f => -(mouse.nx - 800) / 800 * f;
 /* 說話泡泡：用可愛的手寫字（芫荽字型） */
 const tweens = [];
 function tween(dur, fn, done) { tweens.push({ t: 0, dur, fn, done }); }
-/* 點到東西時的回饋：一小把星光往上飄（不出現文字） */
+/* 路人、車輛等重複的小回應：一小把星光往上飄 */
 function starPop(x, y) {
   const NS = 'http://www.w3.org/2000/svg', box = document.createElementNS(NS, 'g');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches, cols = ['#fff6d0', '#ffd76a', '#ffffff'];
@@ -2403,15 +2403,16 @@ function starPop(x, y) {
   setTimeout(() => box.remove(), 1300);
 }
 function say(x, y, text, dur = 2) {
-  const g = el('g', { class: 'bubble', transform: `translate(${f1(clamp(x, 110, 1490))} ${f1(clamp(y, 60, 540))})` }, $('say'));
-  const w = text.length * 20 + 26;
+  const w = text.length * 20 + 26;   // 文字框寬度，靠邊時不超出畫面
+  const g = el('g', { class: 'bubble', transform: `translate(${f1(clamp(x, w / 2 + 8, 1592 - w / 2))} ${f1(clamp(y, 60, 540))})` }, $('say'));
+  if (say.last) say.last.remove(); say.last = g;   // 同一時間只留一句，畫面不會太多字
   el('path', { d: `M${-w / 2} -18Q${-w / 2} -22 ${-w / 2 + 4} -22H${w / 2 - 4}Q${w / 2} -22 ${w / 2} -18V10Q${w / 2} 14 ${w / 2 - 4} 14H8L0 24L-8 14H${-w / 2 + 4}Q${-w / 2} 14 ${-w / 2} 10Z` }, g);
   el('text', { x: 0, y: -3 }, g).textContent = text;
   tween(dur, k => g.setAttribute('opacity', f2(win(0, .1, .85, 1, k))), () => g.remove());
 }
 // 螢幕上的位置換算回某個視差圖層裡的座標
 function screenOf(x, y, layer) { const px = parallaxX(PX[layer] || 0); let sx = x + px, sy = y; if (cam.s > 1.001) { sx = (sx - cam.fx) * cam.s + cam.fx; sy = (sy - cam.fy) * cam.s + cam.fy; } return [sx, sy]; }
-function sayAt(layer, x, y, text, dur) { const [sx, sy] = screenOf(x, y, layer); starPop(sx, sy); }
+function sayAt(layer, x, y, text, dur) { const [sx, sy] = screenOf(x, y, layer); say(sx, sy, text, dur); }
 function petals(T2) {
   // 欒樹的黃色小花與粉紅蒴果飄落
   for (let i = 0; i < 12; i++) {
