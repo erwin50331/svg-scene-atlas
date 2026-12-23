@@ -697,6 +697,22 @@ function pinnacle(g, x, baseY, tipY, w, cls = 'f-marble2', cls2 = 'f-marble1', f
 /* ---------------- ② 場景：天空 ---------------- */
 const SKY = ['f-sky1', 'f-sky2', 'f-sky3', 'f-sky4'];
 const stars = [], clouds = [];
+// 雲的輪廓：一整朵，上緣鼓起幾團、底部平緩（以底邊中央為原點）；k 換不同的雲形
+const puffR = (i, k) => { const v = Math.sin((i + 1) * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
+function puffD(w, h, n, k) {
+  const ws = [0]; for (let i = 0; i < n; i++) ws.push(ws[i] + (i === 0 || i === n - 1 ? .55 : 1) * (.75 + puffR(i, k) * .6));
+  let px = -w / 2, py = 0, d = `M${px.toFixed(1)} 0`;
+  for (let i = 1; i <= n; i++) {
+    const t = ws[i] / ws[n], x = -w / 2 + w * t, y = i === n ? 0 : -h * .66 * Math.pow(Math.sin(Math.PI * t), .8) * (.72 + .5 * puffR(i + 20, k));
+    const r = Math.hypot(x - px, y - py) * .54;
+    d += `A${r.toFixed(1)} ${r.toFixed(1)} 0 0 1 ${x.toFixed(1)} ${y.toFixed(1)}`; px = x; py = y;
+  }
+  return d + `C${(w * .52).toFixed(1)} ${(h * .2).toFixed(1)} ${(w * .18).toFixed(1)} ${(h * .12).toFixed(1)} 0 ${(h * .1).toFixed(1)}S${(-w * .53).toFixed(1)} ${(h * .22).toFixed(1)} ${(-w / 2).toFixed(1)} 0Z`;
+}
+// 雲底的陰影：貼著底邊的一條起伏
+function puffShD(w, h) {
+  return `M${(-w / 2 + 3).toFixed(1)} 0Q${(-w * .36).toFixed(1)} ${(-h * .2).toFixed(1)} ${(-w * .2).toFixed(1)} ${(-h * .05).toFixed(1)}Q${(-w * .06).toFixed(1)} ${(-h * .26).toFixed(1)} ${(w * .1).toFixed(1)} ${(-h * .06).toFixed(1)}Q${(w * .26).toFixed(1)} ${(-h * .24).toFixed(1)} ${(w / 2 - 3).toFixed(1)} 0C${(w * .5).toFixed(1)} ${(h * .18).toFixed(1)} ${(w * .18).toFixed(1)} ${(h * .11).toFixed(1)} 0 ${(h * .09).toFixed(1)}S${(-w * .5).toFixed(1)} ${(h * .2).toFixed(1)} ${(-w / 2 + 3).toFixed(1)} 0Z`;
+}
 function drawSky() {
   const g = $('sky');
   el('rect', { x: -20, y: -10, width: 1640, height: 470, class: 'f-sky2' }, g);
@@ -719,20 +735,16 @@ function drawSky() {
   }
   sun += `<circle r="29" class="f-sun ld"/><path d="M-29 0H29M0 -29V29M-20 -20L20 20M20 -20L-20 20" class="ls nf"/><circle r="11" class="f-sun2 ls"/>`;
   $('sun').innerHTML = sun;
-  $('moon').innerHTML = `<circle r="44" class="f-moon" opacity=".12"/><path d="M8 -26 A26 26 0 1 0 8 26 A20 20 0 1 1 8 -26Z" class="f-moon ld"/><path d="M-12 -14L-4 -4M-16 6L-6 4M-8 16L0 8" class="ls nf"/>`;
-  // 雲：幾個圓形玻璃疊成一朵（多雲、下雨時會多出幾朵）
+  $('moon').innerHTML = `<circle r="44" class="f-moon" opacity=".12"/><path d="M6 -26A26.7 26.7 0 1 0 25 9A21 21 0 0 1 6 -26Z" class="f-moon ld"/><path d="M-20 -9L-3 -8M-18 13L1 5M3 25L10 13" class="ls nf"/>`;
+  // 雲：一整朵的雲形玻璃，裡面用鉛線分成幾片（多雲、下雨時會多出幾朵）
   for (let i = 0; i < 10; i++) {
     const g2 = el('g', {}, $('clouds'));
-    const w = srand(90, 180), n = 4 + Math.floor(srand(0, 3));
-    let h = '';
-    for (let k = 0; k < n; k++) {
-      const x = -w / 2 + (k + .5) * w / n, r = srand(.22, .34) * w * (k === 0 || k === n - 1 ? .7 : 1);
-      h += `<circle cx="${f1(x)}" cy="${f1(-r * .5)}" r="${f1(r)}" class="${k % 2 ? 'f-cloud2' : 'f-cloud'} ls"/>`;
-    }
-    h += `<path d="M${f1(-w / 2 - 6)} 0H${f1(w / 2 + 6)}V8H${f1(-w / 2 - 6)}Z" class="f-cloud2 ls"/>`;
-    g2.innerHTML = h;
+    const w = srand(110, 190), h = w * .42, n = 5 + i % 2;
+    g2.innerHTML = `<path d="${puffD(w, h, n, i)}" class="f-cloud ld"/><path d="${puffShD(w, h)}" class="f-cloud2 ls"/>`
+      + `<path d="M${f1(-w * .2)} ${f1(-h * .05)}Q${f1(-w * .2)} ${f1(-h * .3)} ${f1(-w * .12)} ${f1(-h * .5)}M${f1(w * .1)} ${f1(-h * .06)}Q${f1(w * .13)} ${f1(-h * .3)} ${f1(w * .08)} ${f1(-h * .5)}" class="ls nf"/>`;
     clouds.push({ el: g2, x: srand(-100, 1700), y: srand(50, 200), sp: srand(5, 11), extra: i >= 5 });
   }
+  seed = 1852321721;   // 固定後面物件的亂數順序
 }
 
 /* ---------------- ② 場景：主教堂的屋簷線（立面輪廓） ---------------- */
@@ -1380,7 +1392,8 @@ function place(p, dirOverride) {
 /* ---------------- ③ 角色：鴿子（在地上啄食，被嚇到會飛起來） ---------------- */
 const pigeons = [];
 function pigeonSVG(g) {
-  return frag(g, `<g><g class="pBody"><path d="M-9 -4Q-8 -11 0 -11Q7 -11 8 -6L10 -2Q4 1 -6 0L-13 -1Z" class="f-pigeon ls"/><path d="M-4 -9Q2 -10 4 -5L-4 -3Z" class="f-pigeon2 lt"/></g><path d="M6 -8Q7 -13 10 -13Q13 -13 13 -10L10 -6Z" class="f-pigeon-neck lt"/><path d="M13 -11L16 -10L13 -9Z" class="f-beak"/><circle cx="11" cy="-11" r="1" fill="#231e2a"/><path d="M-1 0V3M3 0V3" class="lt nf" style="stroke:var(--beak)"/></g>`);
+  // 側面的鴿子：尾羽往後、圓胸、綠紫光澤的脖子、小小的頭（面向右）
+  return frag(g, `<g><g class="pBody"><path d="M-17 -5L-7 -9Q-1 -14 5 -13L13 -12Q14 -4 5 -2Q-3 -1 -8 -4Z" class="f-pigeon ls"/><path d="M-13 -5.4L-5 -9.4Q1 -12 4 -8Q2 -3.6 -6 -4.2Z" class="f-pigeon2 lt"/></g><path d="M4.6 -12.6Q7 -18 10 -19.4L14.4 -16L13.2 -10.6Q8.6 -9.6 4.6 -12.6Z" class="f-pigeon-neck lt"/><circle cx="12" cy="-17.6" r="3.5" class="f-pigeon2 lt"/><path d="M15 -18.4L19 -16.8L15 -16Z" class="f-beak"/><circle cx="12.9" cy="-18.2" r=".9" fill="#f4a040"/><path d="M1 -2V2.6M5 -2V2.6" class="lt nf" style="stroke:var(--beak)"/></g>`);
 }
 function drawPigeons() {
   for (let i = 0; i < 64; i++) {
@@ -1500,7 +1513,7 @@ function startNoon() {
   scatterAll();
   flockOn = 1; flock.forEach(b => { b.mode = 1; b.el.style.display = ''; });
   if (audioOK()) { noonMusic(actx.currentTime + .1); duckSfx(21); }
-  say(800, 70, pick(['正午的鐘聲響了！', '鴿子都飛起來了！']), 1.8);
+  
   start();
 }
 function startXmas() {
@@ -1515,7 +1528,7 @@ function startXmas() {
   tree.rows.flat().forEach(b => b.setAttribute('opacity', .25));
   tree.star.setAttribute('class', 'f-gold ls'); tree.starGlow.setAttribute('opacity', 0);
   if (audioOK()) { xmasMusic(actx.currentTime + .6); duckSfx(22); }
-  say(500, 170, pick(['聖誕樹要點燈了！', '下雪了，好浪漫！']), 1.8);
+  
   start();
 }
 function endShow() {
@@ -1783,6 +1796,21 @@ function updateTram(dt) {
 /* ---------------- ⑤ 互動：對話泡泡 ---------------- */
 const lineIdx = {};
 function nextLine(key, arr) { lineIdx[key] = ((lineIdx[key] ?? -1) + 1) % arr.length; return arr[lineIdx[key]]; }
+// 點到東西的回應：散開一圈小星光，不冒說明文字
+function starPop(x, y) {
+  x = Math.max(30, Math.min(1570, x)); y = Math.max(34, Math.min(570, y + 22));
+  const g = el('g', { 'pointer-events': 'none', transform: `translate(${x} ${y})` }, $('bubbles'));
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  for (let i = 0; i < 9; i++) {
+    const a = Math.PI * 2 * i / 9 + .3, r = i % 2 ? 22 : 34, s = i % 2 ? .7 : 1.1;
+    const p = el('path', { d: 'M0 -8L1.9 -1.9L8 0L1.9 1.9L0 8L-1.9 1.9L-8 0L-1.9 -1.9Z', style: 'fill:#ffe08a;stroke:#2a2030;stroke-width:1.2' }, g);
+    const at = (d, z) => `translate(${(Math.cos(a) * d).toFixed(1)}px, ${(Math.sin(a) * d).toFixed(1)}px) scale(${z})`;
+    p.animate(still ? [{ transform: at(r, s), opacity: 0 }, { transform: at(r, s), opacity: 1 }, { transform: at(r, s), opacity: 0 }]
+      : [{ transform: at(4, .2), opacity: 0 }, { transform: at(r * .8, s), opacity: 1, offset: .4 }, { transform: at(r * 1.25, .2), opacity: 0 }],
+      { duration: 850, delay: still ? 0 : i * 22, easing: 'ease-out', fill: 'both' });
+  }
+  setTimeout(() => g.remove(), 1200);
+}
 function say(x, y, text, dur = 2) {
   const box = $('bubbles');
   while (box.childNodes.length > 2) box.firstChild.remove();
@@ -2006,69 +2034,69 @@ onAct($('madonna'), () => {
   madFlash = 1;
   for (let i = 0; i < 6; i++) spark(800 + rand(-16, 16), 20 + rand(-14, 14));
   sfx(t => chime(t, [79, 84, 88, 91], .1));
-  say(800, 60, nextLine('mad', ['小聖母：鍍金的銅像，約 4 公尺高', '1774 年安上主尖塔，離地約 108 公尺', '以前米蘭的建築都不蓋得比她高', '倍耐力大樓蓋得更高，樓頂也放了一尊小聖母']), 2.6);
+  starPop(800, 60);
 });
 // 屋頂尖塔林：尖塔上的雕像一尊尊閃亮
 const spireTap = () => {
   const list = tips.filter(([x, y]) => y < 200).sort(() => Math.random() - .5).slice(0, 10);
   list.forEach(([x, y], i) => setTimeout(() => spark(800 + (x - 800) * 1.15, 452 - (452 - y - 2) * 1.15, 'gold-glow'), i * 90));
   sfx(t => chime(t, [72, 76, 79, 84, 88], .09, .035));
-  say(800, 150, nextLine('spire', ['屋頂上有 135 座尖塔', '整座教堂有三千多尊雕像', '可以爬樓梯或搭電梯上屋頂露台散步', '1386 年開工，蓋了將近 600 年']), 2.4);
+  starPop(800, 150);
 };
 onAct($('spires'), spireTap); onAct($('mainSpire'), spireTap);
 // 中央大銅門：打開／關上
 onAct(doorG, () => {
   door.target = door.target ? 0 : 1;
   sfx(t => doorThud(t, door.target));
-  say(800, 340, door.target ? nextLine('door', ['大銅門刻著聖母的一生', '有一格被大家摸得發亮', '歡迎進來參觀']) : '門關上囉', 2.2);
+  starPop(800, 340);
 });
 // 中央大彩窗
 $('facDeco').querySelectorAll('[role="button"]').forEach(n => onAct(n, () => {
   winFlash = 1.6;
   sfx(t => chime(t, [67, 72, 76, 79], .12, .04));
-  say(800, 165, nextLine('win', ['立面在 1805 年依拿破崙的命令完成', '外牆是粉白色的坎多利亞大理石', '教堂後殿有世界最大的彩窗之一', '按「正午鐘聲」可以看到教堂裡面']), 2.4);
+  starPop(800, 165);
 }));
 // 艾曼紐二世拱廊
 onAct($('galleria').querySelector('[role="button"]'), () => {
   galFlash = 1;
   sfx(t => chime(t, [65, 69, 72], .1, .035));
-  say(260, 230, nextLine('gal', ['艾曼紐二世拱廊，1867 年啟用', '玻璃鐵頂的購物拱廊，米蘭人的客廳', '地上的公牛馬賽克：踩著轉一圈會帶來好運', '裡面有一百多年的老咖啡館']), 2.6);
+  starPop(260, 230);
 });
 // 王宮、阿倫加里奧宮
 const realeBtns = $('reale').querySelectorAll('[role="button"]');
-onAct(realeBtns[1], () => { sfx(t => click(t)); say(1236, 250, nextLine('pr', ['米蘭王宮：以前是公爵與總督的宮殿', '現在是舉辦大型美術展的地方']), 2.2); });
-onAct(realeBtns[0], () => { sfx(t => click(t)); say(1292, 80, nextLine('vel', ['維拉斯加塔：1958 年蓋好的米蘭地標', '上面幾層比較寬，像一朵蘑菇', '靈感來自中世紀城堡的瞭望塔']), 2.4); });
-onAct(realeBtns[2], () => { sfx(t => click(t)); say(1500, 218, nextLine('ar', ['阿倫加里奧宮：裡面是二十世紀美術館', '從上層的大窗戶可以看到大教堂']), 2.2); });
+onAct(realeBtns[1], () => { sfx(t => click(t)); starPop(1236, 250); });
+onAct(realeBtns[0], () => { sfx(t => click(t)); starPop(1292, 80); });
+onAct(realeBtns[2], () => { sfx(t => click(t)); starPop(1500, 218); });
 // 國王騎馬像：一隻鴿子飛到國王頭上
 onAct($('statue'), () => {
   const p = pigeons.find(q => !q.fly && !q.perch);
   if (p) { p.perch = { x0: p.x, y0: p.y, x: 799, y: 335, t: 0, stay: 8 }; p.dir = -1; sfx(t => { flap(t); coo(t + 1.6); }); }
-  say(800, 320, nextLine('king', ['艾曼紐二世：義大利統一後的第一位國王', '這座騎馬像 1896 年揭幕', '國王面向大教堂', '鴿子最喜歡停在國王頭上']), 2.4);
+  starPop(800, 320);
 });
 // 報攤
 onAct($('kiosk'), () => {
   sfx(rustle);
-  say(100, 396, nextLine('kiosk', ['Buongiorno！今天的報紙！', '要明信片嗎？', '米蘭冬天常起大霧喔']), 2);
+  starPop(100, 396);
 });
 // 聖誕樹
 onAct($('tree'), () => {
   tree.rows.flat().forEach(b => { if (b.getAttribute('opacity') !== '.25') b.setAttribute('opacity', .3); });
   for (let i = 0; i < 8; i++) spark(500 + rand(-70, 70), 476 + rand(-220, -30), pick(['gold2', 'bulb-3', 'bulb-2']));
   sfx(t => chime(t, [74, 78, 81, 86], .08, .04));
-  say(500, 210, pick(['好大的聖誕樹！', 'Buon Natale！', '要吃米蘭的潘娜朵妮麵包嗎？']), 2);
+  starPop(500, 210);
 });
 // 電車
 onAct(tram.g, () => {
   sfx(t => { tramDing(t); tramRumble(t + .3); });
   tram.boost = 2.5;
-  say(tram.x, 470, nextLine('tram', ['1928 年的老電車，米蘭人叫它「二十八號」', '叮叮！要上車的請快喔', '這種老電車還天天在米蘭街上跑']), 2.2);
+  starPop(tram.x, 470);
 });
 // 手風琴手
 onAct(busker.g, () => {
   if (show.on) { busy(); return; }
   busker.play = 3.4;
   if (audioOK()) accordion(actx.currentTime + .05);
-  say(430, 410, pick(['來一首米蘭小曲', 'Grazie！']), 1.8);
+  starPop(430, 410);
 });
 // 廣場：點鴿子會飛起來；點行人、旅行團、情侶會說話
 ['ground', 'lane0', 'lane1', 'lane2', 'lane3', 'pigeonsBack', 'pigeonsFront'].forEach(id => $(id).addEventListener('click', e => {
@@ -2089,7 +2117,7 @@ onAct(busker.g, () => {
   else if (best === kid) line = pick(['鴿子等我！', '我要去看國王！']);
   else { best.stop = 2.2; line = pick(wxLine || ['Ciao！', 'Che bello！', '去拱廊喝杯咖啡吧', '晚餐吃米蘭燉飯！', '明天去看《最後的晚餐》', '要不要上屋頂？']); }
   sfx(t => click(t, .04));
-  say(best.x, best.y - 92 * best.s, line, 1.9);
+  starPop(best.x, best.y - 92 * best.s);
   settle(2.5);
 }));
 

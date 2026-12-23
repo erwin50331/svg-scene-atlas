@@ -1091,7 +1091,7 @@ function drawCar() {
   P(g, 'M180 600C230 520 470 476 800 472C1130 476 1370 520 1420 600Z', '', { fill: 'url(#carShade)' });
   P(g, 'M232 560C320 508 540 486 800 484C1060 486 1280 508 1368 560', 's-trim', { 'stroke-width': 5 });
   me.bulbs = bulbRow(g, Array.from({ length: 23 }, (_, i) => { const t = i / 22, x = lerp(260, 1340, t); return [x, 486 + Math.pow((t - .5) * 2, 2) * 64]; }), { r: 3.2, speed: 8, gap: 3, rainbow: true, solo: true });
-  neonText(g, 800, 528, 'DONAUBLITZ', 'var(--neon-gold)', 22, { ls: 4, day: '#f2c14e', solo: true });
+  neonText(g, 928, 526, 'DONAUBLITZ', 'var(--neon-gold)', 22, { ls: 4, day: '#f2c14e', solo: true });
   // 兩側車身
   P(g, 'M0 600V470Q90 448 200 470L250 600Z', 'f-car-dk');
   P(g, 'M1600 600V470Q1510 448 1400 470L1350 600Z', 'f-car-dk');
@@ -1193,7 +1193,7 @@ function setWeather(i, quiet) {
   if (reduced) Object.assign(wx, wxT);
   $('btnWeather').textContent = '天氣：' + WX[i][1];
   rainSound(WX[i][0] === 'rain');
-  if (!quiet && WX[i][0] === 'snow') say(800, 200, '下雪了！雪花迎面撲來', 2);
+  
 }
 // 雨雪：從畫面中心（前進方向）往外飛，速度越快飛越快
 const WXP = Array.from({ length: 90 }, () => ({ a: rand(0, Math.PI * 2), r: rand(20, 900), z: rand(.5, 1) }));
@@ -1220,6 +1220,22 @@ function stepWeatherFx(dt, mv) {
 /* ---- 小工具：補間、對話泡泡、粒子 ---- */
 const tweens = [];
 function tween(dur, fn, done) { tweens.push({ t: 0, dur, fn, done }); }
+// 點到東西的回應：散開一圈小星光，不冒說明文字
+function starPop(x, y) {
+  x = Math.max(30, Math.min(1570, x)); y = Math.max(34, Math.min(570, y + 22));
+  const g = el('g', { 'pointer-events': 'none', transform: `translate(${x} ${y})` }, $('say'));
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  for (let i = 0; i < 9; i++) {
+    const a = Math.PI * 2 * i / 9 + .3, r = i % 2 ? 22 : 34, s = i % 2 ? .7 : 1.1;
+    const p = el('path', { d: 'M0 -8L1.9 -1.9L8 0L1.9 1.9L0 8L-1.9 1.9L-8 0L-1.9 -1.9Z', style: 'fill:#ffd257;stroke:none;stroke-width:1.2' }, g);
+    const at = (d, z) => `translate(${(Math.cos(a) * d).toFixed(1)}px, ${(Math.sin(a) * d).toFixed(1)}px) scale(${z})`;
+    p.animate(still ? [{ transform: at(r, s), opacity: 0 }, { transform: at(r, s), opacity: 1 }, { transform: at(r, s), opacity: 0 }]
+      : [{ transform: at(4, .2), opacity: 0 }, { transform: at(r * .8, s), opacity: 1, offset: .4 }, { transform: at(r * 1.25, .2), opacity: 0 }],
+      { duration: 850, delay: still ? 0 : i * 22, easing: 'ease-out', fill: 'both' });
+  }
+  setTimeout(() => g.remove(), 1200);
+}
+const starPopAt = (b, dy = -60) => starPop(b.vis ? b.sx : 800, b.vis ? b.sy + dy : 200);
 function say(x, y, text, dur = 1.8) {
   const g = el('g', { class: 'bubble', transform: `translate(${f1(clamp(x, 130, 1470))} ${f1(clamp(y, 40, 430))})` }, $('say'));
   const w = text.length * 15 + 26;
@@ -1227,7 +1243,6 @@ function say(x, y, text, dur = 1.8) {
   T_(g, 0, 0, text);
   tween(dur, k => g.setAttribute('opacity', f1(k < .1 ? k * 10 : k > .85 ? (1 - k) / .15 : 1)), () => g.remove());
 }
-const sayAt = (b, text, dur, dy = -60) => say(b.vis ? b.sx : 800, b.vis ? b.sy + dy : 200, text, dur);
 const NEONS = ['#ff3b30', '#ffc83a', '#3fd8ff', '#4cf0a0', '#ff7ac0', '#ff8a2a', '#ffffff'];
 
 /* ---- 煙火：3D 世界裡的粒子（爆開的位置在維也納上空），每格投影到畫面 ---- */
@@ -1539,11 +1554,11 @@ function stepShow(dt) {
   if (show.kind === 'ride') {
     T.t = lerp(21, 21.3, clamp(t / d, 0, 1)) / 24;
     S.dim = t < RIDE_CREST ? lerp(1, .45, smooth(0, 1.2, t)) : lerp(.45, 1, smooth(RIDE_CREST, RIDE_CREST + .4, t));
-    if (t > .4 && !show.go) { show.go = true; show.lift = true; dispatch(); say(800, 200, '發車！抓緊壓肩桿', 1.8); crowds.forEach(c => c.wave = 2.4); }
+    if (t > .4 && !show.go) { show.go = true; show.lift = true; dispatch(); crowds.forEach(c => c.wave = 2.4); }
     liftTo(RIDE_CREST);
-    if (t > RIDE_CREST - 1.8 && !show.flags.top) { show.flags.top = 1; say(800, 160, '快到頂了……', 1.6); }
-    if (t >= RIDE_CREST && !show.drop) { show.drop = true; S.wave = 1; RR.rainbow = 14; say(800, 160, '哇～！', 1.4); bulbSets.forEach(s => s.boost = 1); }
-    if (train.state === 'wait' && show.drop && !show.home) { show.home = true; say(800, 200, '再坐一次！', 1.8); }
+    if (t > RIDE_CREST - 1.8 && !show.flags.top) { show.flags.top = 1; }
+    if (t >= RIDE_CREST && !show.drop) { show.drop = true; S.wave = 1; RR.rainbow = 14; bulbSets.forEach(s => s.boost = 1); }
+    if (train.state === 'wait' && show.drop && !show.home) { show.home = true; }
   } else {
     // 跨年：23:59 → 00:00
     const mins = 23 * 60 + 59.4 + t / NY_CREST * .6 + Math.max(0, t - NY_CREST) * .01;
@@ -1555,7 +1570,7 @@ function stepShow(dt) {
     [['3', 1.2], ['2', 2.0], ['1', 2.8]].forEach(([n, at]) => { if (t > at && !show.flags['c' + n]) { show.flags['c' + n] = 1; say(800, 170, n, .8); } });
     if (t > NY_CREST && !show.flags.ny) { show.flags.ny = 1; say(800, 150, '新年快樂！Prosit Neujahr！', 2.6); RR.rainbow = 18; }
     NY_FW.forEach((f, i) => { if (t > f[0] - 1.1 && !show.flags['f' + i]) { show.flags['f' + i] = 1; launch(cam.p[0] + f[1], cam.p[2] + f[2], f[3], f[4], f[5]); } });
-    if (t > NY_RELEASE && !show.drop) { show.drop = true; train.hold = false; S.wave = 1; say(800, 160, '衝下去！', 1.2); }
+    if (t > NY_RELEASE && !show.drop) { show.drop = true; train.hold = false; S.wave = 1; }
   }
   if (show.t >= show.dur) endShow(false);
 }
@@ -1773,8 +1788,6 @@ function flock() {
     birds.push({ g, x: ahead[0] + rand(-10, 10), y: ahead[1] + rand(-3, 5), z: ahead[2] + rand(-10, 10), vx: cam.r[0] * dir * rand(8, 12), vz: cam.r[2] * dir * rand(8, 12), vy: rand(1, 3), t: 0, ph: rand(0, 6) });
   }
 }
-const RR_TIPS = ['維也納摩天輪：1897 年建成', '高約 65 公尺，紅色車廂像小木屋', '車廂亮起彩虹燈'];
-const PT_TIPS = ['普拉特塔：117 公尺高的旋轉鞦韆', '座椅環會升到塔頂再轉起來'];
 let rrTip = 0, ptTip = 0;
 function bindAll() {
   onAct($('sunG'), () => { sfx('chime'); if (show.on) endShow(true); setTime(21.5); });
@@ -1784,28 +1797,28 @@ function bindAll() {
     if (night > .45) { const p = svgPoint(e); const dx = (p.x - 800) / F; launch(cam.p[0] + (cam.f[0] + cam.r[0] * dx) * 450, cam.p[2] + (cam.f[2] + cam.r[2] * dx) * 450, cam.p[1] + rand(50, 140), pick(NEONS.slice(0, 6)), pick(['peony', 'ring', 'willow', 'heart'])); setTimeout(() => sfx('boom'), 1000); }
     else { flock(); sfx('flap'); }
   });
-  onAct(RR.bb.g, () => { RR.rainbow = 6; sfx('chime'); sayAt(RR.bb, RR_TIPS[rrTip++ % 3], 2.2, -40); });
-  onAct(PT.bb.g, () => { PT.cyc = 9; sfx('sparkle'); sayAt(PT.bb, PT_TIPS[ptTip++ % 2], 2.2, -40); });
-  onAct(LANDMARKS.dom.g, () => { sfx('bell'); sayAt(LANDMARKS.dom, '史蒂芬大教堂：南塔高 136 公尺', 2.4, -50); });
-  onAct(LANDMARKS.dc.g, () => { sfx('chime'); sayAt(LANDMARKS.dc, '多瑙城：維也納最高的大樓群', 2.2, -50); });
-  onAct(LANDMARKS.donau.g, () => { sfx('chime'); sayAt(LANDMARKS.donau, '多瑙塔：252 公尺，上面有旋轉餐廳', 2.4, -50); });
+  onAct(RR.bb.g, () => { RR.rainbow = 6; sfx('chime'); starPopAt(RR.bb, -40); });
+  onAct(PT.bb.g, () => { PT.cyc = 9; sfx('sparkle'); starPopAt(PT.bb, -40); });
+  onAct(LANDMARKS.dom.g, () => { sfx('bell'); starPopAt(LANDMARKS.dom, -50); });
+  onAct(LANDMARKS.dc.g, () => { sfx('chime'); starPopAt(LANDMARKS.dc, -50); });
+  onAct(LANDMARKS.donau.g, () => { sfx('chime'); starPopAt(LANDMARKS.donau, -50); });
   [RR.bb, PT.bb, LANDMARKS.dom, LANDMARKS.dc, LANDMARKS.donau].forEach((b, i) => clickable(b.g, ['維也納摩天輪', '普拉特塔', '史蒂芬大教堂', '多瑙城高樓', '多瑙塔'][i] + '：點一下'));
   clickable(CAROU.bb.g, '旋轉木馬：點一下');
-  onAct(CAROU.bb.g, () => { sfx('calliope'); CAROU.bulbs.rbT = 4; sayAt(CAROU.bb, '維也納人把旋轉木馬叫 Ringelspiel', 2.4, -20); });
+  onAct(CAROU.bb.g, () => { sfx('calliope'); CAROU.bulbs.rbT = 4; starPopAt(CAROU.bb, -20); });
   const auto = BB.find(b => b.name === 'auto');
   clickable(auto.g, '碰碰車：點一下');
-  onAct(auto.g, () => { sfx('bump'); sayAt(auto, '碰碰車撞成一團！', 1.8, -20); });
+  onAct(auto.g, () => { sfx('bump'); starPopAt(auto, -20); });
   BOOTHS.forEach(b => {
     clickable(b.g, b.title + '：點一下');
     onAct(b.g, () => {
       b.set.boost = 3; setTimeout(() => b.set.boost = 0, 1600);
-      const tips = { wurst: ['來一份維也納香腸！', 'sizzle'], langos: ['匈牙利炸麵餅，抹大蒜酸奶', 'sizzle'], candy: ['棉花糖現做！', 'candy'], shoot: ['打中氣球拿獎品', 'pop'] }[b.kindB];
-      sfx(tips[1]); sayAt(b, tips[0], 1.8, -20);
+      const snd = { wurst: 'sizzle', langos: 'sizzle', candy: 'candy', shoot: 'pop' }[b.kindB];
+      sfx(snd); starPopAt(b, -20);
     });
   });
-  crowds.forEach(c => { clickable(c.g, '人群：點一下'); onAct(c.g, () => { c.wave = 2.4; sfx('clap'); sayAt(c, pick(['看我們這邊！', '加油～', '好勇敢！', 'Servus！']), 1.6, -20); }); });
-  onAct(me.hit, () => { me.upT = 2.4; sfx('whee'); say(760, 230, pick(['哇～！', '好刺激！', '再快一點！']), 1.6); });
-  onAct(me.nbHit, () => { me.nbT = 2.4; sfx('tap'); say(1360, 250, pick(['我不敢看！', '再來一次！', '風好大！']), 1.6); });
+  crowds.forEach(c => { clickable(c.g, '人群：點一下'); onAct(c.g, () => { c.wave = 2.4; sfx('clap'); starPopAt(c, -20); }); });
+  onAct(me.hit, () => { me.upT = 2.4; sfx('whee'); starPop(760, 230); });
+  onAct(me.nbHit, () => { me.nbT = 2.4; sfx('tap'); starPop(1360, 250); });
   svg.addEventListener('pointermove', e => { const p = svgPoint(e); mouse.x = p.x; mouse.y = p.y; mouse.on = true; });
   svg.addEventListener('pointerleave', () => { mouse.on = false; });
 
