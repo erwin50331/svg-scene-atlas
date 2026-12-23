@@ -10,7 +10,6 @@
   const SCENES_ALL = SCENES;  // 略過資料檔裡多打的逗號
   const STYLES = window.STYLES || [];
   const TAGS = window.TAGS || [];
-  const TAG_GROUPS = window.TAG_GROUPS || [["", TAGS]];
   // 不在地圖上的「地區」（原創地點、太空、神話世界……）：清單在 data/scenes.js
   const OFF_MAP = window.OFF_MAP || ["原創地點", "太空", "深海", "高空"];
   const GUIDE = window.STYLE_GUIDE || {};
@@ -354,19 +353,19 @@
     const groups = CONTINENTS.map(([name, list]) => [name, regions.filter((r) => list.includes(r))]);
     const rest = regions.filter((r) => !known.has(r));
     if (rest.length) groups.splice(groups.length - 1, 0, ["其他地區", rest]);
-    sel.innerHTML = `<option value="全部">全部地區</option>` + groups.filter((g) => g[1].length).map(([name, list]) =>
+    const offN = SCENES.filter((s) => OFF_MAP.includes(s.region)).length;
+    sel.innerHTML = `<option value="全部">全部地區</option>` + groups.filter((g) => g[1].length && g[0] !== "地圖之外").map(([name, list]) =>
       `<optgroup label="${esc(name)}（${list.reduce((a, r) => a + n(r), 0)}）">` +
-      (list.length > 1 ? `<option value="洲:${esc(name)}">${name === "地圖之外" ? "所有地圖之外的作品" : "全部" + esc(name)}（${list.reduce((a, r) => a + n(r), 0)}）</option>` : "") +
-      (name === "地圖之外" ? list : list.slice().sort(zh)).map((r) => `<option value="${esc(r)}">${esc(r)}（${n(r)}）</option>`).join("") + `</optgroup>`).join("");
+      (list.length > 1 ? `<option value="洲:${esc(name)}">全部${esc(name)}（${list.reduce((a, r) => a + n(r), 0)}）</option>` : "") +
+      list.slice().sort(zh).map((r) => `<option value="${esc(r)}">${esc(r)}（${n(r)}）</option>`).join("") + `</optgroup>`).join("") +
+      // 不是真實國家的（原創地點、太空、神話……）合併成一個選項
+      (offN ? `<option value="洲:地圖之外">地圖之外（${offN}）</option>` : "");
   })($("fRegion"));
-  // 類型下拉：照 TAG_GROUPS 分組（場景類型／主題／視角），組內依數量排序；還沒有作品的先不顯示
+  // 類型下拉：依作品數由多到少；還沒有作品的先不顯示
   (function fillTag(sel) {
     const n = (t) => SCENES.filter((s) => (s.tags || []).includes(t)).length;
-    sel.innerHTML = `<option value="全部">全部類型</option>` + TAG_GROUPS.map(([name, list]) => {
-      const items = list.map((t) => [t, n(t)]).filter((x) => x[1]).sort((a, b) => b[1] - a[1]);
-      const opts = items.map(([t, c]) => `<option value="${esc(t)}">${esc(t)}（${c}）</option>`).join("");
-      return !items.length ? "" : name ? `<optgroup label="${esc(name)}">${opts}</optgroup>` : opts;
-    }).join("");
+    sel.innerHTML = `<option value="全部">全部類型</option>` + TAGS.map((t) => [t, n(t)]).filter((x) => x[1]).sort((a, b) => b[1] - a[1])
+      .map(([t, c]) => `<option value="${esc(t)}">${esc(t)}（${c}）</option>`).join("");
   })($("fTag"));
 
   function renderChips() {

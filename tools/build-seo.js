@@ -40,7 +40,7 @@ function describe(s) {
 }
 // 標題：場景名稱｜地區・風格 SVG 動畫｜網站名稱
 function titleOf(s) {
-  const where = s.region && s.region !== "原創地點" ? s.region + "・" : "";
+  const where = s.region && !OFF_MAP.includes(s.region) ? s.region + "・" : "";
   return `${s.title}｜${where}${s.style} SVG 動畫｜${SITE_NAME}`;
 }
 const jsonLd = (o) => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, "\\u003c")}</script>`;
