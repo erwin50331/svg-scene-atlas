@@ -23,6 +23,7 @@ const ORIGIN = "https://svg-scene-atlas.pages.dev";   // 正式網址（結尾�
 global.window = {};
 require(path.join(ROOT, "data/scenes.js"));
 const SITE = window.SITE, SCENES = window.SCENES;
+const OFF_MAP = window.OFF_MAP || ["原創地點"];      // 不在地圖上的「地區」（太空、神話世界……）
 const SITE_NAME = SITE.name;                           // SVG 動畫圖鑑
 
 /* ---------- 小工具 ---------- */
@@ -79,7 +80,7 @@ function seoBlock(s) {
       name: s.title, description: describe(s), url: u,
       image: [thumbUrl(s, "day"), thumbUrl(s, "night")],
       artform: "SVG 動畫", artMedium: s.style, datePublished: s.date, inLanguage: "zh-Hant",
-      contentLocation: s.region && s.region !== "原創地點" ? { "@type": "Place", name: s.place || s.region } : undefined,
+      contentLocation: s.region && !OFF_MAP.includes(s.region) ? { "@type": "Place", name: s.place || s.region } : undefined,
       license: "https://creativecommons.org/licenses/by/4.0/",
       isPartOf: { "@type": "WebSite", name: SITE_NAME, url: ORIGIN + "/" },
     }),

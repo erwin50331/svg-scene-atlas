@@ -10,6 +10,9 @@
   const SCENES_ALL = SCENES;  // 略過資料檔裡多打的逗號
   const STYLES = window.STYLES || [];
   const TAGS = window.TAGS || [];
+  const TAG_GROUPS = window.TAG_GROUPS || [["", TAGS]];
+  // 不在地圖上的「地區」（原創地點、太空、神話世界……）：清單在 data/scenes.js
+  const OFF_MAP = window.OFF_MAP || ["原創地點", "太空", "深海", "高空"];
   const GUIDE = window.STYLE_GUIDE || {};
 
   /* ---------------- 網站統計（SITE.analytics 留空就完全不載入） ---------------- */
@@ -262,7 +265,7 @@
   $("statGoal").textContent = " 組";   // 不顯示分母（2026-12-14 作者決定：總數不設目標）
   if ($("statWish")) $("statWish").textContent = wishN ? `含 ${wishN} 組觀眾許願` : "";
   $("statStyles").textContent = usedStyles.length;
-  $("statRegions").textContent = regions.filter((r) => !["原創地點", "太空", "深海", "高空"].includes(r)).length;
+  $("statRegions").textContent = regions.filter((r) => !OFF_MAP.includes(r)).length;
   $("year").textContent = new Date().getFullYear();
   if (SITE.repo) { const r = $("repoLink"); r.href = SITE.repo; r.hidden = false; }
   /* ---------------- Skill 下載 ---------------- */
@@ -333,12 +336,6 @@
   for (let i = PICKS.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [PICKS[i], PICKS[j]] = [PICKS[j], PICKS[i]]; }
   const isPick = (s) => PICKS.includes(s);
 
-  // 地區、類型下拉選單（依數量排序）
-  function fillSelect(sel, label, values, counter) {
-    const items = values.map((v) => [v, counter(v)]).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "zh-Hant"));
-    sel.innerHTML = `<option value="全部">${label}</option>` +
-      items.map(([v, n]) => `<option value="${esc(v)}" ${n ? "" : "disabled"}>${esc(v)}（${n}）</option>`).join("");
-  }
   // 地區下拉：依洲分組，組內依注音排序；新國家沒列到的會放進「其他地區」
   const CONTINENTS = [
     ["亞洲", ["台灣", "日本", "中國", "蒙古", "越南", "泰國", "新加坡", "尼泊爾", "印度", "馬爾地夫", "阿曼", "阿拉伯聯合大公國", "約旦", "黎巴嫩", "伊朗", "土耳其", "沙烏地阿拉伯", "卡達", "韓國", "香港", "澳門", "馬來西亞", "印尼", "菲律賓", "柬埔寨"]],
@@ -348,7 +345,7 @@
     ["非洲", ["埃及", "坦尚尼亞", "肯亞", "剛果", "馬達加斯加", "摩洛哥", "南非"]],
     ["大洋洲", ["紐西蘭", "澳洲"]],
     ["南極洲", ["南極"]],
-    ["特別場景", ["原創地點", "太空", "深海", "高空"]],
+    ["地圖之外", OFF_MAP],
   ];
   (function fillRegion(sel) {
     const zh = new Intl.Collator("zh-Hant-TW-u-co-zhuyin").compare;
@@ -359,10 +356,18 @@
     if (rest.length) groups.splice(groups.length - 1, 0, ["其他地區", rest]);
     sel.innerHTML = `<option value="全部">全部地區</option>` + groups.filter((g) => g[1].length).map(([name, list]) =>
       `<optgroup label="${esc(name)}（${list.reduce((a, r) => a + n(r), 0)}）">` +
-      (name !== "特別場景" && list.length > 1 ? `<option value="洲:${esc(name)}">全部${esc(name)}（${list.reduce((a, r) => a + n(r), 0)}）</option>` : "") +
-      list.slice().sort(zh).map((r) => `<option value="${esc(r)}">${esc(r)}（${n(r)}）</option>`).join("") + `</optgroup>`).join("");
+      (list.length > 1 ? `<option value="洲:${esc(name)}">${name === "地圖之外" ? "所有地圖之外的作品" : "全部" + esc(name)}（${list.reduce((a, r) => a + n(r), 0)}）</option>` : "") +
+      (name === "地圖之外" ? list : list.slice().sort(zh)).map((r) => `<option value="${esc(r)}">${esc(r)}（${n(r)}）</option>`).join("") + `</optgroup>`).join("");
   })($("fRegion"));
-  fillSelect($("fTag"), "全部類型", TAGS, (t) => SCENES.filter((s) => (s.tags || []).includes(t)).length);
+  // 類型下拉：照 TAG_GROUPS 分組（場景類型／主題／視角），組內依數量排序；還沒有作品的先不顯示
+  (function fillTag(sel) {
+    const n = (t) => SCENES.filter((s) => (s.tags || []).includes(t)).length;
+    sel.innerHTML = `<option value="全部">全部類型</option>` + TAG_GROUPS.map(([name, list]) => {
+      const items = list.map((t) => [t, n(t)]).filter((x) => x[1]).sort((a, b) => b[1] - a[1]);
+      const opts = items.map(([t, c]) => `<option value="${esc(t)}">${esc(t)}（${c}）</option>`).join("");
+      return !items.length ? "" : name ? `<optgroup label="${esc(name)}">${opts}</optgroup>` : opts;
+    }).join("");
+  })($("fTag"));
 
   function renderChips() {
     const count = (st) => SCENES.filter((s) => s.style === st).length;
