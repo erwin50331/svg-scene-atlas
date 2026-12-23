@@ -1471,14 +1471,12 @@ function startSax(quiet) {
   beginShow('sax', 21.5);
   if (reduced) { show.t = 14; T.t = 21.75 / 24; applyTime(true); setTimeout(() => { if (show.on === 'sax') { endShow(); renderStill(); } }, 21500); }
   if (audioOK() && (!quiet || pickAudio)) { saxMusic(actx.currentTime + QB); duckSfx(22); }
-  if (!quiet) say(482, 190, '燈光暗下來……薩克斯風獨奏！', 2.2);
 }
 function startFount() {
   if (show.on) { busy(); return; }
   beginShow('fount', 21.5);
   if (reduced) { show.t = 13; T.t = 21.75 / 24; applyTime(true); setTimeout(() => { if (show.on === 'fount') { endShow(); renderStill(); } }, 21500); }
   if (audioOK()) { bossaMusic(actx.currentTime + QB); duckSfx(22); }
-  say(1260, 330, '廣場的噴泉要跟著音樂跳舞了！', 2.2);
 }
 function endShow() {
   if (show.on === 'sax') $('btnSax').classList.remove('on');
@@ -1537,9 +1535,9 @@ function updateShow(dt) {
     const hot = smooth(9.5, 11, tb) * (1 - smooth(18.5, 20, tb));
     radLines.forEach(r => { const o = (Math.round(hot * (.25 + .5 * Math.max(0, Math.sin(beat * Math.PI + r.ph))) * 20) / 20).toFixed(2); if (o !== r.lo) { r.lo = o; r.e.setAttribute('opacity', o); } });
     crowd.forEach(R => { R.raise = hot > .3 ? (R.idx % 3 === 1 ? 1 : R.phone ? 2 : 0) : (tb > 2 && R.phone ? 2 : 0); });
-    if (tb > 2 && show.said === 0) { show.said = 1; say(560, 150, '低音、鼓、鋼琴先墊好節奏', 2); }
-    if (tb > 10 && show.said === 1) { show.said = 2; say(600, 120, '最高潮！整個畫面碎成放射的光', 2.2); }
-    if (tb > 20.3 && show.said === 2) { show.said = 3; sfx(t2 => applause(t2, 3, .022)); say(380, 420, 'Bravo！', 1.6); crowd.forEach(R => { R.raise = R.idx % 2 ? 1 : 0; }); }
+    if (tb > 2 && show.said === 0) { show.said = 1; }
+    if (tb > 10 && show.said === 1) { show.said = 2; }
+    if (tb > 20.3 && show.said === 2) { show.said = 3; sfx(t2 => applause(t2, 3, .022)); crowd.forEach(R => { R.raise = R.idx % 2 ? 1 : 0; }); }
   } else {
     setCine(env * .7, 1260, 460);
     zoomF = [1260, 460, 0];      // 水柱與小朋友多，不推近
@@ -1549,9 +1547,9 @@ function updateShow(dt) {
       J.col = nOn > .3 ? JCOL[ci] : null;
     });
     kids.forEach(K => { K.run = 1.8; if (pulse > .9 && Math.random() < .04) K.jump = .5; });
-    if (tb > 4 && show.said === 0) { show.said = 1; say(1260, 300, '一排一排輪流跳起來', 1.8); }
-    if (tb > 12 && show.said === 1) { show.said = 2; say(1300, 290, '小朋友衝進水柱裡了！', 2); }
-    if (tb > 18.6 && show.said === 2) { show.said = 3; say(1260, 260, '全部一起衝上去！', 1.6); sfx(t2 => splash(t2 + .2, .06)); }
+    if (tb > 4 && show.said === 0) { show.said = 1; }
+    if (tb > 12 && show.said === 1) { show.said = 2; }
+    if (tb > 18.6 && show.said === 2) { show.said = 3; sfx(t2 => splash(t2 + .2, .06)); }
   }
   if (t >= d) { endShow(); const pv = show.prev; if (pv && !inPicks) { if (wxI !== pv.wx) setWx(pv.wx); if (!reduced) T.target = pv.t; } }
 }
@@ -1737,6 +1735,19 @@ function updateWalkers(dt) {
   });
 }
 
+/* 點到物件的小星光 */
+function sparkle(x, y, n = 8, r = 18) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.PI * 2 * i / n, c = el('path', { d: 'M0 -4L1.2 0L0 4L-1.2 0Z', style: 'fill:var(--star)', 'pointer-events': 'none' }, $('say')), t0 = performance.now();
+    (function fly() {
+      const k = (performance.now() - t0) / 700;
+      if (k >= 1) { c.remove(); return; }
+      const q = r * (.35 + .65 * k);
+      c.setAttribute('transform', `translate(${(x + Math.cos(a) * q).toFixed(1)} ${(y + Math.sin(a) * q).toFixed(1)}) rotate(${(a * 57.3 + 90).toFixed(0)}) scale(${(1.3 * (1 - k)).toFixed(2)})`);
+      requestAnimationFrame(fly);
+    })();
+  }
+}
 function say(x, y, text, dur = 1.6) {
   const g = el('g', { class: 'bubble' }, $('say'));
   const inner = el('g', { class: 'pop', style: `--dur:${dur}s` }, g);
@@ -1749,8 +1760,6 @@ function say(x, y, text, dur = 1.6) {
   g.setAttribute('transform', `translate(${f1(x)} ${f1(y)})`);
   setTimeout(() => g.remove(), dur * 1000);
 }
-const sayI = {};
-const nextLine = (k, arr) => { sayI[k] = ((sayI[k] ?? -1) + 1) % arr.length; return arr[sayI[k]]; };
 
 /* ---------------- 動畫主迴圈 ---------------- */
 let last = 0, rafId = 0;
@@ -1808,46 +1817,46 @@ const quietMusic = () => !!show.on;   // 表演中點樂手不另外出聲，避
 
 onAct($('skyG'), e => {
   const p = svgPoint(e);
-  if (wx.storm > .5) { strike(); say(clamp(p.x, 200, 1300), 160, nextLine('storm', ['夏天的午後雷雨，來得快去得也快', '打雷了，噴泉先關掉']), 2); return; }
-  if (night > .55) { beamSweep = 3; sfx(t => whoosh(t, .035)); say(clamp(p.x, 200, 1300), 140, nextLine('nsky', ['舞台燈光掃過夜空', '音樂節的夜晚才正要開始']), 1.8); return; }
+  if (wx.storm > .5) { strike(); sparkle(clamp(p.x, 200, 1300), 184, 8, 18); return; }
+  if (night > .55) { beamSweep = 3; sfx(t => whoosh(t, .035)); sparkle(clamp(p.x, 200, 1300), 164, 8, 18); return; }
   gullBoost = 2.5; sfx(gullCry);
-  say(clamp(p.x, 200, 1300), 140, nextLine('sky', ['七月的蒙特婁，晚上快九點天才黑', '環嘴鷗在找人掉的薯條']), 1.9);
+  sparkle(clamp(p.x, 200, 1300), 164, 8, 18);
 });
-onAct($('gullG'), () => { gullBoost = 2.5; sfx(t => { gullCry(t); flap(t + .2); }); say(800, 150, nextLine('gull', ['環嘴鷗：黃色的嘴上有一圈黑環', '小心你的肉汁薯條！']), 1.8); });
-onAct($('farG'), () => { sfx(t => click(t, .04)); say(1150, 120, nextLine('city', ['後面是蒙特婁市中心的辦公大樓', '入夜後窗戶一格一格亮起來']), 2); });
+onAct($('gullG'), () => { gullBoost = 2.5; sfx(t => { gullCry(t); flap(t + .2); }); sparkle(800, 174, 8, 18); });
+onAct($('farG'), () => { sfx(t => click(t, .04)); sparkle(1150, 144, 8, 18); });
 onAct($('hallG'), () => {
   projBoost = 4; sfx(t => [70, 74, 77, 82].forEach((n, i) => glock(t + i * .12, hz(n), .02)));
-  say(1215, 220, nextLine('hall', ['藝術廣場：加拿大規模最大的表演藝術中心之一', '交響樂團、歌劇、芭蕾都在這裡演出', '夜裡外牆會有光影投影']), 2.4);
+  sparkle(1215, 244, 8, 18);
 });
 onAct($('groundG'), e => {
   const p = svgPoint(e);
   dotFlash = 2.5; sfx(t => [70, 77].forEach((n, i) => glock(t + i * .1, hz(n), .02)));
-  say(clamp(p.x, 200, 1400), 380, nextLine('dots', ['表演藝術區的紅色光點：路燈往下打在人行道上', '紅點是這一區的標誌，天黑才看得到', '跟著紅點走，就找得到下一個舞台']), 2.4);
+  sparkle(clamp(p.x, 200, 1400), 404, 8, 18);
 });
 onAct(fountHit, () => {
-  if (wx.storm > .5) { say(1260, 380, '打雷時噴泉會關掉，等雷雨過去', 2); return; }
+  if (wx.storm > .5) { sparkle(1260, 404, 8, 18); return; }
   fountBurst = 1.6; sfx(t => { whoosh(t, .03); splash(t + .25, .06); });
   kids.forEach(K => { K.jump = .5; K.run = 2; });
-  say(1260, 330, nextLine('fount', ['節慶廣場的地面噴泉，有兩百多根水柱', '夏天小朋友最愛來這裡玩水', '水柱是從地上的格柵噴出來的']), 2.2);
+  sparkle(1260, 354, 8, 18);
 });
 onAct($('kidsG'), e => {
   const p = svgPoint(e);
   let best = kids[0], bd = 1e9; kids.forEach(K => { const d = Math.abs(K.x + pxCur * 8 - p.x) + Math.abs(K.y - p.y) * .5; if (d < bd) { bd = d; best = K; } });
   best.jump = .5; sfx(t => splash(t + .15, .05));
-  say(best.x, best.y - 70, nextLine('kid', ['好涼喔！', '來追我啊！', '水噴到我臉上了！', '我全身都濕了～']), 1.6);
+  sparkle(best.x, best.y - 46, 8, 18);
 });
 onAct(truck.g, () => {
   truck.puff = 2; sfx(sizzle);
-  say(918, 330, nextLine('truck', ['肉汁起司薯條（poutine）：魁北克的國民美食', '薯條＋起司凝乳＋熱肉汁', '起司凝乳咬起來會吱吱叫']), 2.4);
+  sparkle(918, 354, 8, 18);
 });
-onAct(band.bass.m, () => { band.bass.play = 2.2; if (!quietMusic()) sfx(lickBass); say(250, 200, nextLine('bass', ['低音大提琴：撥弦走低音', '爵士樂的心跳就在這裡']), 1.8); });
-onAct(band.drum.m, () => { band.drum.play = 1.8; if (!quietMusic()) sfx(lickDrum); say(404, 220, nextLine('drum', ['用鼓刷輕輕刷小鼓', '疊音鈸叮、叮—搭，就是搖擺']), 1.8); });
-onAct(band.sax.m, () => { band.sax.play = 2; if (!quietMusic()) sfx(lickSax); say(482, 200, nextLine('sax', ['中音薩克斯風來一段', '按下面的大按鈕，聽完整的獨奏']), 1.8); });
-onAct(band.keys.m, () => { band.keys.play = 2; if (!quietMusic()) sfx(lickKeys); say(590, 210, nextLine('keys', ['電鋼琴：一串上行的和弦音', '鍵盤手負責墊和聲']), 1.8); });
-onAct(stageHit, () => { beamSweep = 2.5; sfx(t => whoosh(t, .03)); say(420, 120, nextLine('stage', ['蒙特婁國際爵士音樂節：每年六月底到七月初', '街道封起來，變成好幾座免費的戶外舞台', '是世界規模最大的爵士音樂節之一']), 2.4); });
+onAct(band.bass.m, () => { band.bass.play = 2.2; if (!quietMusic()) sfx(lickBass); sparkle(250, 224, 8, 18); });
+onAct(band.drum.m, () => { band.drum.play = 1.8; if (!quietMusic()) sfx(lickDrum); sparkle(404, 244, 8, 18); });
+onAct(band.sax.m, () => { band.sax.play = 2; if (!quietMusic()) sfx(lickSax); sparkle(482, 224, 8, 18); });
+onAct(band.keys.m, () => { band.keys.play = 2; if (!quietMusic()) sfx(lickKeys); sparkle(590, 234, 8, 18); });
+onAct(stageHit, () => { beamSweep = 2.5; sfx(t => whoosh(t, .03)); sparkle(420, 144, 8, 18); });
 onAct($('crowdG'), () => {
   waveT = 0; sfx(t => applause(t, 2.4, .02));
-  say(480, 380, nextLine('crowd', ['Bravo！再來一首！', '有人把小孩扛在肩膀上看', '大家一起舉手！']), 1.8);
+  sparkle(480, 404, 8, 18);
 });
 ['laneA', 'laneB'].forEach((id, li) => $(id).addEventListener('click', e => {
   const p = svgPoint(e), L = lanes[li];
@@ -1856,13 +1865,12 @@ onAct($('crowdG'), () => {
   if (!best || bd > 40) return;
   e.stopPropagation(); userGesture = true; ensureAudio();
   best.stop = 2.2; sfx(t => click(t, .04));
-  say(best.x, L.y - 60, wetK > .5 ? pick(['雨好大，先去買杯熱咖啡', '雨衣帶了嗎？']) : pick(['下一場幾點開始？', '我們去吃肉汁薯條吧', '今天要聽三個舞台！', '這個樂團好好聽']), 1.8);
   if (reduced) renderStill();
 }));
-onAct($('frontG').lastChild, () => { sfx(t => click(t, .05)); say(1260, 420, nextLine('fan', ['錄一段噴泉傳給朋友', '晚上的燈光噴泉最好看']), 1.8); });
+onAct($('frontG').lastChild, () => { sfx(t => click(t, .05)); sparkle(1260, 444, 8, 18); });
 onAct($('frontG').firstChild, () => {
   banners.forEach(B => B.shake = 1.4); sfx(rustle);
-  say(1430, 260, nextLine('banner', ['音樂節的旗幟掛滿街道', '大部分的演出都是免費的戶外舞台']), 2);
+  sparkle(1430, 284, 8, 18);
 });
 
 /* ---------------- ⑤ 互動：控制列 ---------------- */
@@ -1878,8 +1886,6 @@ $('btnWeather').addEventListener('click', () => {
   if (show.on) { busy(); return; }
   setWx((wxI + 1) % WX_LIST.length);
   sfx(t => piano(t, [70, 65, 62][wxI], .03, 1));
-  if (wxI === 1) say(700, 160, '下陣雨了！大家撐傘、披上雨衣，音樂照樣演', 2.2);
-  if (wxI === 2) say(1100, 160, '打雷了！噴泉關掉，小朋友先去躲雨', 2.2);
   if (reduced) renderStill();
 });
 $('btnTime').addEventListener('click', () => {
