@@ -378,7 +378,7 @@ body>.wrap>.stage{width:100%!important;max-width:100%!important;margin:0!importa
     <g id="walkersFront"></g>
 
     <!-- ===== 【動畫】煙霧與蒸氣 ===== -->
-    <g id="smoke" pointer-events="none"></g>
+    <g id="smoke" opacity=".62" pointer-events="none"></g>
     <!-- 互動特效（氣球爆開、漣漪） -->
     <g id="fx" pointer-events="none"></g>
     <!-- 對話泡泡 -->
@@ -785,9 +785,9 @@ function propsBao(S) {
 const bulbStrings = [];
 (function buildBulbs() {
   const g = $("bulbs");
-  el("rect", { x: 0, y: 262, width: 1600, height: 40, fill: "transparent" }, g);  // 擴大點擊範圍
+  el("rect", { x: 0, y: 238, width: 1600, height: 44, fill: "transparent" }, g);  // 擴大點擊範圍
   const glowG = el("g", { id: "bulbGlows" }, g);
-  [[0, 400, 276], [400, 752, 270], [848, 1200, 270], [1200, 1600, 276]]  /* 中間留空，不擋廟名匾額 */.forEach(([x0, x1, y]) => {
+  [[0, 400, 248], [400, 752, 242], [848, 1200, 242], [1200, 1600, 248]]  /* 中間留空，不擋廟名匾額 */.forEach(([x0, x1, y]) => {
     const line = el("path", { fill: "none", "stroke-width": 1.5, class: "s-ink" }, g);
     const bs = [];
     const n = Math.round((x1 - x0) / 28);
@@ -1163,7 +1163,39 @@ function flock(x, y) {
     birds.push({ e, x: x - i * 22, y: y + (i % 2) * 12 + i * 3, ph: i, life: 9 });
   }
 }
+// 說明文字：使用者點了才說，一次只說一句；自己發生的小事件只閃星光
+var lastTap = -1e9, lastTalk = -1e9;
+['pointerdown', 'keydown'].forEach(k => addEventListener(k, () => { lastTap = performance.now(); }, true));
+function mayTalk() {
+  const t = performance.now();
+  if (t - lastTap > 1500 || t - lastTalk < 1200) return false;
+  lastTalk = t; return true;
+}
+// 點擊的回應：幾顆小星光往外散開（沒有說明文字時用）
+function twinkle(x, y) {
+  x = Math.max(24, Math.min(1576, x)); y = Math.max(34, Math.min(570, y));
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  g.setAttribute('pointer-events', 'none'); $('bubbles').appendChild(g);
+  const stars = [[-26, -8, .7], [-13, -25, 1], [7, -31, .75], [22, -15, 1.05], [29, 5, .6]].map(([a, b, s], n) => {
+      const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      p.setAttribute('d', 'M0-9Q1.4-1.4 9 0Q1.4 1.4 0 9Q-1.4 1.4-9 0Q-1.4-1.4 0-9Z');
+      p.setAttribute('style', `fill:${n % 2 ? '#fff3c4' : '#ffd563'};stroke:none`);
+      g.appendChild(p); return { p, a, b, s };
+  });
+  const put = k => stars.forEach(({ p, a, b, s }) => p.setAttribute('transform', `translate(${(x + a * k).toFixed(1)} ${(y + b * k).toFixed(1)}) scale(${(s * (still ? 1 : Math.sin(Math.PI * Math.min(1, .15 + k * .85)))).toFixed(2)})`));
+  if (still) { put(1); setTimeout(() => g.remove(), 900); return; }
+  let t0 = null;
+  const tick = now => {
+    if (t0 === null) t0 = now;
+    const k = Math.min(1, (now - t0) / 850);
+    put(1 - (1 - k) * (1 - k)); g.setAttribute('opacity', k > .7 ? ((1 - k) / .3).toFixed(2) : 1);
+    if (k < 1) requestAnimationFrame(tick); else g.remove();
+  };
+  put(0); requestAnimationFrame(tick);
+}
 function bubble(x, y, text) {
+  if (!(/還沒開喔|五點開/.test(text) || mayTalk())) { twinkle(x, y); return; }
   const g = el("g", { class: "bubble" }, $("bubbles"));
   const w = Math.max(48, text.length * 16 + 20);
   const bx = clamp(x - w / 2, 6, 1594 - w);
@@ -1364,19 +1396,19 @@ function frame(now) {
   if (!reduced) {
     emitters.forEach(E => {
       const lv = E.stall.openness;
-      if (lv > .2 && Math.random() < E.rate * lv * dt * (E.kind === "smoke" && flareT > 0 ? 5 : 1)) puff(E.x + rand(-E.spread / 2, E.spread / 2), E.y, E.kind, flareT > 0 && E.kind === "smoke");
+      if (lv > .2 && Math.random() < E.rate * 1.7 * lv * dt * (E.kind === "smoke" && flareT > 0 ? 5 : 1)) puff(E.x + rand(-E.spread / 5, E.spread / 5), E.y, E.kind, flareT > 0 && E.kind === "smoke");
     });
     // 廟埕天公爐的香煙（白天也有）
-    if (Math.random() < 2.2 * dt) puff(800 + rand(-12, 12), 456, "smoke", false);
+    if (Math.random() < 5 * dt) puff(800 + rand(-6, 6), 456, "smoke", false);
   }
   for (let i = puffs.length - 1; i >= 0; i--) {
     const P = puffs[i];
     P.life += dt;
     const k = P.life / P.max;
     P.x += (P.vx + wind * 22) * dt; P.y += P.vy * dt; P.vy *= (1 - dt * .3);
-    const r = P.r * (1 + k * 2.4);
+    const r = P.r * (1 + k * 2.4) * (k => k < .72 ? 1 : Math.max(0, (1 - k) / .28))(k);
     P.e.setAttribute("cx", P.x.toFixed(1)); P.e.setAttribute("cy", P.y.toFixed(1)); P.e.setAttribute("r", r.toFixed(1));
-    P.e.setAttribute("opacity", ((k < .15 ? k / .15 : 1 - (k - .15) / .85) * (P.kind === "smoke" ? .55 : .7)).toFixed(2));
+    P.e.setAttribute("opacity", (k < .08 ? k / .08 : 1).toFixed(2));
     if (k >= 1) { P.e.remove(); puffs.splice(i, 1); }
   }
 
@@ -1540,7 +1572,7 @@ $("stalls").addEventListener("click", e => {
   const g = e.target.closest(".stallHit"); if (!g) return;
   const S = stallMap[g.dataset.id];
   const bx = S.x + S.w / 2;
-  if (S.openness < .5) { bubble(bx, 350, pick(["下午五點開", "還在備料", "收攤囉"])); return; }
+  if (S.openness < .5) { bubble(bx, 350, "下午五點開"); return; }
   vendors.forEach(V => { if (S.g.contains(V.g)) V.boost = 1.6; });
   switch (S.id) {
     case "sausage": flareT = 1.2; bubble(bx, 350, pick(["香腸烤好了！", "蒜頭自己拿", "要辣嗎？"])); break;

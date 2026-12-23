@@ -702,17 +702,21 @@ function drawSky() {
   }
   sun += `<circle r="30" class="f-sun ld"/><path d="M-30 0H30M0 -30V30M-21 -21L21 21M21 -21L-21 21" class="ls" fill="none"/><circle r="12" class="f-sun2 ls"/>`;
   $('sun').innerHTML = sun;
-  $('moon').innerHTML = `<circle r="44" class="f-moon" opacity=".12"/><path d="M8 -26 A26 26 0 1 0 8 26 A20 20 0 1 1 8 -26Z" class="f-moon ld"/><path d="M-12 -14L-4 -4M-16 6L-6 4M-8 16L0 8" class="ls" fill="none"/>`;
+  $('moon').innerHTML = `<circle r="44" class="f-moon" opacity=".12"/><path d="M8 -26 A26 26 0 0 0 8 26 A13 26 0 0 1 8 -26Z" class="f-moon ld"/><path d="M-13 -14L-2 -11M-18 2L-5 2M-11 17L0 14" class="ls" fill="none"/>`;
   // 雲：好幾個圓形玻璃疊成一朵
   for (let i = 0; i < 8; i++) {
     const g2 = el('g', {}, $('clouds'));
     const w = srand(90, 170), n = 4 + Math.floor(srand(0, 3));
-    let h = '';
-    for (let k = 0; k < n; k++) {
-      const x = -w / 2 + (k + .5) * w / n, r = srand(.22, .34) * w * (k === 0 || k === n - 1 ? .7 : 1);
-      h += `<circle cx="${f1(x)}" cy="${f1(-r * .5)}" r="${f1(r)}" class="${k % 2 ? 'f-cloud2' : 'f-cloud'} ls"/>`;
-    }
-    h += `<path d="M${f1(-w / 2 - 6)} 0H${f1(w / 2 + 6)}V8H${f1(-w / 2 - 6)}Z" class="f-cloud2 ls"/>`;
+    // 一整朵雲的外框，裡面再用鉛條切成幾片
+    const top = [[-w / 2, 0]];
+    for (let k = 1; k < n; k++) top.push([-w / 2 + k * w / n + srand(-5, 5), -Math.sin(Math.PI * k / n) * w * srand(.2, .27)]);
+    top.push([w / 2, 0]);
+    let d = `M${f1(-w / 2)} 0`;
+    for (let k = 1; k <= n; k++) { const r = Math.hypot(top[k][0] - top[k - 1][0], top[k][1] - top[k - 1][1]) * .56; d += `A${f1(r)} ${f1(r)} 0 0 1 ${f1(top[k][0])} ${f1(top[k][1])}`; }
+    const by = w * .07, m = w * srand(-.06, .06);
+    let h = `<path d="${d}Q${f1(w * .3)} ${f1(by * 1.6)} 0 ${f1(by)}T${f1(-w / 2)} 0Z" class="f-cloud ls"/>`;
+    h += `<path d="M${f1(-w / 2)} 0Q${f1(-w * .2)} ${f1(-w * .1)} ${f1(m)} ${f1(-w * .06)}T${f1(w / 2)} 0Q${f1(w * .3)} ${f1(by * 1.6)} 0 ${f1(by)}T${f1(-w / 2)} 0Z" class="f-cloud2 ls"/>`;
+    for (let k = 1; k < n; k++) h += `<path d="M${f1(top[k][0])} ${f1(top[k][1])}L${f1(top[k][0] * .72 + m * .28)} ${f1(-w * .066)}" fill="none" class="ls"/>`;
     g2.innerHTML = h;
     clouds.push({ el: g2, x: srand(-100, 1700), y: srand(60, 230), sp: srand(5, 11), extra: i >= 4 });
   }
@@ -1906,7 +1910,39 @@ function brush() { const t = actx.currentTime; noise(t, .35, 1800, .5, .06); }
 function sparkle() { const t = actx.currentTime; ['A6', 'E7', 'C#7', 'A7'].forEach((n, k) => chimeNote(hz(n), t + k * .07, .04)); }
 
 /* ---------------- ⑤ 互動：對話泡泡 ---------------- */
+// 說明文字：使用者點了才說，一次只說一句；自己發生的小事件只閃星光
+var lastTap = -1e9, lastTalk = -1e9;
+['pointerdown', 'keydown'].forEach(k => addEventListener(k, () => { lastTap = performance.now(); }, true));
+function mayTalk() {
+  const t = performance.now();
+  if (t - lastTap > 1500 || t - lastTalk < 1200) return false;
+  lastTalk = t; return true;
+}
+// 點擊的回應：幾顆小星光往外散開（沒有說明文字時用）
+function twinkle(x, y) {
+  x = Math.max(24, Math.min(1576, x)); y = Math.max(34, Math.min(570, y));
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  g.setAttribute('pointer-events', 'none'); $('bubbles').appendChild(g);
+  const stars = [[-26, -8, .7], [-13, -25, 1], [7, -31, .75], [22, -15, 1.05], [29, 5, .6]].map(([a, b, s], n) => {
+      const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      p.setAttribute('d', 'M0-9Q1.4-1.4 9 0Q1.4 1.4 0 9Q-1.4 1.4-9 0Q-1.4-1.4 0-9Z');
+      p.setAttribute('style', `fill:${n % 2 ? '#fff3c4' : '#ffd563'};stroke:none`);
+      g.appendChild(p); return { p, a, b, s };
+  });
+  const put = k => stars.forEach(({ p, a, b, s }) => p.setAttribute('transform', `translate(${(x + a * k).toFixed(1)} ${(y + b * k).toFixed(1)}) scale(${(s * (still ? 1 : Math.sin(Math.PI * Math.min(1, .15 + k * .85)))).toFixed(2)})`));
+  if (still) { put(1); setTimeout(() => g.remove(), 900); return; }
+  let t0 = null;
+  const tick = now => {
+    if (t0 === null) t0 = now;
+    const k = Math.min(1, (now - t0) / 850);
+    put(1 - (1 - k) * (1 - k)); g.setAttribute('opacity', k > .7 ? ((1 - k) / .3).toFixed(2) : 1);
+    if (k < 1) requestAnimationFrame(tick); else g.remove();
+  };
+  put(0); requestAnimationFrame(tick);
+}
 function say(x, y, text, dur = 1.6) {
+  if (!(mayTalk())) { twinkle(x, y); return; }
   const g = el('g', { class: 'bubble' }, $('bubbles'));
   const inner = el('g', { class: 'pop', style: `--dur:${dur}s` }, g);
   const t = el('text', { x: 0, y: 0 }, inner);

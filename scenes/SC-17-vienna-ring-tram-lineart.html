@@ -195,6 +195,8 @@ h1{margin:0;font:700 26px/1.2 var(--font-ui);letter-spacing:.06em;text-wrap:bala
         <path class="hatch" d="M3.5 0V10" style="opacity:.45"/>
       </pattern>
       <clipPath id="skyClip"><rect x="0" y="0" width="1600" height="600"/></clipPath>
+      <!-- 煙團：把重疊的圓合成一團，只描最外圍的線 -->
+      <filter id="puffInk" x="-20%" y="-20%" width="140%" height="140%"><feMorphology in="SourceAlpha" operator="dilate" radius="1.2" result="d"/><feFlood style="flood-color:var(--ink)"/><feComposite in2="d" operator="in" result="o"/><feMerge><feMergeNode in="o"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
     </defs>
 
     <g clip-path="url(#skyClip)">
@@ -235,7 +237,7 @@ h1{margin:0;font:700 26px/1.2 var(--font-ui);letter-spacing:.06em;text-wrap:bala
     <g id="garden"></g>
     <path id="snowRoofs" class="snowc" opacity="0" style="fill:var(--snow);pointer-events:none"/>
     <g id="mozart" transform="translate(700 418) scale(1.35) translate(-700 -418)" class="clickable" tabindex="0" role="button" aria-label="莫札特紀念像，點了會奏出小夜曲"></g>
-    <g id="smoke"></g>
+    <g id="smoke" opacity=".92" filter="url(#puffInk)"></g>
 
     <!-- ===== 場景：人行道 ===== -->
     <rect class="ground" x="-20" y="430" width="1640" height="31"/>
@@ -390,7 +392,7 @@ function winRow(g, x0, x1, y, w, h, n, kind, thrBase) {
 // 煙囪：畫出來並登記冒煙
 function chimney(g, x, y, h = 20) {
   frag(g, `<path class="stone ink" d="M${x - 6} ${y + h} V${y} H${x + 6} V${y + h}"/><path class="thin" d="M${x - 8} ${y} H${x + 8}"/>`);
-  emitters.push({ kind: 'smoke', x, y: y - 2, rate: srand(.35, .7), acc: srand(0, 1) });
+  emitters.push({ kind: 'smoke', x, y: y - 2, rate: srand(2, 2.6), acc: srand(0, 1) });
 }
 // 屋頂小雕像（環城大道建築屋簷上的人像，原創簡筆）
 function statue(g, x, y) {
@@ -1068,8 +1070,8 @@ function drawFlags() {
 /* ---------------- ⑤ 動畫：粒子與工具 ---------------- */
 function emitSmoke(x, y, big = 1) {
   if (reduced) return;
-  const c = el('circle', { cx: x, cy: y, r: 3, class: 'paper', opacity: .5 }, $('smoke'));
-  parts.push({ kind: 'smoke', el: c, x, y, vx: rand(-3, 3), vy: rand(-14, -10) * big, t: 0, life: rand(3.5, 5), r: rand(3, 4) * big });
+  const c = el('circle', { cx: x, cy: y, r: 3, class: 'paper' }, $('smoke'));
+  parts.push({ kind: 'smoke', el: c, x, y, vx: rand(-3, 3), vy: rand(-14, -10) * big, t: 0, life: rand(2.6, 3.4), r: rand(2.6, 3.4) * big });
 }
 function emitSteam(x, y, big = 1) {
   if (reduced) return;
@@ -1097,7 +1099,39 @@ function emitSpark(x, y) {
   el('path', { d, stroke: 'var(--spark)', 'stroke-width': 1.4, 'stroke-linecap': 'round' }, g);
   parts.push({ kind: 'spark', el: g, t: 0, life: rand(.12, .3) });
 }
+// 說明文字：使用者點了才說，一次只說一句；自己發生的小事件只閃星光
+var lastTap = -1e9, lastTalk = -1e9;
+['pointerdown', 'keydown'].forEach(k => addEventListener(k, () => { lastTap = performance.now(); }, true));
+function mayTalk() {
+  const t = performance.now();
+  if (t - lastTap > 1500 || t - lastTalk < 1200) return false;
+  lastTalk = t; return true;
+}
+// 點擊的回應：幾顆小星光往外散開（沒有說明文字時用）
+function twinkle(x, y) {
+  x = Math.max(24, Math.min(1576, x)); y = Math.max(34, Math.min(570, y));
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  g.setAttribute('pointer-events', 'none'); $('bubbles').appendChild(g);
+  const stars = [[-26, -8, .7], [-13, -25, 1], [7, -31, .75], [22, -15, 1.05], [29, 5, .6]].map(([a, b, s], n) => {
+      const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      p.setAttribute('d', 'M0-9Q1.4-1.4 9 0Q1.4 1.4 0 9Q-1.4 1.4-9 0Q-1.4-1.4 0-9Z');
+      p.setAttribute('style', `fill:${n % 2 ? '#fff3c4' : '#ffd563'};stroke:var(--ink);stroke-width:1.4;stroke-linejoin:round`);
+      g.appendChild(p); return { p, a, b, s };
+  });
+  const put = k => stars.forEach(({ p, a, b, s }) => p.setAttribute('transform', `translate(${(x + a * k).toFixed(1)} ${(y + b * k).toFixed(1)}) scale(${(s * (still ? 1 : Math.sin(Math.PI * Math.min(1, .15 + k * .85)))).toFixed(2)})`));
+  if (still) { put(1); setTimeout(() => g.remove(), 900); return; }
+  let t0 = null;
+  const tick = now => {
+    if (t0 === null) t0 = now;
+    const k = Math.min(1, (now - t0) / 850);
+    put(1 - (1 - k) * (1 - k)); g.setAttribute('opacity', k > .7 ? ((1 - k) / .3).toFixed(2) : 1);
+    if (k < 1) requestAnimationFrame(tick); else g.remove();
+  };
+  put(0); requestAnimationFrame(tick);
+}
 function say(x, y, text, dur = 1.6) {
+  if (!(mayTalk())) { twinkle(x, y); return; }
   const w = text.length * 15 + 20;
   x = clamp(x, w / 2 + 6, 1600 - w / 2 - 6);
   const g = frag($('bubbles'), `<g class="bubble" transform="translate(${f1(x)} ${f1(y)})"><rect x="${-w / 2}" y="-30" width="${w}" height="26" rx="13"/><path class="ink" d="M-4 -4 L0 4 L4 -4" style="fill:var(--paper)"/><text y="-17">${text}</text></g>`);
@@ -1474,8 +1508,8 @@ function step(dt) {
     const k = p.t / p.life;
     if (p.kind === 'smoke') {
       p.x += (p.vx + wind * 22) * dt; p.y += p.vy * dt;
-      p.el.setAttribute('cx', f1(p.x)); p.el.setAttribute('cy', f1(p.y)); p.el.setAttribute('r', f1(p.r + p.t * 4.5));
-      p.el.setAttribute('opacity', f1(.55 * (1 - k) * Math.min(1, p.t * 2)));
+      p.el.setAttribute('cx', f1(p.x)); p.el.setAttribute('cy', f1(p.y)); p.el.setAttribute('r', f1((p.r + p.t * 2.6) * (k => k < .72 ? 1 : Math.max(0, (1 - k) / .28))(k)));
+      p.el.setAttribute('opacity', 1);
     } else if (p.kind === 'steam') {
       const y = p.y - p.t * 14 * p.big, x = p.x + Math.sin(p.t * 4 + p.ph) * 2.4 + wind * p.t * 6;
       p.el.setAttribute('d', `M${f1(x)} ${f1(y)} q2 -3 0 -6 q-2 -3 0 -6`);
