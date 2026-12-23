@@ -1,4 +1,5 @@
-<!doctype html>
+<!doc
+      <radialGradient id="veilG" gradientUnits="userSpaceOnUse" cx="132" cy="300" r="2000"><stop offset=".08" style="stop-color:var(--veil)" stop-opacity="0"/><stop offset=".13" style="stop-color:var(--veil)"/></radialGradient>   <!-- 太陽自己會發光，夜裡不蓋暗 -->type html>
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
@@ -142,8 +143,6 @@ body.kbd #scene [tabindex]:focus{outline:2px dashed var(--ui-accent);outline-off
 #scene .shc:not([fill="none"]),#scene .shc *:not([fill="none"]){fill:var(--shadowC)!important}
 #scene .click{cursor:pointer}
 #scene .noHit{pointer-events:none}
-#scene .bubble rect{fill:var(--tag)}
-#scene .bubble text{fill:var(--tagInk);font-size:17px;text-anchor:middle;dominant-baseline:central}
 @media (prefers-reduced-motion:reduce){ *{scroll-behavior:auto!important;transition:none!important} }
 </style>
 <style id="pure-art">
@@ -206,7 +205,7 @@ body>.wrap>.stage{width:100%!important;max-width:100%!important;margin:0!importa
     <!-- ===== 場景：底部紙雲 ===== -->
     <g id="floor" class="noHit"></g>
     <!-- ===== 夜晚薄藍＋發光物（星星、流星） ===== -->
-    <rect id="veil" class="noHit f-veil" x="0" y="0" width="1600" height="600" opacity="0"/>
+    <rect id="veil" class="noHit" fill="url(#veilG)" x="0" y="0" width="1600" height="600" opacity="0"/>
     <g id="glows" class="noHit"></g>
     <g id="fx" class="noHit"></g>
     <rect class="noHit" x="0" y="0" width="1600" height="600" filter="url(#paperF)" opacity=".16"/>
@@ -766,12 +765,12 @@ const BUILD = {
   uranus(p, g) {
     const R = p.R;
     p.hoop = el('g', {}, g);
-    p.hoopB = el('path', { d: `M0 ${-R * 1.75}A${R * .45} ${R * 1.75} 0 0 0 0 ${R * 1.75}`, fill: 'none', stroke: 'var(--ura3)', 'stroke-width': 4, class: 'shS' }, p.hoop);
+    p.hoopB = el('path', { d: `M0 ${-R * 1.62}A${R * .5} ${R * 1.62} 0 0 0 0 ${R * 1.62}`, fill: 'none', stroke: 'var(--ura3)', 'stroke-width': 6, class: 'shS' }, p.hoop);
     const inner = paperBall(g, R, 'ura1', 'ura3');
     p.scr = scroller(inner, R * 2.4, (s, o) => [-.4, .3].forEach(x => el('path', { d: `M${f1(o + x * R)} ${-R}v${R * 2}`, stroke: 'var(--ura2)', 'stroke-width': f1(R * .22) }, s)));
     p.scr.sp = 0; p.scr.vy = 1;
     shadeOn(inner, R);
-    p.hoopF = el('path', { d: `M0 ${-R * 1.75}A${R * .45} ${R * 1.75} 0 0 1 0 ${R * 1.75}`, fill: 'none', stroke: 'var(--ura3)', 'stroke-width': 4, class: 'shS' }, g);
+    p.hoopF = el('path', { d: `M0 ${-R * 1.62}A${R * .5} ${R * 1.62} 0 0 1 0 ${R * 1.62}`, fill: 'none', stroke: 'var(--ura3)', 'stroke-width': 6, class: 'shS' }, g);
     p.roll = 0;
   },
   neptune(p, g) {
@@ -1071,21 +1070,23 @@ function updRocket(dt) {
   if (t > s.dur) endShow(false);
 }
 
-/* ---------------- ⑤ 互動：對話泡泡 ---------------- */
-const bubL = $('bubbles');
-function bubble(x, y, s, life = 2.6) {
-  const g = el('g', { class: 'bubble' }, bubL);
-  const w = Math.max(80, [...s].length * 17 + 26);
-  x = clamp(x, w / 2 + 8, 1600 - w / 2 - 8); y = clamp(y, 40, 560);
-  const c = el('g', {}, g);
-  el('rect', { x: -w / 2 + 2, y: -17, width: w, height: 38, rx: 19, fill: 'var(--shadowC)', opacity: .2 }, c);
-  el('rect', { x: -w / 2, y: -19, width: w, height: 38, rx: 19 }, c);
-  el('path', { d: 'M-8 17L0 30L8 17Z', fill: 'var(--tag)' }, c);
-  txt(g, 0, 0, s);
-  g.setAttribute('transform', `translate(${f1(x)} ${f1(y)})`);
-  const t0 = performance.now();
-  const step = () => { const k = (performance.now() - t0) / (life * 1000); if (k >= 1) { g.remove(); return; } g.setAttribute('opacity', f1(Math.min(1, k * 8, (1 - k) * 5))); requestAnimationFrame(step); };
-  step();
+/* ---------------- ⑤ 互動：忙碌提醒與點擊星光 ---------------- */
+/* 點到東西時的回饋：一小把星光往上飄（不出現文字） */
+function starPop(x, y) {
+  const NS = 'http://www.w3.org/2000/svg', box = document.createElementNS(NS, 'g');
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches, cols = ['#fff6d0', '#ffd76a', '#ffffff'];
+  x = Math.min(1570, Math.max(30, x)); y = Math.min(570, Math.max(34, y));
+  box.setAttribute('pointer-events', 'none'); box.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
+  document.getElementById('scene').appendChild(box);
+  for (let i = 0, n = still ? 3 : 6; i < n; i++) {
+    const s = document.createElementNS(NS, 'path'), dx = (i - (n - 1) / 2) * 11, dy = -10 - Math.random() * 24, k = .55 + Math.random() * .6;
+    s.setAttribute('d', 'M0 -9Q1.2 -1.2 9 0Q1.2 1.2 0 9Q-1.2 1.2 -9 0Q-1.2 -1.2 0 -9Z');
+    s.setAttribute('style', `fill:${cols[i % cols.length]};stroke:#6a4a1a;stroke-opacity:.35;stroke-width:.8`);
+    box.appendChild(s);
+    if (still) { s.setAttribute('transform', `translate(${dx} ${dy}) scale(${k})`); continue; }
+    s.animate([{ transform: `translate(${dx * .3}px,6px) scale(0)`, opacity: 0 }, { transform: `translate(${dx}px,${dy * .6}px) scale(${k}) rotate(20deg)`, opacity: 1, offset: .3 }, { transform: `translate(${dx * 1.3}px,${dy - 12}px) scale(0) rotate(80deg)`, opacity: 0 }], { duration: 700 + i * 90, easing: 'ease-out', fill: 'both' });
+  }
+  setTimeout(() => box.remove(), 1300);
 }
 
 /* ---------------- ② 紙片投影：替每片標了 sh／shS 的紙做一片偏移的深色剪影 ---------------- */
@@ -1185,7 +1186,7 @@ function frame(now) {
   // 天王星：躺著的呼拉圈（直立的光環）跟著搖擺
   {
     const U = PM.uranus, R = U.R; U.roll += dt * (.8 + U.act * 6);
-    const rx = R * .45, ry = R * 1.75, w = Math.sin(U.roll) * 8;
+    const rx = R * .45, ry = R * 1.75, w = 16 + Math.sin(U.roll) * 8;
     U.hoop.setAttribute('transform', `rotate(${f1(w)})`); U.hoopF.setAttribute('transform', `rotate(${f1(w)})`);
     U.scr.g.setAttribute('transform', `translate(0 ${f1(-((T * (8 + U.act * 40)) % (R * 2.4)))})`);
   }
@@ -1275,16 +1276,16 @@ PL.forEach(p => {
     if (p.id === 'neptune') SFX.wind();
     if (p.id === 'jupiter' || p.id === 'venus') SFX.swirl();
     if (p.id === 'mars') { rover.boost = 1.5; SFX.rover(); }
-    bubble(p.x, p.y - p.R - 40, `${p.name}：${p.fact}`);
+    starPop(p.x, p.y - p.R - 40);
   });
   p.g.addEventListener('pointerenter', () => p.hov = true);
   p.g.addEventListener('pointerleave', () => p.hov = false);
 });
-keyable(moon.g, () => { moon.hop = 1; SFX.hop(); bubble(E.x, E.y - 90, '月兔跳跳～月球永遠同一面朝地球'); });
-keyable(PM.saturn.astro, () => { PM.saturn.reel = 1; SFX.reel(); const S = PM.saturn; bubble(S.x + 80, S.y - 40, '釣到一顆星星啦！'); });
-keyable(sunL, () => { sunBurst = 1; SFX.sun(); bubble(SX + 150, SY - 150, '太陽：裝得下 130 萬個地球！'); });
-keyable(beltL, () => { SFX.chime(84); ROCKS.forEach(o => o.sp *= -1.2); bubble(SX + 580, SY + 200, '小行星帶：好多太空石頭在漂～'); });
-keyable(whale.g, () => { whale.spout = 1.6; SFX.whale(); bubble(whale.x - 30, whale.y - 90, '噗～噴出一串星星！'); });
+keyable(moon.g, () => { moon.hop = 1; SFX.hop(); starPop(E.x, E.y - 90); });
+keyable(PM.saturn.astro, () => { PM.saturn.reel = 1; SFX.reel(); const S = PM.saturn; starPop(S.x + 80, S.y - 40); });
+keyable(sunL, () => { sunBurst = 1; SFX.sun(); starPop(SX + 150, SY - 150); });
+keyable(beltL, () => { SFX.chime(84); ROCKS.forEach(o => o.sp *= -1.2); starPop(SX + 580, SY + 200); });
+keyable(whale.g, () => { whale.spout = 1.6; SFX.whale(); starPop(whale.x - 30, whale.y - 90); });
 HANG.forEach((h, i) => keyable(h.g, () => { h.spin = 1; h.sw = 1; SFX.chime([84, 86, 88, 91, 93][i % 5]); }));
 // 點天空：掉下一顆紙星星
 svg.addEventListener('click', e => {
