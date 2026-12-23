@@ -882,6 +882,7 @@ function setAmbience() {
 
 /* ---------------- ⑤ 互動：小泡泡 ---------------- */
 function say(x, y, text, sec = 1.9) {
+  $('bubbles').querySelectorAll('.bubble').forEach(b => b.remove());   // 一次只留一句
   const g = el('g', { class: 'bubble', transform: `translate(${clamp(x, 120, 1480)} ${clamp(y, 30, 560)})` }, $('bubbles'));
   const w = text.length * 16 + 28;
   el('rect', { x: -w / 2, y: -18, width: w, height: 36, rx: 18 }, g); el('text', {}, g).textContent = text;
@@ -897,18 +898,18 @@ function svgPt(e) { const r = $('scene').getBoundingClientRect(); return [(e.cli
 /* ---------------- ⑤ 互動：點擊 ---------------- */
 let propT = 0;
 onAct($('auHit'), e => {
-  if (darkK < .5) { sparkle(800, 184, 8, 18); return; }
+  if (darkK < .5) { say(800, 160, '極光要等天黑才看得到喔'); return; }
   auClickT = 2.2; auClickX = e.clientX != null && e.clientX ? svgPt(e)[0] : 800;
   sfx(t => [74, 78, 81].forEach((n, i) => bell(hz(n), t + i * .18, 1.6, .03, sfxBus)));
 });
-onAct(plane, () => { propT = 3.2; sparkle(930, 384, 8, 18); sfx(t => { const o = actx.createOscillator(), g = actx.createGain(), f = actx.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.setValueAtTime(40, t); o.frequency.linearRampToValueAtTime(70, t + 1); f.type = 'lowpass'; f.frequency.value = 380; g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.05, t + .6); g.gain.setValueAtTime(.05, t + 2.4); g.gain.linearRampToValueAtTime(.0001, t + 3.2); o.connect(f); f.connect(g); g.connect(sfxBus); o.start(t); o.stop(t + 3.3); }); });
+onAct(plane, () => { propT = 3.2; say(930, 360, '叢林飛機：裝雪橇就能降在冰上'); sfx(t => { const o = actx.createOscillator(), g = actx.createGain(), f = actx.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.setValueAtTime(40, t); o.frequency.linearRampToValueAtTime(70, t + 1); f.type = 'lowpass'; f.frequency.value = 380; g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.05, t + .6); g.gain.setValueAtTime(.05, t + 2.4); g.gain.linearRampToValueAtTime(.0001, t + 3.2); o.connect(f); f.connect(g); g.connect(sfxBus); o.start(t); o.stop(t + 3.3); }); });
 boats.forEach(b => onAct(b.g, () => { b.smoke = 3; b.lit = !b.lit; winLights.filter(L => Math.abs(L.x - b.x) < 40 && !L.cabin).forEach(L => L.on = !L.on); applyTime(); sparkle(b.x, 364, 8, 18); sfx(t => tone(hz(81), t, .3, .03, sfxBus, 'triangle')); }));
 let fireT = 0;
 onAct(teepee, () => { fireT = 3; sparkle(1250, 440, 10, 26); sfx(t => { for (let i = 0; i < 8; i++) noiseBurst(t + i * .12 + Math.random() * .06, .04, .05, 2600); }); });
 let cabinSmoke = 0;
 onAct(cabin, () => { cabinSmoke = 3.5; winLights.filter(L => L.cabin).forEach(L => L.on = !L.on); applyTime(); sparkle(1420, 374, 8, 18); sfx(t => tone(hz(76), t, .4, .03, sfxBus, 'triangle')); });
-onAct(monument, () => { sparkle(150, 250, 10, 24); sfx(t => bell(hz(74), t, 1, .04, sfxBus)); });
-photogs.forEach(p => onAct(p.g, () => { p.t = 2.4; p.steam = 1.6; sparkle(p.x, p.y - 116, 8, 18); sfx(t => { noiseBurst(t, .04, .05, 3000, 'highpass'); noiseBurst(t + 1.6, .04, .05, 3000, 'highpass'); }); }));
+onAct(monument, () => { sparkle(150, 250, 10, 24); say(200, 200, '紀念開拓北方的叢林飛行員'); sfx(t => bell(hz(74), t, 1, .04, sfxBus)); });
+photogs.forEach(p => onAct(p.g, () => { p.t = 2.4; p.steam = 1.6; say(p.x, p.y - 140, '長曝光 15 秒…'); sfx(t => { noiseBurst(t, .04, .05, 3000, 'highpass'); noiseBurst(t + 1.6, .04, .05, 3000, 'highpass'); }); }));
 onAct(raven, () => { if (ravenS.fly > 0) return; ravenS.fly = 6; ravenS.vx = -160; sparkle(ravenS.x - 60, ravenS.y - 6, 8, 18); sfx(t => [0, .3].forEach(k => { const o = actx.createOscillator(), g = actx.createGain(), f = actx.createBiquadFilter(); o.type = 'square'; o.frequency.setValueAtTime(520, t + k); o.frequency.linearRampToValueAtTime(380, t + k + .18); f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = 2; g.gain.setValueAtTime(.0001, t + k); g.gain.linearRampToValueAtTime(.04, t + k + .02); g.gain.exponentialRampToValueAtTime(.0001, t + k + .22); o.connect(f); f.connect(g); g.connect(sfxBus); o.start(t + k); o.stop(t + k + .25); })); });
 function sendSled() { if (sledS.run) return; sledS.run = true; sledS.x = 1700; }
 onAct(sledHit, () => { sparkle(sledS.x + 120, 404, 8, 18); sfx(t => [0, .14].forEach(k => noiseBurst(t + k, .09, .06, 700))); });

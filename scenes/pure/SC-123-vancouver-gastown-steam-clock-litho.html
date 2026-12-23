@@ -1071,6 +1071,7 @@ function setAmbience() {
 
 /* ---------------- ⑤ 互動：小泡泡 ---------------- */
 function say(x, y, text, sec = 2.3) {
+  $('bubbles').querySelectorAll('.bubble').forEach(b => b.remove());   // 一次只留一句
   if (!isFinite(x) || !isFinite(y)) { x = 800; y = 200; }
   const g = el('g', { class: 'bubble', transform: `translate(${clamp(x, 140, 1460)} ${clamp(y, 34, 560)})` }, $('bubbles'));
   const w = text.length * 16 + 28;
@@ -1089,11 +1090,11 @@ onAct(clockHit, () => {
   if (show.on) { busyMsg(); return; }
   if (chimeCd > 0) return; chimeCd = 2.4;
   [4, 3, 1, 0].forEach((wi, k) => setTimeout(() => { WHIS[wi].toot = .42; }, k * 500));
-  sfx(t => quarterChime(t)); sparkle(CX, 84, 8, 18);
+  sfx(t => quarterChime(t)); say(CX, 60, pick(['嗚——四支小汽笛吹鐘聲', '它一直在冒蒸汽', '每 15 分鐘鳴笛一次', '1977 年做的蒸汽鐘']));
 });
 onAct(skyHit, () => sparkle(700, 94, 8, 18));
 onAct(mtnHit, () => sparkle(520, 144, 8, 18));
-onAct(bldHit, () => sparkle(760, 254, 8, 18));
+onAct(bldHit, () => say(760, 230, '蓋士鎮的紅磚老樓，是溫哥華最老的街區'));
 SHOPS.forEach(s => { if (s.hit) onAct(s.hit, () => { s.bell = 1.5; sfx(t => bell(hz(88), t, .8, .02, sfxBus)); sparkle(s.x, s.y + 24, 8, 18); }); });
 TREES.forEach(t => onAct(t.hit, () => { for (let i = 0; i < 8; i++) dropLeaf(t.x + rnd(-70, 70) * t.s, t.y - rnd(110, 200) * t.s, t.s); sparkle(t.x, t.y - 240 * t.s + 24, 8, 18); }));
 onAct(branchHit, () => { for (let i = 0; i < 7; i++) dropLeaf(rnd(20, 300), rnd(40, 130), 1.5); });
@@ -1101,7 +1102,7 @@ LAMPS.forEach(L => onAct(L.hit, () => { L.flick = 1.2; sparkle(L.x, Math.max(60,
 onAct(streetHit, () => sparkle(700, 464, 8, 18));
 BIRDS.forEach(b => onAct(b.hit, () => { if (b.fly) return; b.fly = .001; sfx(t => b.kind === 'crow' ? caw(t) : squawk(t)); }));
 CARS.forEach(c => onAct(c.hit, () => { sparkle(c.x, c.y - 70 * c.s + 24, 8, 18); sfx(t => noiseBurst(t, .6, .04, 160, 'lowpass')); }));
-WALKERS.forEach(w => onAct(w.hit, () => { if (w.stop > 0) return; w.stop = 3; w.photo = 1; sparkle(w.x, w.y - 124 * w.s + 24, 8, 18); }));
+WALKERS.forEach(w => onAct(w.hit, () => { if (w.stop > 0) return; w.stop = 3; w.photo = 1; say(w.x, w.y - 124 * w.s, pick(['拍一張蒸汽鐘！', '好冷，喝杯咖啡吧', '落葉好漂亮']), 1.6); }));
 // 控制列
 $('btnShow').addEventListener('click', () => { if (!show.on) startShow(); });
 function setWx(i) { wx = i; $('btnWeather').textContent = '天氣：' + WX[wx]; }

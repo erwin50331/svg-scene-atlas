@@ -1121,11 +1121,14 @@ function shootStar(x, y) {
   })();
 }
 function say(x, y, text, sec = 2.1) {
+  $('bubbles').querySelectorAll('.bubble').forEach(b => b.remove());   // 一次只留一句
   const g = el('g', { class: 'bubble', transform: `translate(${clamp(x, 140, 1460)} ${clamp(y, 34, 560)})` }, $('bubbles'));
   const w = text.length * 16 + 28;
   el('rect', { x: -w / 2, y: -18, width: w, height: 36, rx: 18 }, g); el('text', {}, g).textContent = text;
   setTimeout(() => g.remove(), sec * 1000);
 }
+const sayI = {};
+const nextLine = (k, arr) => { sayI[k] = ((sayI[k] ?? -1) + 1) % arr.length; return arr[sayI[k]]; };
 function onAct(node, fn) {
   node.addEventListener('click', e => { e.stopPropagation(); fn(e); });
   node.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn(e); } });
@@ -1136,20 +1139,20 @@ const svgPt = e => { const r = $('scene').getBoundingClientRect(); return e.clie
 /* ---------------- ⑤ 互動：點擊 ---------------- */
 let towerRing = 0, flagGust = 0, drumRoll = 0, teamStamp = { A: 0, B: 0, P: 0, C: 0 }, gFade = 1, leaveX = 0, leaveFade = 1;
 const chime = () => sfx(t => [77, 72, 65].forEach((n, i) => bell(hz(n), t + i * .6, 1.6, .03, sfxBus)));
-onAct(towerHit, () => { towerRing = 2; chime(); sparkle(TX, 84, 8, 18); });
-onAct(flagHit, () => { flagGust = 3; sfx(t => noiseBurst(t, .8, .03, 600)); sparkle(TX + 60, 84, 8, 18); });
+onAct(towerHit, () => { towerRing = 2; chime(); say(TX, 60, nextLine('tower', ['和平塔：1927 年完工，大約 92 公尺高', '塔裡有 53 口鐘的鐘琴'])); });
+onAct(flagHit, () => { flagGust = 3; sfx(t => noiseBurst(t, .8, .03, 600)); say(TX + 60, 60, nextLine('flag', ['楓葉國旗：1965 年開始使用'])); });
 [centreHit, centreHit2].forEach(h => onAct(h, () => { sparkle(h === centreHit ? 560 : 1040, 230, 10, 30); sfx(t => tone(hz(77), t, .8, .02, sfxBus)); }));
 onAct(westHit, () => sparkle(150, 144, 8, 18));
 onAct(eastHit, () => sparkle(1450, 164, 8, 18));
-onAct(guardHitA, () => { teamStamp.A = 1.2; sfx(stamp); sparkle(590, 354, 8, 18); });
-onAct(guardHitB, () => { teamStamp.B = 1.2; sfx(stamp); sparkle(1010, 424, 8, 18); });
+onAct(guardHitA, () => { teamStamp.A = 1.2; sfx(stamp); say(590, 330, nextLine('ga', ['總督步兵衛隊：紅帽羽在右側、鈕扣兩顆一組'])); });
+onAct(guardHitB, () => { teamStamp.B = 1.2; sfx(stamp); say(1010, 400, nextLine('gb', ['加拿大擲彈兵衛隊：白帽羽在左側、鈕扣單顆', '接班後去禮賓府與戰爭紀念碑站崗'])); });
 onAct(bandHit, () => { drumRoll = 1.4; sfx(t => { for (let i = 0; i < 14; i++) snare(t + i * .07, .03, sfxBus); bassDrum(t + 1, .08, sfxBus); }); sparkle(770, 324, 8, 18); });
 onAct(pipesHit, () => { teamStamp.P = 1.2; sfx(stamp); sparkle(440, 396, 8, 18); });
 onAct(colourHit, () => { teamStamp.C = 1.2; sfx(stamp); sparkle(980, 354, 8, 18); });
 [crowdHitL, crowdHitR].forEach(h => onAct(h, () => { crowd.forEach(p => { if ((p.x < 800) === (h === crowdHitL)) p.wave = 2; }); sparkle(h === crowdHitL ? 200 : 1400, 420, 8, 18); sfx(t => noiseBurst(t, .05, .05, 3600, 'highpass')); }));
 onAct(walkHit, e => { const p = svgPt(e) || [800, 340]; let best = walkers[0]; walkers.forEach(w => { if (Math.abs(w.x - p[0]) < Math.abs(best.x - p[0])) best = w; }); best.stop = 2.2; sparkle(best.x, 304, 8, 18); });
-onAct(mountieHit, () => { mountie.nod = 1.2; mountie.wave = 1.6; sfx(hoof); sparkle(1170, 444, 8, 18); });
-onAct(flameHit, () => { sparkle(FX, FY - 30, 12, 30); coins.forEach(c => c.__f = 1); sfx(t => { tone(hz(89), t, .3, .02, sfxBus); noiseBurst(t + .2, .25, .05, 1800); }); });
+onAct(mountieHit, () => { mountie.nod = 1.2; mountie.wave = 1.6; sfx(hoof); say(1170, 420, nextLine('mountie', ['皇家騎警：紅色禮服、寬邊帽', '這匹馬很溫馴'])); });
+onAct(flameHit, () => { sparkle(FX, FY - 30, 12, 30); coins.forEach(c => c.__f = 1); sfx(t => { tone(hz(89), t, .3, .02, sfxBus); noiseBurst(t + .2, .25, .05, 1800); }); say(FX, FY - 80, nextLine('flame', ['百年紀念之火：1967 年建國一百年時點燃', '池邊是十個省、三個地區的徽章'])); });
 onAct(lawnHit, () => sparkle(800, 404, 8, 18));
 onAct(skyHit, () => { if (darkK > .6) { shootStar(500 + Math.random() * 600, 50 + Math.random() * 70); return; } geese.on = 1; geese.x = 1700; sparkle(800, 134, 8, 18); sfx(t => [0, .4, .7, 1.2].forEach(k => { const o = actx.createOscillator(), g = actx.createGain(); o.type = 'square'; o.frequency.setValueAtTime(420, t + k); o.frequency.linearRampToValueAtTime(360, t + k + .14); g.gain.setValueAtTime(.0001, t + k); g.gain.linearRampToValueAtTime(.008, t + k + .02); g.gain.exponentialRampToValueAtTime(.0001, t + k + .16); o.connect(g); g.connect(sfxBus); o.start(t + k); o.stop(t + k + .2); })); });
 onAct(branchHit, () => { gust = 1.2; sfx(t => noiseBurst(t, .7, .03, 3000, 'highpass')); });

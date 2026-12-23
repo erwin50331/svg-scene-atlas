@@ -799,6 +799,7 @@ function setAmbience() {
 
 /* ---------------- ⑤ 互動：小泡泡 ---------------- */
 function say(x, y, text, sec = 2.3) {
+  $('bubbles').querySelectorAll('.bubble').forEach(b => b.remove());   // 一次只留一句
   if (!isFinite(x) || !isFinite(y)) { x = 800; y = 200; }
   const g = el('g', { class: 'bubble', transform: `translate(${clamp(x, 140, 1460)} ${clamp(y, 34, 560)})` }, $('bubbles'));
   const w = text.length * 16 + 28;
@@ -814,7 +815,7 @@ const busyMsg = () => say(800, 200, '表演進行中，等一下喔！');
 /* ---------------- ⑤ 互動：點擊 ---------------- */
 let beamPulse = 0, ravenK = 9, lizRun = 0, flashT = [];
 BEAMS.forEach((b, i) => onAct(b.hit, () => {
-  if (beamK < .15) { sparkle(800, 284, 8, 18); return; }
+  if (beamK < .15) { say(800, 260, darkK > .5 ? '晚上峽谷不開放' : '光束要中午前後才射得進來'); return; }
   beamPulse = 1.6; spawnSand(beamX(b, 0), 4, 0, 30, 24, .5); sparkle(beamX(b, 200), 224, 8, 18);
   sfx(t => [62, 69, 74].forEach((n, k) => bell(hz(n + 12), t + k * .14, 1.6, .016, sfxBus)));
 }));
@@ -829,9 +830,10 @@ visHit.forEach((hb, i) => onAct(hb, () => {
   p.upT = 2.4;
   const hx = p.x + 14 * p.s, hy = p.y - 62 * p.s;
   const fl = C(f1(hx), f1(hy), 26 * p.s, '', $('flashes'), { fill: 'url(#flashG)' }); fl.__t = 0; flashT.push(fl);
+  say(p.x, p.y - 100 * p.s, pick(['拍到了！', '好美的光', '岩壁像火焰', '抬頭看！']));
   sfx(t => { noiseBurst(t + .3, .04, .06, 3000, 'bandpass'); noiseBurst(t + .38, .05, .05, 2000, 'bandpass'); });
 }));
-const wallSay = () => { sfx(t => [57, 62, 65, 69].forEach((n, k) => bell(hz(n), t + k * .18, 1.8, .012, sfxBus))); };
+const wallSay = () => { say(800, 160, '山洪和風切出來的砂岩波紋'); sfx(t => [57, 62, 65, 69].forEach((n, k) => bell(hz(n), t + k * .18, 1.8, .012, sfxBus))); };
 onAct(wallHitL, () => { wallSay(); sparkle(180, 260, 10, 30); });
 onAct(wallHitR, () => { wallSay(); sparkle(1460, 260, 10, 30); });
 onAct(lizHit, () => { lizRun = 1.6; sparkle(lizX, lizY - 36, 8, 18); sfx(t => { for (let k = 0; k < 5; k++) noiseBurst(t + k * .06, .03, .03, 4000, 'highpass'); }); });
@@ -841,7 +843,7 @@ onAct(crackHit, () => {
 });
 onAct(floorHit, e => {
   const r = $('scene').getBoundingClientRect(), x = e.clientX ? (e.clientX - r.left) / r.width * 1600 : 800, y = e.clientY ? (e.clientY - r.top) / r.height * 600 : 560;
-  spawnSand(x, y, 0, -90, 16, 2.2); sparkle(x, y - 36, 8, 18);
+  spawnSand(x, y, 0, -90, 16, 2.2); say(x, y - 60, '細沙軟得像麵粉');
   sfx(t => noiseBurst(t, .35, .03, 1800, 'lowpass'));
 });
 onAct(deepHit, () => { sparkle(800, 354, 8, 18); sfx(t => [0, .5, 1, 1.5].forEach((q, k) => tone(hz(74), t + q, .9, .02 / (k + 1), sfxBus))); });

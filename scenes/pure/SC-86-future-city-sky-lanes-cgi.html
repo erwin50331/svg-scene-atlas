@@ -187,6 +187,7 @@ body>.wrap>.stage{width:100%!important;max-width:100%!important;margin:0!importa
       <radialGradient id="sunG"><stop offset="0" style="stop-color:var(--sun)"/><stop offset=".12" style="stop-color:var(--sun)"/><stop offset=".22" style="stop-color:var(--sun-glow)" stop-opacity=".55"/><stop offset="1" style="stop-color:var(--sun-glow)" stop-opacity="0"/></radialGradient>
       <radialGradient id="moonGlowG"><stop offset="0" style="stop-color:var(--moon)" stop-opacity=".45"/><stop offset="1" style="stop-color:var(--moon)" stop-opacity="0"/></radialGradient>
       <radialGradient id="cloudG" cx=".5" cy=".42" r=".55"><stop offset="0" style="stop-color:var(--cloud)"/><stop offset=".6" style="stop-color:var(--cloud)" stop-opacity=".92"/><stop offset="1" style="stop-color:var(--cloud-sh)" stop-opacity="0"/></radialGradient>
+      <linearGradient id="cloudLG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--cloud)"/><stop offset=".55" style="stop-color:var(--cloud)"/><stop offset="1" style="stop-color:var(--cloud-sh)"/></linearGradient>
       <radialGradient id="cloudShG" cx=".5" cy=".5" r=".5"><stop offset="0" style="stop-color:var(--cloud-sh)" stop-opacity=".9"/><stop offset="1" style="stop-color:var(--cloud-sh)" stop-opacity="0"/></radialGradient>
       <radialGradient id="fogG" cx=".5" cy=".5" r=".5"><stop offset="0" style="stop-color:var(--fog)" stop-opacity=".95"/><stop offset=".6" style="stop-color:var(--fog)" stop-opacity=".7"/><stop offset="1" style="stop-color:var(--fog)" stop-opacity="0"/></radialGradient>
       <linearGradient id="hazeG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--haze)" stop-opacity="0"/><stop offset=".7" style="stop-color:var(--haze)" stop-opacity=".85"/><stop offset="1" style="stop-color:var(--haze)"/></linearGradient>
@@ -254,7 +255,7 @@ body>.wrap>.stage{width:100%!important;max-width:100%!important;margin:0!importa
         <path d="M20 0l-9 40M90 70l-9 40M60 150l-9 40M118 20l-7 30" style="stroke:var(--rain);stroke-width:2" opacity=".5"/>
       </pattern>
       <!-- 鏡頭：暗角、顆粒 -->
-      <radialGradient id="vignG" cx=".5" cy=".5" r=".75"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".6"/></radialGradient>
+      <radialGradient id="vignG" cx=".5" cy=".5" r=".75"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></radialGradient>
       <filter id="grainF" x="0" y="0" width="100%" height="100%">
         <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="86" result="n"/>
         <feColorMatrix type="matrix" values="0 0 0 0 .5  0 0 0 0 .52  0 0 0 0 .58  0 0 0 1.6 -.55"/>
@@ -659,6 +660,22 @@ const NIGHT_GLOW = [];                       // 夜晚才亮的東西：[元素,
 const DAY_ONLY = [];                         // 白天才看得到的反光
 const TREES = [];
 
+// 雲的輪廓：一整朵，上緣鼓起幾團、底部平緩（以底邊中央為原點）；k 換不同的雲形
+const puffR = (i, k) => { const v = Math.sin((i + 1) * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
+function puffD(w, h, n, k) {
+  const ws = [0]; for (let i = 0; i < n; i++) ws.push(ws[i] + (i === 0 || i === n - 1 ? .55 : 1) * (.75 + puffR(i, k) * .6));
+  let px = -w / 2, py = 0, d = `M${px.toFixed(1)} 0`;
+  for (let i = 1; i <= n; i++) {
+    const t = ws[i] / ws[n], x = -w / 2 + w * t, y = i === n ? 0 : -h * .66 * Math.pow(Math.sin(Math.PI * t), .8) * (.72 + .5 * puffR(i + 20, k));
+    const r = Math.hypot(x - px, y - py) * .54;
+    d += `A${r.toFixed(1)} ${r.toFixed(1)} 0 0 1 ${x.toFixed(1)} ${y.toFixed(1)}`; px = x; py = y;
+  }
+  return d + `C${(w * .52).toFixed(1)} ${(h * .2).toFixed(1)} ${(w * .18).toFixed(1)} ${(h * .12).toFixed(1)} 0 ${(h * .1).toFixed(1)}S${(-w * .53).toFixed(1)} ${(h * .22).toFixed(1)} ${(-w / 2).toFixed(1)} 0Z`;
+}
+// 雲底的陰影：貼著底邊的一條起伏
+function puffShD(w, h) {
+  return `M${(-w / 2 + 3).toFixed(1)} 0Q${(-w * .36).toFixed(1)} ${(-h * .2).toFixed(1)} ${(-w * .2).toFixed(1)} ${(-h * .05).toFixed(1)}Q${(-w * .06).toFixed(1)} ${(-h * .26).toFixed(1)} ${(w * .1).toFixed(1)} ${(-h * .06).toFixed(1)}Q${(w * .26).toFixed(1)} ${(-h * .24).toFixed(1)} ${(w / 2 - 3).toFixed(1)} 0C${(w * .5).toFixed(1)} ${(h * .18).toFixed(1)} ${(w * .18).toFixed(1)} ${(h * .11).toFixed(1)} 0 ${(h * .09).toFixed(1)}S${(-w * .5).toFixed(1)} ${(h * .2).toFixed(1)} ${(-w / 2 + 3).toFixed(1)} 0Z`;
+}
 /* =========================================================
    ② 場景：天空（星星、月亮、太陽、雲、閃電）
    ========================================================= */
@@ -678,18 +695,17 @@ function drawSky() {
   // 閃電（雷陣雨時出現）
   sky.boltGlow = el('path', { style: S('bolt', 9) + CAP, opacity: 0, class: 'noHit' }, g);
   sky.bolt = el('path', { style: S('bolt', 2.4) + CAP, opacity: 0, class: 'noHit' }, g);
-  // 雲：一團團軟軟的雲（放射漸層疊起來，不用模糊濾鏡）
+  // 雲：一整朵的雲團，後面墊一層淡影，前面再疊一小團當受光面
   for (let i = 0; i < 13; i++) {
     const c = { x: srand(-200, 1800), y: srand(40, 250), s: srand(.6, 1.5), k: i / 13 * .92, sp: srand(6, 14) };
     c.g = el('g', { class: 'noHit', opacity: 0 }, g);
-    el('ellipse', { cx: 0, cy: 22, rx: 150, ry: 26, fill: 'url(#cloudShG)' }, c.g);
-    const n = 4 + Math.floor(srand(0, 3));
-    for (let j = 0; j < n; j++) {
-      const px = (j - (n - 1) / 2) * srand(36, 50), r = srand(34, 58) * (1 - Math.abs(j - (n - 1) / 2) / n * .6);
-      el('ellipse', { cx: f1(px), cy: f1(-r * .3 + srand(-6, 6)), rx: f1(r * 1.25), ry: f1(r), fill: 'url(#cloudG)' }, c.g);
-    }
+    const w = 210 + puffR(i, 3) * 110, h = 74 + puffR(i, 4) * 26;
+    el('ellipse', { cx: 0, cy: 12, rx: f1(w * .6), ry: 24, fill: 'url(#cloudShG)' }, c.g);
+    el('path', { d: puffD(w, h, 6 + i % 3, i), fill: 'url(#cloudLG)' }, c.g);
+    el('path', { d: puffD(w * .5, h * .5, 4, i + 30), fill: 'url(#cloudLG)', opacity: .8, transform: `translate(${f1((puffR(i, 5) - .5) * w * .35)} ${f1(-h * .02)})` }, c.g);
     sky.clouds.push(c);
   }
+  seed = 818261063;   // 固定後面物件的亂數順序，城市的樣子不變
 }
 
 /* =========================================================
