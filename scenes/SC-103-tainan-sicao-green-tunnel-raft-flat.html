@@ -780,21 +780,6 @@ function setAmbience() {
 }
 
 /* ---------------- ⑤ 互動：小泡泡 ---------------- */
-// 點到東西的回應：散開一圈小星光，不冒說明文字
-function starPop(x, y) {
-  x = Math.max(30, Math.min(1570, x)); y = Math.max(34, Math.min(570, y + 22));
-  const g = el('g', { 'pointer-events': 'none', transform: `translate(${x} ${y})` }, $('bubbles'));
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  for (let i = 0; i < 9; i++) {
-    const a = Math.PI * 2 * i / 9 + .3, r = i % 2 ? 22 : 34, s = i % 2 ? .7 : 1.1;
-    const p = el('path', { d: 'M0 -8L1.9 -1.9L8 0L1.9 1.9L0 8L-1.9 1.9L-8 0L-1.9 -1.9Z', style: 'fill:#ffd257;stroke:none;stroke-width:1.2' }, g);
-    const at = (d, z) => `translate(${(Math.cos(a) * d).toFixed(1)}px, ${(Math.sin(a) * d).toFixed(1)}px) scale(${z})`;
-    p.animate(still ? [{ transform: at(r, s), opacity: 0 }, { transform: at(r, s), opacity: 1 }, { transform: at(r, s), opacity: 0 }]
-      : [{ transform: at(4, .2), opacity: 0 }, { transform: at(r * .8, s), opacity: 1, offset: .4 }, { transform: at(r * 1.25, .2), opacity: 0 }],
-      { duration: 850, delay: still ? 0 : i * 22, easing: 'ease-out', fill: 'both' });
-  }
-  setTimeout(() => g.remove(), 1200);
-}
 function say(x, y, text, sec = 1.9) {
   const g = el('g', { class: 'bubble', transform: `translate(${clamp(x, 140, 1460)} ${clamp(y, 30, 560)})` }, $('bubbles'));
   const w = text.length * 16 + 28;
@@ -809,14 +794,14 @@ const busyMsg = () => say(800, 200, '陽光正灑進隧道，等一下喔！');
 
 /* ---------------- ⑤ 互動：點擊 ---------------- */
 let birdsF = [];
-onAct(raft, () => { if (raftK < .5 && !show.on) return; RAFT.wave = 2.6; const s = raftS(RAFT.p); starPop(VX + RAFT.dir * -70 * s, wy(s) - 110 * s * .75 - 20); sfx(t => [69, 73, 76].forEach((n, i) => tone(hz(n), t + i * .1, .3, .02, sfxBus, 'triangle'))); });
-onAct(egret, () => { if (EG.fly > 0) return; EG.tx = EG.x > 1400 ? 1300 + Math.random() * 40 : 1450 + Math.random() * 60; EG.fly = 1; starPop(EG.x, 410); sfx(t => noiseBurst(t, .5, .03, 1400)); });
-onAct(kf, () => { if (KF.t >= 0) return; KF.t = 0; starPop(1130, 150); });
-onAct(heron, () => { starPop(536, 360); heronT = 2; sfx(t => tone(hz(60), t, .12, .02, sfxBus, 'square')); });
-[crabHitL, crabHitR].forEach((hit, i) => onAct(hit, () => { crabs.filter(c => (c.x < 800) === (i === 0)).forEach(c => c.hide = 2.2 + Math.random() * .8); starPop(i ? 1450 : 160, 490); sfx(t => [0, .06, .12].forEach(k => noiseBurst(t + k, .03, .03, 3000))); }));
-skippers.forEach(s => onAct(s.g, () => { if (s.hop > 0) return; s.hop = 1; s.tx = s.x + s.sd * (30 + Math.random() * 24) * (Math.abs(s.x - 800) > 700 || (s.x > 260 && s.x < 800) || (s.x < 1340 && s.x > 800) ? -1 : 1); starPop(s.x, s.y - 40); sfx(t => noiseBurst(t, .06, .04, 1200)); }));
+onAct(raft, () => { if (raftK < .5 && !show.on) return; RAFT.wave = 2.6; const s = raftS(RAFT.p); say(VX + RAFT.dir * -70 * s, wy(s) - 110 * s * .75 - 20, '乘客跟你揮手'); sfx(t => [69, 73, 76].forEach((n, i) => tone(hz(n), t + i * .1, .3, .02, sfxBus, 'triangle'))); });
+onAct(egret, () => { if (EG.fly > 0) return; EG.tx = EG.x > 1400 ? 1300 + Math.random() * 40 : 1450 + Math.random() * 60; EG.fly = 1; say(EG.x, 410, '白鷺鷥換個地方站'); sfx(t => noiseBurst(t, .5, .03, 1400)); });
+onAct(kf, () => { if (KF.t >= 0) return; KF.t = 0; say(1130, 150, '翠鳥俯衝抓魚！'); });
+onAct(heron, () => { say(536, 360, darkK > .5 ? '夜鷺出來抓魚了' : '夜鷺白天在打瞌睡'); heronT = 2; sfx(t => tone(hz(60), t, .12, .02, sfxBus, 'square')); });
+[crabHitL, crabHitR].forEach((hit, i) => onAct(hit, () => { crabs.filter(c => (c.x < 800) === (i === 0)).forEach(c => c.hide = 2.2 + Math.random() * .8); say(i ? 1450 : 160, 490, '招潮蟹躲進洞裡'); sfx(t => [0, .06, .12].forEach(k => noiseBurst(t + k, .03, .03, 3000))); }));
+skippers.forEach(s => onAct(s.g, () => { if (s.hop > 0) return; s.hop = 1; s.tx = s.x + s.sd * (30 + Math.random() * 24) * (Math.abs(s.x - 800) > 700 || (s.x > 260 && s.x < 800) || (s.x < 1340 && s.x > 800) ? -1 : 1); say(s.x, s.y - 40, '彈塗魚跳一下'); sfx(t => noiseBurst(t, .06, .04, 1200)); }));
 onAct(waterHit, e => { const r = $('scene').getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 1600, y = Math.max(340, (e.clientY - r.top) / r.height * 600); if (!e.clientX) { fishJump(800, 480, 1.2); return; } fishJump(x, y, (y - VY) / CAM); });
-onAct(openHit, () => { beamBoost = Math.max(beamBoost, 4); starPop(800, 170); sfx(t => [69, 76, 81].forEach((n, i) => bell(hz(n), t + i * .14, 1.2, .016, sfxBus))); });
+onAct(openHit, () => { beamBoost = Math.max(beamBoost, 4); say(800, 170, darkK > .6 ? '月光照進隧道' : '陽光灑進來'); sfx(t => [69, 76, 81].forEach((n, i) => bell(hz(n), t + i * .14, 1.2, .016, sfxBus))); });
 let heronT = 0;
 // 控制列
 $('btnShow').addEventListener('click', () => { if (!show.on) startShow(); });

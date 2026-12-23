@@ -812,7 +812,7 @@ function drawPalmIsland() {
   fr.forEach(([sx, sy, ex, ey], i) => { for (let k = 1; k < 4; k++) { const wl = el('circle', { cx: f1(lerp(sx, ex, k / 4)), cy: f1(lerp(sy, ey, k / 4) - 2), r: 1.2, fill: '#ffe2a0', opacity: 0 }, LG.winLights); winGlows.push({ el: wl, k: srand(.4, .9) }); } });
   // 單軌小電車
   monoTrain = el('rect', { x: -3, y: -5, width: 5, height: 10, rx: 2, fill: '#fbf8f0', stroke: '#3a7ac8', 'stroke-width': 1 }, g);
-  g.setAttribute('class', 'clickable'); g.setAttribute('tabindex', 0); g.setAttribute('role', 'button'); g.setAttribute('aria-label', '朱美拉棕櫚島：點一下冒出星光');
+  g.setAttribute('class', 'clickable'); g.setAttribute('tabindex', 0); g.setAttribute('role', 'button'); g.setAttribute('aria-label', '朱美拉棕櫚島：點一下看小知識');
 }
 
 /* ---------------- ② 場景：帆船飯店（人工島、弧形橋、白色風帆、外骨架、桅杆、直升機坪、高空餐廳） ---------------- */
@@ -1483,7 +1483,7 @@ function addClimber(s) {
   const o = randomLook(); o.acc = 'tube'; o.shoe = '';
   const c = Object.assign(makeFigure(o), { s, v: 0, ph: srand(0, 4), hidden: 0, wait: 0, y: 0 });
   $('towerActors').appendChild(c.g); climbers.push(c);
-  onAct(c.g, () => { c.hop = 1; sfx(t => tok(t, 760)); starPop(c.x, c.y - 70); });
+  onAct(c.g, () => { c.hop = 1; sfx(t => tok(t, 760)); say(c.x, c.y - 70, pick(['排隊中，好期待！', '上面好高喔', '我要挑藍色那條', '準備好泳圈了']), 1.6); });
   return c;
 }
 function refreshLook(c) {
@@ -1619,7 +1619,7 @@ function buildSwimmers() {
     g.innerHTML = swimmerSVG(o, tube);
     const s = { g, o, x, y, vx: srand(-6, 6), vy: srand(-3, 3), ph: srand(0, 6), dir: srand() < .5 ? -1 : 1, hop: 0, kid: i % 4 === 3 };
     swimmers.push(s);
-    onAct(g, () => { s.hop = 1; splash(s.x, s.y, .6); sfx(t => splashSound(t, .5)); starPop(s.x, s.y - 50); });
+    onAct(g, () => { s.hop = 1; splash(s.x, s.y, .6); sfx(t => splashSound(t, .5)); say(s.x, s.y - 50, pick(['水好涼！', '等大浪來～', '浪來了再跳起來', '杜拜夏天就是要泡水']), 1.6); });
   });
 }
 let waveA = 1.2, wavePhase = 0, waveSpeed = 14, bandY = [];
@@ -1660,13 +1660,13 @@ function buildKids() {
     const o = randomLook(true);
     const k = Object.assign(makeFigure(o), { x, y, dir: d, role, ph: srand(0, 6), hop: 0, x0: x, gun: role === 'gun' ? cannons[i] : null });
     $('playActors').appendChild(k.g); kids.push(k);
-    onAct(k.g, () => { k.hop = 1; sfx(t => tok(t, 880)); starPop(k.x, k.y - 52); });
+    onAct(k.g, () => { k.hop = 1; sfx(t => tok(t, 880)); say(k.x, k.y - 52, pick(['看我的水槍！', '大水桶快倒了！', '再一次！', '好好玩～']), 1.6); });
   });
   // 在戲水區邊拍照的家長
   const o = randomLook(); o.kind = 'tee'; o.acc = 'phone';
   const p = Object.assign(makeFigure(o), { x: 286, y: 478, dir: -1, role: 'parent', ph: 0, hop: 0 });
   $('frontActors').appendChild(p.g); kids.push(p);
-  onAct(p.g, () => { p.hop = 1; sfx(t => shutter(t)); starPop(p.x, p.y - 72); });
+  onAct(p.g, () => { p.hop = 1; sfx(t => shutter(t)); say(p.x, p.y - 72, pick(['寶貝看這邊！', '拍到大水桶倒水了']), 1.6); });
 }
 function stepKids(dt) {
   kids.forEach(k => {
@@ -1695,13 +1695,14 @@ function stepKids(dt) {
 const LANES = [{ y: 518, dir: -1, s: .86 }, { y: 548, dir: 1, s: .96 }];
 const SPAN = 1840, X0W = -120;
 const walkers = [];
+const GREET = ['Marhaba！你好！', '先去哪一條滑道？', '好熱，快去泡水', '帆船飯店好近喔', '等一下吃冰淇淋', '要擦防曬喔', '造浪池好像要開浪了'];
 function addWalker(laneIdx, x) {
   const L = LANES[laneIdx], o = randomLook(srand() < .25);
   o.acc = spick(['tube', 'towel', 'ice', 'karak', 'phone', 'ball', '', 'tube']);
   const kid = o.hat === 'swimcap' && srand() < .5;
   const w = Object.assign(makeFigure(o), { y: L.y, lane: laneIdx, dir: L.dir, s: L.s * (kid ? .72 : 1), x, base: srand(24, 36), v: 0, ph: srand(0, 4), wave: 0, hop: 0 });
   $('frontActors').appendChild(w.g); walkers.push(w);
-  onAct(w.g, () => { w.hop = 1; w.wave = 1.2; sfx(t => tok(t, 700)); starPop(w.x, w.y - 80 * w.s); });
+  onAct(w.g, () => { w.hop = 1; w.wave = 1.2; sfx(t => tok(t, 700)); say(w.x, w.y - 80 * w.s, pick(GREET), 1.8); });
 }
 function laneGap(a, b) { const d = (b.x - a.x) * a.dir; return ((d % SPAN) + SPAN) % SPAN; }
 function stepWalkers(dt) {
@@ -1747,7 +1748,7 @@ function buildStatics() {
   sunbather = { g: el('g', { class: 'clickable' }, $('props')), sit: 0 };
   sunbather.g.innerHTML = bodySVG(so);
   sunbather.g.setAttribute('transform', 'translate(1300 482) rotate(-8) scale(-.62 .62)');
-  onAct(sunbather.g, () => { sunbather.sit = 2.5; sfx(t => tok(t, 520)); starPop(1300, 440); });
+  onAct(sunbather.g, () => { sunbather.sit = 2.5; sfx(t => tok(t, 520)); say(1300, 440, pick(['曬太陽中，請勿打擾～', '這裡看帆船飯店最漂亮', '要不要一起擦防曬？']), 1.8); });
 }
 function stepStatics(dt) {
   [guard, vendor].forEach(a => {
@@ -1771,7 +1772,7 @@ function buildFloaters() {
     g.innerHTML = swimmerSVG(o, spick(TB));
     const f = { g, x, v: 0, base: srand(16, 24), ph: srand(0, 6), spin: 0, hop: 0 };
     floaters.push(f);
-    onAct(g, () => { f.spin = 1; f.hop = 1; splash(f.x, RIVER.y, .5); sfx(t => splashSound(t, .45)); starPop(f.x, RIVER.y - 70); });
+    onAct(g, () => { f.spin = 1; f.hop = 1; splash(f.x, RIVER.y, .5); sfx(t => splashSound(t, .45)); say(f.x, RIVER.y - 70, pick(['漂漂河好舒服～', '躺著就能逛完一圈', '轉圈圈！']), 1.6); });
   });
 }
 function stepFloaters(dt) {
@@ -1811,8 +1812,8 @@ function buildBoats() {
     boats.push(b);
     onAct(g, () => {
       b.boost = 2;
-      if (kind === 'dhow') { sfx(t => creak(t)); starPop(b.x, b.y - 50); }
-      else { sfx(t => jetski(t)); starPop(b.x, b.y - 30); }
+      if (kind === 'dhow') { sfx(t => creak(t)); say(b.x, b.y - 50, pick(['傳統單桅帆船，波斯灣的老朋友', '三角帆吃滿了風']), 1.8); }
+      else { sfx(t => jetski(t)); say(b.x, b.y - 30, '水上摩托車衝浪去！', 1.4); }
     });
   };
   // 各自在一段海面來回，不穿過棕櫚島的樹幹
@@ -2382,22 +2383,23 @@ function showStep(dt) {
   const t = show.t, d = show.dur;
   setCine(smooth(0, 2.6, t) * (1 - smooth(d - 2.8, d, t)), show.on === 'wave' ? 1020 : 1100, show.on === 'wave' ? 420 : 260);   // 表演氛圍：緩緩淡入淡出（不用寬銀幕黑邊）
   if (show.on === 'wave') {
-    cue('c3', .1, () => say(1020, 300, '3…', .9));
+    cue('c3', .1, () => say(1020, 300, '大浪要來囉！3…', 1));
     cue('c2', 1.0, () => say(1020, 300, '2…', .9));
     cue('c1', 1.9, () => say(1020, 300, '1…', .9));
-    cue('go', 3.7, () => { sfx(tt => waveRumble(tt, .8)); guard.wave = 2; });
+    cue('go', 3.7, () => { say(1020, 300, '開浪！', 1.2); sfx(tt => waveRumble(tt, .8)); guard.wave = 2; });
     cue('rA', 5, () => spawnRider('A'));
     cue('rC', 6.4, () => spawnRider('C'));
     cue('rB', 8, () => spawnRider('B'));
     cue('w2', 9.2, () => sfx(tt => waveRumble(tt, 1)));
     cue('bk', 11, () => { bucket.pour = 0; tipBucket(); });
     cue('w3', 14.4, () => sfx(tt => waveRumble(tt, 1)));
-    cue('ap', 18.6, () => { sfx(tt => applause(tt, 3, 1)); });
+    cue('ap', 18.6, () => { sfx(tt => applause(tt, 3, 1)); say(1020, 300, pick(['太過癮了！', '再來一次！']), 1.6); });
   } else if (show.on === 'party') {
     const bar = Math.floor((t - 8 * BEAT) / (4 * BEAT));
     if (t < 8 * BEAT) { burjShowCol = BURJ_COLS[0]; burjPulse = .3 + .3 * Math.sin(t * 6); }
     else if (t < 40 * BEAT) { burjShowCol = BURJ_COLS[1 + (bar % 5)]; const bt = ((t / BEAT) % 1); burjPulse = .9 - bt * .4; }
     else { burjShowCol = BURJ_COLS[0]; burjPulse = .5 + .5 * (frame % 2); }
+    cue('hi', .2, () => say(1100, 300, '夜光滑水派對開始！', 1.6));
     [[3.7, 'A'], [5.4, 'B'], [7, 'C'], [9.2, 'A'], [11, 'B'], [12.8, 'C'], [14.6, 'A'], [16.2, 'B']].forEach(([at, k], i) => cue('r' + i, at, () => spawnRider(k, null, true)));
     // 落水池噴出彩色水柱（跟著節拍）
     if (t > 8 * BEAT && t < 40 * BEAT && !reduced) {
@@ -2521,21 +2523,6 @@ function step(dt) {
 
 /* ---------------- ⑤ 互動：對話泡泡 ---------------- */
 const bubbles = [];
-// 點到東西的回應：散開一圈小星光，不冒說明文字
-function starPop(x, y) {
-  x = Math.max(30, Math.min(1570, x)); y = Math.max(34, Math.min(570, y + 22));
-  const g = el('g', { 'pointer-events': 'none', transform: `translate(${x} ${y})` }, $('bubbles'));
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  for (let i = 0; i < 9; i++) {
-    const a = Math.PI * 2 * i / 9 + .3, r = i % 2 ? 22 : 34, s = i % 2 ? .7 : 1.1;
-    const p = el('path', { d: 'M0 -8L1.9 -1.9L8 0L1.9 1.9L0 8L-1.9 1.9L-8 0L-1.9 -1.9Z', style: 'fill:#ffd257;stroke:none;stroke-width:1.2' }, g);
-    const at = (d, z) => `translate(${(Math.cos(a) * d).toFixed(1)}px, ${(Math.sin(a) * d).toFixed(1)}px) scale(${z})`;
-    p.animate(still ? [{ transform: at(r, s), opacity: 0 }, { transform: at(r, s), opacity: 1 }, { transform: at(r, s), opacity: 0 }]
-      : [{ transform: at(4, .2), opacity: 0 }, { transform: at(r * .8, s), opacity: 1, offset: .4 }, { transform: at(r * 1.25, .2), opacity: 0 }],
-      { duration: 850, delay: still ? 0 : i * 22, easing: 'ease-out', fill: 'both' });
-  }
-  setTimeout(() => g.remove(), 1200);
-}
 function say(x, y, text, dur = 1.6) {
   const g = el('g', { class: 'bubble' }, $('bubbles'));
   const w = Math.min(560, [...text].reduce((s, ch) => s + (ch.charCodeAt(0) > 255 ? 15 : 8.4), 0) + 30);
@@ -2601,24 +2588,24 @@ svg.addEventListener('pointerleave', () => { mouse.in = false; });
 onAct($('sun'), () => { T.auto = false; syncAuto(); goTo(21 / 24); });
 onAct($('moon'), () => { T.auto = false; syncAuto(); goTo(11 / 24); });
 ['A', 'B', 'C'].forEach(k => onAct(SL[k].hit, () => {
-  if (spawnRider(k, null, show.on === 'party' || night > .6)) starPop(k === 'C' ? 420 : k === 'A' ? 680 : 550, 70);
+  if (spawnRider(k, null, show.on === 'party' || night > .6)) say(k === 'C' ? 420 : k === 'A' ? 680 : 550, 70, pick([SL[k].name + '，衝啊！', '出發！', '抓緊泳圈！']), 1.4);
   else say(550, 70, '前一位還在滑，稍等一下喔', 1.4);
 }));
-onAct(bucketG, () => { if (tipBucket()) starPop(150, 110); else say(150, 110, '水桶正在倒水！', 1.2); });
+onAct(bucketG, () => { if (tipBucket()) say(150, 110, pick(['嘩啦——！', '大水桶倒水囉！']), 1.4); else say(150, 110, '水桶正在倒水！', 1.2); });
 onAct($('wavePoolHit'), e => { const p = svgPoint(e); splash(p.x, p.y, .7); ripple(p.x, p.y); waveKick = 1; sfx(t => splashSound(t, .6)); });
 onAct($('splashHit'), e => { const p = svgPoint(e); splash(p.x, p.y, .7); sfx(t => splashSound(t, .6)); });
 onAct($('burj'), () => {
   burjI = (burjI + 1) % BURJ_COLS.length; burjTimer = 0;
   for (let i = 0; i < 6; i++) sparkle(rand(1260, 1350), rand(90, 320));
   sfx(t => chime(t));
-  starPop(1290, 60);
+  say(1290, 60, night > .5 ? pick(['帆船飯店的外牆夜裡會換顏色', '白色風帆亮起來了']) : pick(['帆船飯店，蓋在人工島上', '高 321 公尺，像鼓滿風的帆']), 2.2);
 });
-onAct($('palmIsland'), () => { for (let i = 0; i < 6; i++) sparkle(rand(800, 1120), rand(230, 300)); sfx(t => chime(t)); starPop(PALM.cx, 190); });
-onAct(heliHit, () => { if (helicopterLand()) starPop(helipad.x, 60); });
-onAct($('jbh'), () => { jbhSpark = 1.5; sfx(t => chime(t)); starPop(1500, 150); });
-onAct(kiosk, () => { vendor.hop = 1; vendor.wave = 1; sfx(t => chime(t)); starPop(1314, 360); });
-onAct(guardTower, () => { guard.wave = 1.5; guard.hop = 1; sfx(t => whistle(t)); starPop(1232, 350); });
-onAct(tubeRack, () => { sfx(t => tok(t, 600)); starPop(689, 380); });
+onAct($('palmIsland'), () => { for (let i = 0; i < 6; i++) sparkle(rand(800, 1120), rand(230, 300)); sfx(t => chime(t)); say(PALM.cx, 190, pick(['棕櫚島，填海造出的人工島', '樹幹上跑著單軌電車', '從空中看，才看得出完整的棕櫚樹']), 2.2); });
+onAct(heliHit, () => { if (helicopterLand()) say(helipad.x, 60, '直升機要降落在帆船飯店的停機坪', 2); });
+onAct($('jbh'), () => { jbhSpark = 1.5; sfx(t => chime(t)); say(1500, 150, '旁邊這棟是波浪造型的海灘飯店', 1.8); });
+onAct(kiosk, () => { vendor.hop = 1; vendor.wave = 1; sfx(t => chime(t)); say(1314, 360, pick(['冰淇淋一支，粉紅莓果口味！', '卡拉克奶茶來囉，香料加很多', '天氣熱，來杯冰飲吧']), 1.8); });
+onAct(guardTower, () => { guard.wave = 1.5; guard.hop = 1; sfx(t => whistle(t)); say(1232, 350, pick(['池邊請用走的，不要跑！', '大浪時請抓好泳圈', '記得補擦防曬！']), 1.8); });
+onAct(tubeRack, () => { sfx(t => tok(t, 600)); say(689, 380, pick(['泳圈自由拿，滑完記得放回來', '紅黃藍綠粉，你要哪個顏色？']), 1.6); });
 $('skyHit').addEventListener('click', e => {
   userGesture = true; ensureAudio();
   if (night > .5) seaplane();

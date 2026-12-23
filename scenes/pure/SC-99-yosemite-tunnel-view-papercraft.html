@@ -888,7 +888,7 @@ function drawCathedral() {
   // 新娘面紗瀑布：白色紙條一層層疊成的水簾，從懸谷缺口落下，風吹時整條往旁邊飄
   const b = $('bridal');
   const fg = el('g', {}, b);
-  hit(fg, '新娘面紗瀑布：落差約 188 公尺');
+  hit(fg, '新娘面紗瀑布，188 公尺');
   fg.id = 'fallHit';
   el('rect', { x: 1170, y: 256, width: 46, height: 150, fill: 'transparent' }, fg);
   fall.g = el('g', {}, fg);
@@ -917,7 +917,7 @@ const horse = { amt: 0, fire: 0 };
 function drawElCap() {
   const g = $('elcap');
   const c = el('g', {}, g);
-  hit(c, '酋長岩：從谷底拔起約 900 公尺的花崗岩巨壁');
+  hit(c, '酋長岩，約 900 公尺高');
   c.id = 'capHit';
   // 岩壁：底色紙板 → 受光面 → 一縱條一縱條的暖色與淡紫色帶 → 深色水痕 → 右邊「鼻子」稜線後的背光面
   let s = `<path d="${poly(ELCAP)}" ${F('gr')}/>`;
@@ -1673,7 +1673,7 @@ function startFire() {
   const h0 = T.t * 24; show.h0 = h0 >= 12 && h0 < 17.6 ? h0 : 17.2; T.target = null;
   if (reduced) { show.t = 10; T.t = 18.4 / 24; applyTime(true); setTimeout(() => { if (show.on === 'fire') { endShow(); renderStill(); } }, 21500); }
   if (audioOK()) { const t = actx.currentTime + .4; fireMusic(t); OUT = musNode; [6, 7.2, 9.4, 10.1, 12.6, 14, 15.5].forEach(d => shutter(t + d)); OUT = null; duckSfx(23); }
-  
+  say(450, 330, '二月的黃昏，等火瀑出現……', 2.2);
 }
 function startStars() {
   if (show.on) { busy(); return; }
@@ -1702,6 +1702,8 @@ function updateShow(dt) {
     // 時間從黃昏前慢慢走到日落後
     if (!reduced) T.t = (lerp(show.h0, 18.3, smooth(0, 3, t)) + .8 * smooth(3, d, t)) / 24;
     horse.fire = smooth(3.5, 8, t) * (1 - smooth(15, 19.5, t));
+    if (t > 7 && !show.said) { show.said = 1; say(560, 180, '看！火瀑出現了！', 2.4); }
+    if (t > 12 && show.said === 1) { show.said = 2; say(300, 410, '像熔岩一樣從岩壁流下來', 2.4); }
     // 攝影師一起按快門
     watchers.forEach((w, i) => { if (w.kind === 'photo' && Math.random() < dt * (t > 6 && t < 16 ? .8 : 0)) w.flash = .2; if (w.kind === 'phone') { w.p.armL.setAttribute('d', 'M-6 -38L-2 -52'); } });
   } else {
@@ -1710,6 +1712,8 @@ function updateShow(dt) {
     climbers.extra.forEach((l, i) => { const on = smooth(2.5 + i * .9, 3.2 + i * .9, t); const blink = t > 13.4 && t < 16.4 ? (Math.floor((t - 13.4) * 3 + i) % 2 ? .25 : 1) : 1; l.setAttribute('opacity', f1(on * blink * (1 - smooth(d - 1.5, d, t)))); });
     // 遊客對岩壁閃頭燈（10–13 秒），攀岩者閃回來（13.4–16.4 秒）
     watchers.forEach((w, i) => { const on = smooth(8.5, 9.5, t) * (1 - smooth(d - 1.5, d, t)); const blink = t > 10 && t < 13 ? (Math.floor((t - 10) * 3) % 2 ? .2 : 1) : 1; w.p.lamp.setAttribute('opacity', f1(on * blink * .9)); });
+    if (t > 9.5 && !show.said) { show.said = 1; say(560, 380, '一起閃燈跟攀岩者打招呼！', 2.2); }
+    if (t > 13.6 && show.said === 1) { show.said = 2; say(410, 140, '岩壁上閃回來了！', 2.2); }
     const metT = [5.5, 9, 12.2, 15.6, 17.8];
     if (show.met < metT.length && t > metT[show.met]) { meteor(rand(400, 1200), rand(30, 120)); show.met++; }
   }
@@ -1936,21 +1940,6 @@ function updateCars(dt) {
 }
 
 /* ---------------- ⑤ 互動：對話泡泡 ---------------- */
-// 點到東西的回應：散開一圈小星光，不冒說明文字
-function starPop(x, y) {
-  x = Math.max(30, Math.min(1570, x)); y = Math.max(34, Math.min(570, y + 22));
-  const g = el('g', { 'pointer-events': 'none', transform: `translate(${x} ${y})` }, $('bubbles'));
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  for (let i = 0; i < 9; i++) {
-    const a = Math.PI * 2 * i / 9 + .3, r = i % 2 ? 22 : 34, s = i % 2 ? .7 : 1.1;
-    const p = el('path', { d: 'M0 -8L1.9 -1.9L8 0L1.9 1.9L0 8L-1.9 1.9L-8 0L-1.9 -1.9Z', style: 'fill:#ffd257;stroke:none;stroke-width:1.2' }, g);
-    const at = (d, z) => `translate(${(Math.cos(a) * d).toFixed(1)}px, ${(Math.sin(a) * d).toFixed(1)}px) scale(${z})`;
-    p.animate(still ? [{ transform: at(r, s), opacity: 0 }, { transform: at(r, s), opacity: 1 }, { transform: at(r, s), opacity: 0 }]
-      : [{ transform: at(4, .2), opacity: 0 }, { transform: at(r * .8, s), opacity: 1, offset: .4 }, { transform: at(r * 1.25, .2), opacity: 0 }],
-      { duration: 850, delay: still ? 0 : i * 22, easing: 'ease-out', fill: 'both' });
-  }
-  setTimeout(() => g.remove(), 1200);
-}
 function say(x, y, text, dur = 1.6) {
   const g = el('g', { class: 'bubble' }, $('bubbles'));
   const inner = el('g', { class: 'pop', style: `--dur:${dur}s` }, g);
@@ -1963,6 +1952,8 @@ function say(x, y, text, dur = 1.6) {
   g.setAttribute('transform', `translate(${f1(x)} ${f1(y)})`);
   setTimeout(() => g.remove(), dur * 1000);
 }
+const sayI = {};
+const nextLine = (k, arr) => { sayI[k] = ((sayI[k] ?? -1) + 1) % arr.length; return arr[sayI[k]]; };
 
 /* =========================================================
    ⑤ 聲音：背景鳥叫與夜裡的蟲鳴（2026-11-24 新增，寫法同 SC-98 亞馬遜）
@@ -2083,67 +2074,68 @@ onAct($('skyHit'), e => {
   if (night > .55) { meteor(clamp(p.x - 100, 100, 1300), clamp(p.y, 20, 110)); sfx(t => glock(t, hz(88), .03)); return; }
   hawk.dive = 1.6;
   sfx(hawkCry);
-  starPop(720, 200);
+  say(720, 200, nextLine('hawk', ['紅尾鵟在山谷上空盤旋', '牠在找草地上的老鼠', '翅膀張開超過一公尺']), 1.8);
 });
 onAct($('capHit'), () => {
   sfx(t => [62, 66, 69, 74].forEach((n, i) => glock(t + i * .12, hz(n + 12), .03)));
-  starPop(250, 160);
+  say(250, 160, nextLine('cap', ['酋長岩，約 900 公尺高', '攀岩者會在岩壁上過夜', '那道稜線叫「鼻子」', '冬天東側會出現細細的馬尾瀑布', '二月黃昏會變成火瀑']), 2.4);
 });
 climbers.forEach(c => onAct(c.el, () => {
   c.wave = 2;
   sfx(t => { click(t, .04); glock(t + .1, hz(81), .02); });
-  starPop(c.x + 40, c.y - 20);
+  say(c.x + 40, c.y - 20, nextLine('climb', ['攀岩者向你揮手！', '今晚要睡在岩壁上的吊帳裡', '一段一段往上爬，拖著裝備袋', '要爬三到五天才到頂']), 2);
 }));
 onAct($('hdHit'), () => {
   sfx(t => [69, 73, 76, 81].forEach((n, i) => glock(t + i * .12, hz(n + 12), .03)));
-  starPop(900, 130);
+  say(900, 130, nextLine('hd', ['半圓頂：像被切掉一半的花崗岩圓頂', '半圓頂，海拔 2,695 公尺', '夏天可以拉鋼索爬上去', '有月亮的晚上，月亮常從它旁邊升起']), 2.4);
 });
-onAct($('farRange'), () => { sfx(t => whoosh(t, .03)); starPop(720, 230); });
-onAct($('cathHit'), () => { sfx(t => click(t, .05)); starPop(1080, 120); });
+onAct($('farRange'), () => { sfx(t => whoosh(t, .03)); say(720, 230, nextLine('far', ['雲歇峰：在半圓頂後面，比它還高', '更遠的是內華達山脈，冬天山頂積雪']), 2.2); });
+onAct($('cathHit'), () => { sfx(t => click(t, .05)); say(1080, 120, nextLine('cath', ['大教堂岩：新娘面紗瀑布就在它旁邊', '岩壁一層層剝落，是花崗岩的節理']), 2.2); });
 onAct($('fallHit'), () => {
   fall.gust = 3; fall.rbBoost = (T.t * 24 > 9 && T.t * 24 < 18 && wx.rain < .3) ? 1 : 0;
   sfx(splash);
-  starPop(1200, 230);
+  say(1200, 230, nextLine('fall', ['新娘面紗瀑布，188 公尺', '風一吹，水花往旁邊飄，像一條白紗', '午後常出現彩虹', '一年四季都有水，秋天也不會乾']), 2.4);
 });
 onAct($('portal'), () => {
   // 從隧道再開出一台車（車道上有空位才會出來）
   const c0 = cars.filter(c => c.lane === 0).sort((a, b) => b.x - a.x)[0];
   if (c0 && c0.x > 1560) c0.x = 1600;
   sfx(tunnelEcho);
-  starPop(1500, 420);
+  say(1500, 420, nextLine('tun', ['瓦沃納隧道：1933 年通車', '一出隧道就是整個山谷', '隧道長約 1.3 公里']), 2.2);
 });
 cars.forEach(c => onAct(c.g, () => {
   c.boost = 2;
   sfx(t => engine(t, c.bus ? .08 : .06));
-  starPop(c.x, 500);
+  say(c.x, 500, c.bus ? nextLine('bus', ['遊覽車：載滿遊客來看隧道景觀', '下一站是谷底的遊客中心']) : nextLine('car', ['一開出隧道大家都想停車拍照', '車頂綁著獨木舟，要去默塞德河划船', '冬天這條路要帶雪鏈']), 1.8);
 }));
 onAct($('oak'), e => {
   if (e.target.closest && e.target.closest('[aria-label^="暗冠藍鴉"]')) return;
   oak.shake = 1.2; gust = 1;
   for (let i = 0; i < 8; i++) spawnLeaf(rand(1310, 1460), rand(320, 400), SW[3] > .5 ? 'snow' : SW[0] > .5 ? 'oak2' : 'oak');
   sfx(rustle);
-  starPop(1390, 280);
+  say(1390, 280, nextLine('oak', ['加州黑橡樹：秋天葉子變成金黃', '原住民會把橡實磨成粉來吃', '冬天葉子掉光，只剩灰褐色的枝條']), 2.2);
 });
 onAct(oak.jay, () => {
   oak.jhop = 1; oak.jx = oak.jx === 1336 ? 1420 : 1336; oak.jy = oak.jx === 1336 ? 380 : 352;
   sfx(jayCall);
-  starPop(oak.jx, oak.jy - 40);
+  say(oak.jx, oak.jy - 40, nextLine('jay', ['暗冠藍鴉：頭上有黑色羽冠', '叫聲又尖又吵，常來討食物', '請不要餵牠喔']), 1.8);
 });
 onAct($('dogwood'), () => {
   for (let i = 0; i < 8; i++) spawnLeaf(rand(50, 180), rand(415, 450), SW[0] > .5 ? 'bloom' : 'dwLeaf');
   sfx(rustle);
-  starPop(120, 380);
+  say(120, 380, nextLine('dw', ['太平洋山茱萸：春天開大大的白花', '秋天葉子變成紅色']), 2);
 });
-deers.forEach(d => onAct(d.el, () => { deers.forEach(x => x.alert = 3); sfx(snort); starPop(d.x, 410); }));
-wallLife.ravens.forEach(r => onAct(r.el, () => { if (r.fly > 0) return; r.fly = 3; sfx(t => { caw(t); flap(t + .1); }); starPop(r.home, 400); }));
-onAct(wallLife.sq.el, () => { const s = wallLife.sq; s.tx = clamp(s.x + rand(-260, 260), 60, 1380); s.up = .8; sfx(chirp); starPop(s.x, 420); });
+deers.forEach(d => onAct(d.el, () => { deers.forEach(x => x.alert = 3); sfx(snort); say(d.x, 410, nextLine('deer', ['騾鹿：耳朵大得像騾子', '傍晚常到草地吃草', '請保持距離，不要靠近']), 1.8); }));
+wallLife.ravens.forEach(r => onAct(r.el, () => { if (r.fly > 0) return; r.fly = 3; sfx(t => { caw(t); flap(t + .1); }); say(r.home, 400, nextLine('raven', ['渡鴉：很聰明，會打開遊客的背包', '呱——呱——']), 1.6); }));
+onAct(wallLife.sq.el, () => { const s = wallLife.sq; s.tx = clamp(s.x + rand(-260, 260), 60, 1380); s.up = .8; sfx(chirp); say(s.x, 420, '加州地松鼠：在石牆縫裡鑽來鑽去', 1.8); });
 watchers.forEach(w => onAct(w.el, () => {
-  if (w.kind === 'photo') { w.flash = .25; sfx(shutter); starPop(w.x, 410); return; }
-  if (w.kind === 'dad') { sfx(t => click(t, .04)); starPop(w.x, 360); return; }
+  if (w.kind === 'photo') { w.flash = .25; sfx(shutter); say(w.x, 410, nextLine('photo', ['等光線等了一個下午', '這個角度是經典的明信片構圖', '黃昏岩壁會變成粉橘色', '雪後放晴的時候最美']), 1.8); return; }
+  if (w.kind === 'dad') { sfx(t => click(t, .04)); say(w.x, 360, nextLine('kid', ['爸爸，我看到瀑布了！', '那個岩壁上有人在爬！', '那顆是半圓頂嗎？']), 1.8); return; }
   sfx(t => click(t, .04));
-  starPop(w.x, 400);
+  const lines = wx.rain > .5 ? (SW[3] > .5 ? ['下雪的山谷好安靜', '雪停了一定超美'] : ['下雨了，瀑布聲更大了', '雲在岩壁上飄來飄去']) : wx.mist > .5 ? ['雲霧散開的那一刻好神奇', '半圓頂快要露出來了'] : SW[2] > .5 ? ['秋天的橡樹好金黃', '瀑布水變少了'] : SW[1] > .5 ? ['好熱！但風景值得', '今天好多人在爬酋長岩'] : ['好壯觀！', '照片拍不出這種氣勢', '瀑布的聲音傳到這裡了'];
+  say(w.x, 400, pick(lines), 1.8);
 }));
-onAct(watchers.ranger.el, () => { watchers.ranger.talk = 2.4; sfx(t => click(t, .04)); starPop(1160, 400); });
+onAct(watchers.ranger.el, () => { watchers.ranger.talk = 2.4; sfx(t => click(t, .04)); say(1160, 400, nextLine('ranger', ['請不要餵野生動物喔', '食物要收進防熊鐵箱', '冬天走這條路要帶雪鏈', '我們在瓦沃納隧道東口旁邊']), 2.2); });
 // 步道上的遊客：停下來揮手說句話
 ['laneA', 'laneB'].forEach(id => $(id).addEventListener('click', e => {
   const p = svgPoint(e);
@@ -2152,8 +2144,9 @@ onAct(watchers.ranger.el, () => { watchers.ranger.talk = 2.4; sfx(t => click(t, 
   if (!best || bd > 40) return;
   e.stopPropagation(); userGesture = true; ensureAudio();
   best.stop = 2.2;
+  const lines = best.kid ? ['我想看熊！', '瀑布好高喔！'] : best.dog ? ['狗狗只能走鋪好的步道喔', '牠最愛聞松果'] : best.pack ? ['要從這裡走步道上靈感點', '背包裡有防熊罐'] : ['Hello！', '這就是隧道景觀！', '我們等一下去谷底'];
   sfx(steps);
-  starPop(best.x + pxCur * 14, best.y - 76 * best.s);
+  say(best.x + pxCur * 14, best.y - 76 * best.s, pick(lines), 1.8);
   if (reduced) renderStill();
 }));
 

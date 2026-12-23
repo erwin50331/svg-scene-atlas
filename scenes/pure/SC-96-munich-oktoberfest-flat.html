@@ -804,7 +804,7 @@ function drawHill() {
   el('path', { d: 'M178 292 L278 292 L330 420 L126 420 Z', class: 'f-hallSh' }, st);
   for (let y = 298; y < 420; y += 9) { const k = (y - 292) / 128; el('rect', { x: f1(178 - k * 52), y, width: f1(100 + k * 104), height: 2, class: 'f-hallDk', opacity: .55 }, st); }
   // 女神像台座
-  const bav = hit(el('g', { id: 'bavHit' }, g), '巴伐利亞女神像：點一下冒出星光');
+  const bav = hit(el('g', { id: 'bavHit' }, g), '巴伐利亞女神像：點一下聽小知識');
   el('rect', { x: BAV.x - 32, y: 256, width: 64, height: 36, class: 'f-hall' }, bav);
   el('rect', { x: BAV.x + 18, y: 256, width: 14, height: 36, class: 'f-hallSh' }, bav);
   el('rect', { x: BAV.x - 36, y: 252, width: 72, height: 7, class: 'f-hallSh' }, bav);
@@ -1630,7 +1630,7 @@ function startSpark() {
   parade.on = false; paradeG.style.display = 'none';   // 白天的遊行已經結束
   if (reduced) { T.t = 22.2 / 24; T.target = null; applyTime(true); setTimeout(() => { if (show.on === 'spark') { endShow(); renderStill(); } }, 21800); }
   if (audioOK()) { const t = actx.currentTime + .6; waltz(t); OUT = musNode; sparkleHiss(t + 1, 19); applause(t + 21.1, 2.8); OUT = null; duckSfx(23); }
-  
+  say(660, 330, pick(['最後一曲了！', '今年的啤酒節要結束囉']), 1.8);
 }
 function endShow() {
   if (show.on === 'tap') { $('btnTap').classList.remove('on'); }
@@ -1659,6 +1659,7 @@ function updateShow(dt) {
   const t = show.t, d = show.dur;
   if (show.on === 'tap') {
     setCine(smooth(0, 2.6, t) * (1 - smooth(d - 2.8, d, t)) * .75, 660, 330);
+    if (t > 1.2 && !show.said) { show.said = 1; say(660, 340, "O'zapft is!（開桶囉！）", 2.4); }
     // 12 響禮炮：六位禮炮手輪流鳴放兩輪
     const due = Math.floor((t - 1.6) / .34) + 1;
     while (show.fired < 12 && show.fired < due) { const s = shooters[show.fired % 6]; firePuff(s.x + 10, s.y - 4); show.fired++; }
@@ -1900,21 +1901,6 @@ function updateParade(dt) {
 }
 
 /* ---------------- ⑤ 互動：對話泡泡 ---------------- */
-// 點到東西的回應：散開一圈小星光，不冒說明文字
-function starPop(x, y) {
-  x = Math.max(30, Math.min(1570, x)); y = Math.max(34, Math.min(570, y + 22));
-  const g = el('g', { 'pointer-events': 'none', transform: `translate(${x} ${y})` }, $('bubbles'));
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  for (let i = 0; i < 9; i++) {
-    const a = Math.PI * 2 * i / 9 + .3, r = i % 2 ? 22 : 34, s = i % 2 ? .7 : 1.1;
-    const p = el('path', { d: 'M0 -8L1.9 -1.9L8 0L1.9 1.9L0 8L-1.9 1.9L-8 0L-1.9 -1.9Z', style: 'fill:#ffd257;stroke:none;stroke-width:1.2' }, g);
-    const at = (d, z) => `translate(${(Math.cos(a) * d).toFixed(1)}px, ${(Math.sin(a) * d).toFixed(1)}px) scale(${z})`;
-    p.animate(still ? [{ transform: at(r, s), opacity: 0 }, { transform: at(r, s), opacity: 1 }, { transform: at(r, s), opacity: 0 }]
-      : [{ transform: at(4, .2), opacity: 0 }, { transform: at(r * .8, s), opacity: 1, offset: .4 }, { transform: at(r * 1.25, .2), opacity: 0 }],
-      { duration: 850, delay: still ? 0 : i * 22, easing: 'ease-out', fill: 'both' });
-  }
-  setTimeout(() => g.remove(), 1200);
-}
 function say(x, y, text, dur = 1.6) {
   const g = el('g', { class: 'bubble' }, $('bubbles'));
   const inner = el('g', { class: 'pop', style: `--dur:${dur}s` }, g);
@@ -1927,6 +1913,8 @@ function say(x, y, text, dur = 1.6) {
   g.setAttribute('transform', `translate(${f1(x)} ${f1(y)})`);
   setTimeout(() => g.remove(), dur * 1000);
 }
+let sayI = {};
+const nextLine = (k, arr) => { sayI[k] = ((sayI[k] ?? -1) + 1) % arr.length; return arr[sayI[k]]; };
 
 /* ---------------- 動畫主迴圈 ---------------- */
 let last = 0, rafId = 0;
@@ -1990,33 +1978,33 @@ onAct($('skyHit'), e => {
   balloons.push({ el: g, x: clamp(p.x, 100, 1500), y: 420, t: 0 });
   pigeons.forEach(q => q.dash = 2.5);
   sfx(t => { pigeonFlap(t); glock(t, hz(77), .03); glock(t + .15, hz(81), .03); });
-  starPop(clamp(p.x, 100, 1500), 380);
+  say(clamp(p.x, 100, 1500), 380, pick(['我的氣球飛走了！', '氣球——再見！']), 1.6);
 });
 // 巴伐利亞女神像
 onAct($('bavHit'), () => {
   sfx(t => [70, 74, 77, 82].forEach((n, i) => glock(t + i * .11, hz(n), .035)));
-  starPop(BAV.x + 30, 120);
+  say(BAV.x + 30, 120, nextLine('bav', ['巴伐利亞女神像，18 公尺', '左手高舉橡葉花環，身邊坐著獅子', '1850 年揭幕，守著特蕾莎草坪', '可以爬到她的頭裡看風景', '禮炮在這裡鳴放']), 2.4);
 });
-onAct($('hallHit'), () => { sfx(t => click(t, .05)); starPop(230, 180); });
-onAct($('stpaulHit'), () => { sfx(churchBell); starPop(1122, 30); });
-onAct($('frauenHit'), () => { sfx(t => churchBell(t)); starPop(988, 170); });
-onAct($('wheelHit'), () => { WH.boost = 4; sfx(t => whoosh(t, .04)); starPop(WH.cx, 44); });
-onAct($('swing'), () => { SW.boost = 5; sfx(t => { whoosh(t, .04); whoosh(t + .5, .03); }); starPop(SW.cx, 112); });
+onAct($('hallHit'), () => { sfx(t => click(t, .05)); say(230, 180, nextLine('hall', ['名人堂：多立克柱廊', '裡面放著巴伐利亞名人的胸像', '山坡上看得到整片草坪']), 2); });
+onAct($('stpaulHit'), () => { sfx(churchBell); say(1122, 30, nextLine('paul', ['聖保羅教堂：就在草坪東邊', '從摩天輪上看，尖塔好像就在旁邊', '新哥德式的高高尖塔']), 2.2); });
+onAct($('frauenHit'), () => { sfx(t => churchBell(t)); say(988, 170, nextLine('frau', ['聖母教堂：慕尼黑的雙塔圓頂', '銅綠色的圓頂是城市的招牌', '在市中心，離草坪有一段路']), 2.2); });
+onAct($('wheelHit'), () => { WH.boost = 4; sfx(t => whoosh(t, .04)); say(WH.cx, 44, nextLine('wheel', ['摩天輪約 50 公尺高', '最高點可以看到整個啤酒節', '天氣好還看得到阿爾卑斯山']), 2); });
+onAct($('swing'), () => { SW.boost = 5; sfx(t => { whoosh(t, .04); whoosh(t + .5, .03); }); say(SW.cx, 112, pick(['轉快一點！', '飛起來了！', '鏈條鞦韆越轉越外面']), 1.6); });
 onAct($('tentHit'), () => {
   sitters.forEach(s => s.prost = 1.6);
   sfx(t => { cheer(t, 1.4, .05); clink(t + .4); clink(t + .5, .04); clink(t + .62, .035); });
-  starPop(660, 236);
+  say(660, 236, nextLine('tent', ['Prost！乾杯！', '大帳篷裡可以坐好幾千人', '啤酒用一公升的大杯子（Maß）裝', '裡面有樂隊整天演奏']), 2);
 });
-onAct($('shootHit'), () => { shootT = 1.4; sfx(pops); starPop(966, 326); });
-onAct($('almondHit'), () => { almondT = 2; sfx(t => sizzle(t, 1)); starPop(1076, 326); });
-onAct($('fishHit'), () => { for (let i = 0; i < 6; i++) { const c = el('circle', { r: 4, style: 'fill:var(--smoke)' }, $('boellerSmoke')); puffs.push({ el: c, x: 1186 + rand(-30, 30), y: 384, vx: rand(-4, 8), vy: rand(-26, -14), r: 5, t: 0, life: 3, soft: 1 }); } sfx(t => sizzle(t, 1.4)); starPop(1186, 326); });
-onAct($('ovenHit'), () => { ovenBoost = 3; sfx(t => sizzle(t, 1.6)); starPop(1480, 360); });
-onAct($('brezHit'), () => { sfx(t => thump(t, .06)); starPop(1560, 360); });
-onAct($('crowd'), () => { prostT = [1.2, 1.2, 1.2]; sfx(t => { clink(t); clink(t + .07, .04); clink(t + .16, .035); cheer(t + .1, 1, .04); }); starPop(320, 370); });
+onAct($('shootHit'), () => { shootT = 1.4; sfx(pops); say(966, 326, pick(['砰！中了！', '贏一朵紙玫瑰！']), 1.4); });
+onAct($('almondHit'), () => { almondT = 2; sfx(t => sizzle(t, 1)); say(1076, 326, pick(['糖炒杏仁，香噴噴！', '用紙袋裝，邊走邊吃']), 1.6); });
+onAct($('fishHit'), () => { for (let i = 0; i < 6; i++) { const c = el('circle', { r: 4, style: 'fill:var(--smoke)' }, $('boellerSmoke')); puffs.push({ el: c, x: 1186 + rand(-30, 30), y: 384, vx: rand(-4, 8), vy: rand(-26, -14), r: 5, t: 0, life: 3, soft: 1 }); } sfx(t => sizzle(t, 1.4)); say(1186, 326, pick(['烤魚串：插在炭火邊慢慢烤', '鯖魚最受歡迎！']), 1.8); });
+onAct($('ovenHit'), () => { ovenBoost = 3; sfx(t => sizzle(t, 1.6)); say(1480, 360, nextLine('hendl', ['烤半隻雞（Hendl）', '配一個鹼水麵包剛剛好', '外皮烤得脆脆的']), 1.8); });
+onAct($('brezHit'), () => { sfx(t => thump(t, .06)); say(1560, 360, pick(['鹼水麵包（Brezn）比臉還大！', '表面撒了粗鹽']), 1.8); });
+onAct($('crowd'), () => { prostT = [1.2, 1.2, 1.2]; sfx(t => { clink(t); clink(t + .07, .04); clink(t + .16, .035); cheer(t + .1, 1, .04); }); say(320, 370, pick(['Prost！', '乾杯！再來一杯！', 'Oans, zwoa, g\'suffa！']), 1.6); });
 onAct($('buntHit'), () => { buntGust = 3; sfx(rustle); });
-onAct(waitress.el, () => { sfx(t => { clink(t); clink(t + .1, .04); }); starPop(waitress.x, 360); });
-onAct(paradeG, () => { sfx(t => clop(t, 6)); starPop(parade.x - 120, 380); });
-hearts.forEach(h => onAct(h.el, () => { h.sw = 1; sfx(t => glock(t, hz(pick([77, 81, 84])), .035)); starPop(h.x + 60, h.y - 50); }));
+onAct(waitress.el, () => { sfx(t => { clink(t); clink(t + .1, .04); }); say(waitress.x, 360, nextLine('waitress', ['十杯一公升啤酒，一次端！', 'Servus！要幾杯？', '讓一讓，啤酒來囉！']), 1.8); });
+onAct(paradeG, () => { sfx(t => clop(t, 6)); say(parade.x - 120, 380, nextLine('parade', ['釀酒廠的馬車載著一桶桶啤酒', '馬鬃上綁著彩帶和花', '開幕日老闆們坐馬車進場']), 2); });
+hearts.forEach(h => onAct(h.el, () => { h.sw = 1; sfx(t => glock(t, hz(pick([77, 81, 84])), .035)); say(h.x + 60, h.y - 50, h.tip, 2); }));
 // 啤酒花園的客人：點一下碰杯
 $('garden').addEventListener('click', e => {
   if (e.target.closest('[role="button"]')) return;
@@ -2027,7 +2015,7 @@ $('garden').addEventListener('click', e => {
   e.stopPropagation(); userGesture = true; ensureAudio();
   sitters.forEach(s => { if (Math.abs(s.x - best.x) < 70) s.prost = 1.4; });
   sfx(t => { clink(t); clink(t + .08, .04); clink(t + .15, .03); });
-  starPop(best.x, 370);
+  say(best.x, 370, pick(['Prost！', 'Ein Prosit！乾杯！', '再來一杯！']), 1.5);
 });
 // 街上的遊客：停下來說句話
 ['lane0', 'lane1', 'lane2', 'lane3'].forEach(id => $(id).addEventListener('click', e => {
@@ -2037,8 +2025,9 @@ $('garden').addEventListener('click', e => {
   if (!best || bd > 40) return;
   e.stopPropagation(); userGesture = true; ensureAudio();
   best.stop = 2.2;
+  const lines = wx.rain > .5 ? ['下雨也要來喝一杯', '快躲進帳篷！'] : wx.foehn > .5 ? ['焚風天！看得到阿爾卑斯山', '今天天氣好暖'] : best.dog ? ['我的臘腸狗也穿上節慶背帶了', '牠最愛聞烤雞的味道'] : best.man ? ['Servus！', '這條皮短褲是爺爺傳下來的', '帽子上的毛刷是羚羊毛', '先去搶帳篷的位子！'] : ['Servus！', '圍裙蝴蝶結綁在左邊＝單身喔', '這件 Dirndl 是我媽媽的', '我們要去坐摩天輪！'];
   if (best.dog) sfx(bark); else sfx(t => click(t, .04));
-  starPop(best.x + pxCur * 16, best.y - 72 * best.s);
+  say(best.x + pxCur * 16, best.y - 72 * best.s, pick(lines), 1.8);
   if (reduced) renderStill();
 }));
 

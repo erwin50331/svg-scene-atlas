@@ -582,21 +582,6 @@ function duckSfx(sec) { if (!actx) return; const n = actx.currentTime; sfxBus.ga
 const ambSet = (k, v) => { if (actx && amb[k]) amb[k].gain.setTargetAtTime(soundOn ? v : 0, actx.currentTime, .5); };
 
 /* ---------------- ⑤ 互動：小泡泡、亮點 ---------------- */
-// 點到東西的回應：散開一圈小星光，不冒說明文字
-function starPop(x, y) {
-  x = Math.max(30, Math.min(1570, x)); y = Math.max(34, Math.min(570, y + 22));
-  const g = el('g', { 'pointer-events': 'none', transform: `translate(${x} ${y})` }, $('bubbles'));
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  for (let i = 0; i < 9; i++) {
-    const a = Math.PI * 2 * i / 9 + .3, r = i % 2 ? 22 : 34, s = i % 2 ? .7 : 1.1;
-    const p = el('path', { d: 'M0 -8L1.9 -1.9L8 0L1.9 1.9L0 8L-1.9 1.9L-8 0L-1.9 -1.9Z', style: 'fill:#ffd257;stroke:none;stroke-width:1.2' }, g);
-    const at = (d, z) => `translate(${(Math.cos(a) * d).toFixed(1)}px, ${(Math.sin(a) * d).toFixed(1)}px) scale(${z})`;
-    p.animate(still ? [{ transform: at(r, s), opacity: 0 }, { transform: at(r, s), opacity: 1 }, { transform: at(r, s), opacity: 0 }]
-      : [{ transform: at(4, .2), opacity: 0 }, { transform: at(r * .8, s), opacity: 1, offset: .4 }, { transform: at(r * 1.25, .2), opacity: 0 }],
-      { duration: 850, delay: still ? 0 : i * 22, easing: 'ease-out', fill: 'both' });
-  }
-  setTimeout(() => g.remove(), 1200);
-}
 function say(x, y, text, sec = 2.4) {
   const g = el('g', { class: 'bubble', transform: `translate(${clamp(x, 30 + text.length * 8, 1570 - text.length * 8)} ${clamp(y, 34, 560)})` }, $('bubbles'));
   const w = text.length * 16 + 28;
@@ -775,12 +760,13 @@ function sceneApply(h, d, dk) {
 }
 
 /* ---------------- ④ 動畫：山頭的晚霞（雲散開 → 谷底暗下來、霞光只留在山頂並往上收 → 星星出來） ---------------- */
-function showBegin() { if (wx === 2) setWx(0); glowK = 0; glowLine = 400; clearK = 0; show.said = 0; }
+function showBegin() { if (wx === 2) setWx(0); glowK = 0; glowLine = 400; clearK = 0; show.said = 0; say(860, 300, '太陽要下山了'); }
 function showFrame(t) {
   T.t = lerp(20.2, 22.7, smooth(t / show.dur)) / 24;
   clearK = smooth(t / 3);
   glowK = smooth((t - 1.5) / 4) * (1 - smooth((t - 13.5) / 4.5));
   glowLine = lerp(400, 150, smooth((t - 4) / 11));
+  if (t > 8 && !show.said) { show.said = 1; say(860, 40, '只剩山頂還亮著'); }
   if (t > 15.5 && show.said === 1) { show.said = 2; meteor = { t: 0, x: 420, y: 60 }; }
 }
 function showClean() { glowK = 0; clearK = 0; show.said = 0; }
@@ -849,16 +835,16 @@ function sceneFrame(dt, ts, slow) {
 drawBridge();
 
 /* ---------------- ⑤ 互動：點擊 ---------------- */
-onAct(bridgeHit, () => { kick = 5; starPop(790, 380); sfx(t => { [0, .18, .36].forEach(o => tone(110, t + o, .3, .04, sfxBus, 'triangle', .01)); noiseBurst(t, .5, .02, 2400, 'bandpass'); }); });
-onAct(peakHit, () => { starPop(860, 30); sparkle(862, 62, 12, 40); sfx(t => [65, 72, 77].forEach((n, i) => bell(hz(n), t + i * .16, 1.6, .02, sfxBus))); });
-onAct(iceHit, () => { if (avalT >= 5) { avalT = 0; starPop(250, 130); sfx(t => { noiseBurst(t, 3.2, .12, 160, 'lowpass'); noiseBurst(t + .4, 2.4, .06, 420, 'lowpass'); }); } });
-onAct(rangeRHit, () => { starPop(1400, 120); sfx(t => noiseBurst(t, .8, .03, 500, 'lowpass')); });
-onAct(keaHit, () => { if (kea.t >= 3.6) { kea.t = 0; starPop(1408, 480); sfx(t => [0, .22].forEach(o => { const os = actx.createOscillator(), g = actx.createGain(); os.type = 'sawtooth'; os.frequency.setValueAtTime(1500, t + o); os.frequency.exponentialRampToValueAtTime(820, t + o + .3); g.gain.setValueAtTime(.0001, t + o); g.gain.linearRampToValueAtTime(.025, t + o + .03); g.gain.exponentialRampToValueAtTime(.0001, t + o + .32); const bp = actx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1400; os.connect(bp); bp.connect(g); g.connect(sfxBus); os.start(t + o); os.stop(t + o + .36); })); } });
-lilyHit.forEach((hit, i) => onAct(hit, () => { lilies.forEach(l => l.kick = 1.4); starPop(i ? 1500 : 170, 480); sparkle(i ? 1530 : 150, 530, 10, 34); sfx(t => [77, 81, 84].forEach((n, k) => pluck(hz(n), t + k * .08, .5, .025, sfxBus))); }));
-onAct(riverHit, e => { const p = svgPt(e) || [800, 500]; splash(p[0], p[1]); splash(p[0] + 14, p[1] + 10); starPop(p[0], p[1] - 44); sfx(t => { noiseBurst(t, .5, .06, 1600, 'bandpass'); tone(600, t, .16, .02, sfxBus); }); });
-onAct(lookHit, () => { cheer = 2.4; starPop(1350, 410); sfx(t => { for (let k = 0; k < 4; k++) noiseBurst(t + k * .1, .05, .02, 2600, 'highpass'); }); });
-tusHit.forEach((hit, i) => onAct(hit, () => { starPop(i ? 1400 : 250, 520); sfx(t => noiseBurst(t, .7, .03, 2800, 'highpass')); }));
-onAct(skyHit, e => { const p = svgPt(e) || [800, 50]; if (darkK > .6) { meteor = { t: 0, x: clamp(p[0] - 120, 60, 1300), y: 30 }; starPop(p[0], 60); sfx(t => tone(hz(96), t, .9, .01, sfxBus)); } else starPop(p[0], 60); });
+onAct(bridgeHit, () => { kick = 5; say(790, 380, onBridge > 4 ? '人一多，橋晃得更厲害！' : '鋼索吊橋：一踩就上下晃'); sfx(t => { [0, .18, .36].forEach(o => tone(110, t + o, .3, .04, sfxBus, 'triangle', .01)); noiseBurst(t, .5, .02, 2400, 'bandpass'); }); });
+onAct(peakHit, () => { say(860, 30, '庫克山，3724 公尺，紐西蘭最高峰'); sparkle(862, 62, 12, 40); sfx(t => [65, 72, 77].forEach((n, i) => bell(hz(n), t + i * .16, 1.6, .02, sfxBus))); });
+onAct(iceHit, () => { if (avalT >= 5) { avalT = 0; say(250, 130, '轟——懸冰河的冰塊崩落'); sfx(t => { noiseBurst(t, 3.2, .12, 160, 'lowpass'); noiseBurst(t + .4, 2.4, .06, 420, 'lowpass'); }); } });
+onAct(rangeRHit, () => { say(1400, 120, '冰河退去後留下的碎石坡'); sfx(t => noiseBurst(t, .8, .03, 500, 'lowpass')); });
+onAct(keaHit, () => { if (kea.t >= 3.6) { kea.t = 0; say(1408, 480, '啄羊鸚鵡：翅膀底下是橘紅色'); sfx(t => [0, .22].forEach(o => { const os = actx.createOscillator(), g = actx.createGain(); os.type = 'sawtooth'; os.frequency.setValueAtTime(1500, t + o); os.frequency.exponentialRampToValueAtTime(820, t + o + .3); g.gain.setValueAtTime(.0001, t + o); g.gain.linearRampToValueAtTime(.025, t + o + .03); g.gain.exponentialRampToValueAtTime(.0001, t + o + .32); const bp = actx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1400; os.connect(bp); bp.connect(g); g.connect(sfxBus); os.start(t + o); os.stop(t + o + .36); })); } });
+lilyHit.forEach((hit, i) => onAct(hit, () => { lilies.forEach(l => l.kick = 1.4); say(i ? 1500 : 170, 480, '庫克山百合：其實是世界最大的毛茛'); sparkle(i ? 1530 : 150, 530, 10, 34); sfx(t => [77, 81, 84].forEach((n, k) => pluck(hz(n), t + k * .08, .5, .025, sfxBus))); }));
+onAct(riverHit, e => { const p = svgPt(e) || [800, 500]; splash(p[0], p[1]); splash(p[0] + 14, p[1] + 10); say(p[0], p[1] - 44, '冰河融水帶著岩粉，所以是灰藍色'); sfx(t => { noiseBurst(t, .5, .06, 1600, 'bandpass'); tone(600, t, .16, .02, sfxBus); }); });
+onAct(lookHit, () => { cheer = 2.4; say(1350, 410, '大家朝橋上揮手'); sfx(t => { for (let k = 0; k < 4; k++) noiseBurst(t + k * .1, .05, .02, 2600, 'highpass'); }); });
+tusHit.forEach((hit, i) => onAct(hit, () => { say(i ? 1400 : 250, 520, '金黃色的雪草叢'); sfx(t => noiseBurst(t, .7, .03, 2800, 'highpass')); }));
+onAct(skyHit, e => { const p = svgPt(e) || [800, 50]; if (darkK > .6) { meteor = { t: 0, x: clamp(p[0] - 120, 60, 1300), y: 30 }; say(p[0], 60, '流星！'); sfx(t => tone(hz(96), t, .9, .01, sfxBus)); } else say(p[0], 60, '往北看，太陽走的是北邊的天空'); });
 
 /* ---------------- ④ 動畫：觸發（開始、結束、還原使用者原本的時間與天氣） ---------------- */
 function startShow() {

@@ -1050,7 +1050,7 @@ function drawRail() {
   el('text', { x: 800, y: 357, class: 'sign', style: 'font-size:9px;' + F('neon-c') }, g).textContent = '天穹站';
   clickable(g, '懸浮列車車站');
   TRAINS.forEach(Tr => act(Tr.g, '懸浮列車', () => trainClick(Tr)));
-  act(g, null, () => { starPop(800, 330, 'Lc2'); sfx('chime'); });
+  act(g, null, () => { say(800, 330, '懸浮列車每幾分鐘一班', 1.8, 'Lc2'); sfx('chime'); });
 }
 function makeTrain(parent, tk) {
   const Tr = { ...tk, g: el('g', {}, parent), doors: [], doorK: 0, flash: 0 };
@@ -1501,21 +1501,6 @@ function toScreen(x, y, layer = 'Lmid') {
   if (cam.s > 1.001) { x = (x - cam.fx) * cam.s + cam.fx; y = (y - cam.fy) * cam.s + cam.fy; }
   return { x, y };
 }
-// 點到東西的回應：散開一圈小星光，不冒說明文字
-function starPop(x, y, layer = 'Lmid') {
-  ({ x, y } = toScreen(x, y, layer)); x = Math.max(30, Math.min(1570, x)); y = Math.max(34, Math.min(570, y + 22));
-  const g = el('g', { 'pointer-events': 'none', transform: `translate(${x} ${y})` }, $('say'));
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  for (let i = 0; i < 9; i++) {
-    const a = Math.PI * 2 * i / 9 + .3, r = i % 2 ? 22 : 34, s = i % 2 ? .7 : 1.1;
-    const p = el('path', { d: 'M0 -8L1.9 -1.9L8 0L1.9 1.9L0 8L-1.9 1.9L-8 0L-1.9 -1.9Z', style: 'fill:#ffd257;stroke:none;stroke-width:1.2' }, g);
-    const at = (d, z) => `translate(${(Math.cos(a) * d).toFixed(1)}px, ${(Math.sin(a) * d).toFixed(1)}px) scale(${z})`;
-    p.animate(still ? [{ transform: at(r, s), opacity: 0 }, { transform: at(r, s), opacity: 1 }, { transform: at(r, s), opacity: 0 }]
-      : [{ transform: at(4, .2), opacity: 0 }, { transform: at(r * .8, s), opacity: 1, offset: .4 }, { transform: at(r * 1.25, .2), opacity: 0 }],
-      { duration: 850, delay: still ? 0 : i * 22, easing: 'ease-out', fill: 'both' });
-  }
-  setTimeout(() => g.remove(), 1200);
-}
 function say(x, y, text, dur = 2, layer = 'Lmid') {
   const p = toScreen(x, y, layer);
   const w = text.length * 15 + 28, g = el('g', { class: 'bubble', transform: `translate(${f1(clamp(p.x, w / 2 + 6, 1594 - w / 2))} ${f1(clamp(p.y, 50, 560))})` }, $('say'));
@@ -1728,56 +1713,57 @@ function layerPt(e, layer) { if (e.synth) return e.synth; const p = svgPt(e); re
 const CAR_SAY = { pod: ['飛車都走固定的空中航道', '前車太近就自動減速'], taxi: ['頂燈亮著，表示是空車', '空中計程車加速！'], bus: ['空中巴士 12 路', '下一站：天穹塔'], cargo: ['貨運無人機載著貨櫃', '貨櫃要送去港口'] };
 function carClick(C) {
   C.boost = 2.4; sfx('boost');
-  if (Math.random() < .6) { const L = CAR_SAY[C.type]; starPop(C.x, C.ln.y - 40 * C.ln.s - 10, C.ln.L); }
+  if (Math.random() < .6) { const L = CAR_SAY[C.type]; say(C.x, C.ln.y - 40 * C.ln.s - 10, L[(C.sayI = (C.sayI || 0) + 1) % L.length], 1.6, C.ln.L); }
 }
 function trainClick(Tr) {
   Tr.flash = 1.6; sfx('hum');
   if (Tr.state === 'run' && Tr.stopped) Tr.v = Math.min(420, Tr.v + 80);
-  starPop(Tr.x, Tr.y - 34, 'Lc2');
+  say(Tr.x, Tr.y - 34, Tr.state === 'dwell' ? '列車進站，車門打開' : '懸浮列車：用磁力浮在軌道上', 1.8, 'Lc2');
 }
 function taxiGo(user) {
-  if (taxi.state === 'park') { taxi.state = 'lift'; if (user) { sfx('takeoff'); starPop(1160, 170); } }
-  else if (taxi.state === 'away') { taxi.t = 0; if (user) starPop(1160, 170); }
+  if (taxi.state === 'park') { taxi.state = 'lift'; if (user) { sfx('takeoff'); say(1160, 170, '空中計程車起飛', 1.4); } }
+  else if (taxi.state === 'away') { taxi.t = 0; if (user) say(1160, 170, '計程車正要回來', 1.4); }
   else if (user) sfx('whoosh');
 }
 function droneClick(D) {
   D.flip = 1; sfx('buzz');
-  if (D.state === 'dock') { D.t = 0; starPop(D.x, D.y - 30, 'Lfore'); }
+  if (D.state === 'dock') { D.t = 0; say(D.x, D.y - 30, '送貨無人機出發！', 1.4, 'Lfore'); }
 }
-function whaleClick() { whale.spin = 1; sfx('whale'); burst(whale.x, whale.y, 'Lmid', 10); starPop(whale.x, whale.y - 50); }
-let skyClicks = 0;
+function whaleClick() { whale.spin = 1; sfx('whale'); burst(whale.x, whale.y, 'Lmid', 10); say(whale.x, whale.y - 50, '全息投影的鯨魚', 1.6); }
+const FACTS = ['飛車分成高、中、低三層航道', '高的航道車速比較慢、比較遠', '天穹塔的光環就是投影器', '城市的電大多來自風力和太陽能', '軌道電梯可以通往太空站'];
+let factI = 0, skyClicks = 0;
 function bindAll() {
   onActLater.forEach(([n, label, fn]) => { if (label) clickable(n, label); onAct(n, fn); });
-  // 天空：點一下冒出全息光圈
+  // 天空：點一下冒出全息光圈，偶爾說一句小知識
   onAct($('skyBg'), e => {
     const p = layerPt(e, 'Lsky');
     ring(p.x, p.y, 'Lsky', 50, 'holo'); burst(p.x, p.y, 'Lsky', 8); sfx('sparkle');
-    if (++skyClicks % 3 === 1) starPop(p.x, p.y - 20, 'Lsky');
+    if (++skyClicks % 3 === 1) say(p.x, p.y - 20, FACTS[factI++ % FACTS.length], 2.2, 'Lsky');
   });
   // 天穹塔：立面燈光掃一次、光環加速
-  onAct(hero.T.g, () => { hero.T.flash = 1.6; hero.spin = 2.5; sfx('sparkle'); starPop(800, 120); });
-  onAct(hero.top, () => { hero.spin = 3; tween(1.2, k => hero.flare.setAttribute('opacity', f2(Math.sin(k * Math.PI) * .6))); ring(800, 66, 'Lmid', 120, 'neon-c'); sfx('ding'); starPop(800, 30); });
-  hero.gardens.forEach((Gd, i) => onAct(Gd.g, () => { Gd.mistK = 2.5; launchBirds(Gd.x + (i % 2 ? 40 : -40), Gd.y - 12, i % 2 ? 1 : -1); sfx('sprinkle'); starPop(Gd.x, Gd.y - 30); }));
-  onAct(gardenT.T.g, () => { gardenT.boost = 3; sfx('splash'); starPop(340, 120); });
-  onAct(gardenT.g, () => { gardenT.boost = 3; sfx('splash'); starPop(430, 190); });
-  onAct(twin.g, () => { twin.walkers.forEach(W => W.wave = 1.2); launchBirds(590, 255, 1); sfx('chirp'); starPop(590, 240); });
-  onAct(domeT.T.g, () => { domeT.T.flash = 1.6; sfx('glitch'); starPop(990, 90); });
-  onAct(windT.g, () => { windT.spin = 4; windT.pulse = 0; sfx('spin'); starPop(1335, 30); });
-  onAct(windT.T.g, () => { windT.spin = 4; windT.pulse = 0; sfx('spin'); starPop(1335, 60); });
-  onAct(far.elev, () => { far.podBoost = 3; sfx('lift'); starPop(1240, far.podY - 30, 'Lfar'); });
+  onAct(hero.T.g, () => { hero.T.flash = 1.6; hero.spin = 2.5; sfx('sparkle'); say(800, 120, '天穹塔：四層環形空中花園', 1.8); });
+  onAct(hero.top, () => { hero.spin = 3; tween(1.2, k => hero.flare.setAttribute('opacity', f2(Math.sin(k * Math.PI) * .6))); ring(800, 66, 'Lmid', 120, 'neon-c'); sfx('ding'); say(800, 30, '塔頂的投影器投出全息鯨魚', 1.8); });
+  hero.gardens.forEach((Gd, i) => onAct(Gd.g, () => { Gd.mistK = 2.5; launchBirds(Gd.x + (i % 2 ? 40 : -40), Gd.y - 12, i % 2 ? 1 : -1); sfx('sprinkle'); say(Gd.x, Gd.y - 30, i % 2 ? '空中花園自動灑水' : '鳥兒也住在花園裡', 1.6); }));
+  onAct(gardenT.T.g, () => { gardenT.boost = 3; sfx('splash'); say(340, 120, '整面牆都是植物的垂直森林', 1.8); });
+  onAct(gardenT.g, () => { gardenT.boost = 3; sfx('splash'); say(430, 190, dayK > .5 ? '水霧裡出現小彩虹' : '空中瀑布的水會循環使用', 1.8); });
+  onAct(twin.g, () => { twin.walkers.forEach(W => W.wave = 1.2); launchBirds(590, 255, 1); sfx('chirp'); say(590, 240, '空中花園橋連起兩棟塔', 1.6); });
+  onAct(domeT.T.g, () => { domeT.T.flash = 1.6; sfx('glitch'); say(990, 90, '圓頂塔的燈帶顯示今天的空氣品質', 2); });
+  onAct(windT.g, () => { windT.spin = 4; windT.pulse = 0; sfx('spin'); say(1335, 30, '垂直軸風力發電機', 1.6); });
+  onAct(windT.T.g, () => { windT.spin = 4; windT.pulse = 0; sfx('spin'); say(1335, 60, '風力供電給整棟大樓', 1.6); });
+  onAct(far.elev, () => { far.podBoost = 3; sfx('lift'); say(1240, far.podY - 30, '軌道電梯：升降艙通往太空站', 2, 'Lfar'); });
   onAct(bill.g, () => { bill.i = (bill.i + 1) % ADS.length; drawAd(bill.i); bill.glitch = .5; sfx('glitch'); });
-  onAct(bill.vsign, () => { bill.vflick = .8; sfx('glitch'); starPop(1489, 250, 'Lnear'); });
+  onAct(bill.vsign, () => { bill.vflick = .8; sfx('glitch'); say(1489, 250, '空中市集：在 88 樓', 1.6, 'Lnear'); });
   // 平台
-  onAct(cast.scope.g, () => { cast.scope.t = 2.4; far.podBoost = 2.4; sfx('tick'); starPop(212, 470, 'Lfore'); });
-  onAct(cast.locker.g, () => { cast.locker.open = 2.4; sfx('beep'); const D = drones[0]; if (D.state === 'dock') D.t = .6; starPop(392, 430, 'Lfore'); });
-  onAct(cast.kid.g, () => { cast.kid.jump = 1; sfx('happy'); starPop(618, 470, 'Lfore'); });
-  onAct(cast.parent.g, () => { cast.parent.wave = 1.6; sfx('wave'); starPop(586, 460, 'Lfore'); });
-  [cast.cam1, cast.cam2].forEach(P => onAct(P.g, () => { cast.flashT = .5; cast.cam2.jump = .6; sfx('shutter'); starPop(860, 460, 'Lfore'); }));
-  onAct(cast.kiosk.g, () => { if (cast.kiosk.pour > 0) return; cast.kiosk.pour = 2.6; sfx('pour'); starPop(1092, 410, 'Lfore'); });
-  onAct(cast.customer.g, () => { cast.customer.wave = 1.4; sfx('wave'); starPop(1030, 470, 'Lfore'); });
-  onAct(cast.bench.g, () => { cast.bench.look = 2.4; sfx('wave'); starPop(1296, 470, 'Lfore'); });
-  onAct(cast.walker.g, () => { cast.walker.wave = 1.6; sfx('wave'); starPop(cast.walker.x, 500, 'Lfore'); });
-  onAct(cast.dog.g, () => { cast.dog.hop = 1; cast.dog.wag = 2; sfx('dog'); starPop(cast.dog.x, 540, 'Lfore'); });
+  onAct(cast.scope.g, () => { cast.scope.t = 2.4; far.podBoost = 2.4; sfx('tick'); say(212, 470, '看到軌道電梯的升降艙了！', 2, 'Lfore'); });
+  onAct(cast.locker.g, () => { cast.locker.open = 2.4; sfx('beep'); const D = drones[0]; if (D.state === 'dock') D.t = .6; say(392, 430, '包裹到了，請取件', 1.6, 'Lfore'); });
+  onAct(cast.kid.g, () => { cast.kid.jump = 1; sfx('happy'); say(618, 470, '我也想坐飛車！', 1.6, 'Lfore'); });
+  onAct(cast.parent.g, () => { cast.parent.wave = 1.6; sfx('wave'); say(586, 460, '那是全息鯨魚喔', 1.6, 'Lfore'); });
+  [cast.cam1, cast.cam2].forEach(P => onAct(P.g, () => { cast.flashT = .5; cast.cam2.jump = .6; sfx('shutter'); say(860, 460, '笑一個！', 1.2, 'Lfore'); }));
+  onAct(cast.kiosk.g, () => { if (cast.kiosk.pour > 0) return; cast.kiosk.pour = 2.6; sfx('pour'); say(1092, 410, '雲朵奶茶來囉', 1.6, 'Lfore'); });
+  onAct(cast.customer.g, () => { cast.customer.wave = 1.4; sfx('wave'); say(1030, 470, '一杯雲朵奶茶，謝謝', 1.6, 'Lfore'); });
+  onAct(cast.bench.g, () => { cast.bench.look = 2.4; sfx('wave'); say(1296, 470, '今天的航道好順', 1.6, 'Lfore'); });
+  onAct(cast.walker.g, () => { cast.walker.wave = 1.6; sfx('wave'); say(cast.walker.x, 500, '散步好天氣', 1.4, 'Lfore'); });
+  onAct(cast.dog.g, () => { cast.dog.hop = 1; cast.dog.wag = 2; sfx('dog'); say(cast.dog.x, 540, '汪！（電子音）', 1.2, 'Lfore'); });
   // 滑鼠：視差＋附近的飛車繞開
   svg.addEventListener('pointermove', e => { const p = svgPt(e); mouse.x = p.x; mouse.y = p.y; mouse.idle = 0; });
   svg.addEventListener('pointerleave', () => { mouse.idle = 99; });

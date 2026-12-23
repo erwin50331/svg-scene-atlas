@@ -1190,21 +1190,6 @@ function footprint(a) {
 const marks = [];
 function addMark(m) { marks.push(m); if (marks.length > 320) marks.shift().remove(); }
 let sayList = [];
-// 點到東西的回應：散開一圈小星光，不冒說明文字
-function starPop(x, y) {
-  x = Math.max(30, Math.min(1570, x)); y = Math.max(34, Math.min(570, y + 22));
-  const g = el('g', { 'pointer-events': 'none', transform: `translate(${x} ${y})` }, $('says'));
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  for (let i = 0; i < 9; i++) {
-    const a = Math.PI * 2 * i / 9 + .3, r = i % 2 ? 22 : 34, s = i % 2 ? .7 : 1.1;
-    const p = el('path', { d: 'M0 -8L1.9 -1.9L8 0L1.9 1.9L0 8L-1.9 1.9L-8 0L-1.9 -1.9Z', style: 'fill:#ffd257;stroke:none;stroke-width:1.2' }, g);
-    const at = (d, z) => `translate(${(Math.cos(a) * d).toFixed(1)}px, ${(Math.sin(a) * d).toFixed(1)}px) scale(${z})`;
-    p.animate(still ? [{ transform: at(r, s), opacity: 0 }, { transform: at(r, s), opacity: 1 }, { transform: at(r, s), opacity: 0 }]
-      : [{ transform: at(4, .2), opacity: 0 }, { transform: at(r * .8, s), opacity: 1, offset: .4 }, { transform: at(r * 1.25, .2), opacity: 0 }],
-      { duration: 850, delay: still ? 0 : i * 22, easing: 'ease-out', fill: 'both' });
-  }
-  setTimeout(() => g.remove(), 1200);
-}
 function say(x, y, text, dur = 2, radio = true) {
   const g = el('g', { class: 'say' }, $('says'));
   const w = Math.max(48, text.length * 15.5 + 26);
@@ -1380,9 +1365,9 @@ function setWeather(i) {
   WX.idx = i;
   $('btnWeather').textContent = '太空天氣：' + WX.list[i][1];
   const k = WX.list[i][0];
-  if (k === 'storm') { sfx('alarm'); }
-  if (k === 'meteor') { WX.meteorT = .8; }
-  
+  if (k === 'storm') { sfx('alarm'); say(300, 270, '太陽風暴！全員回艙避難', 2.8); }
+  if (k === 'meteor') { say(1000, 250, '流星體預報：小石頭來囉', 2.4); WX.meteorT = .8; }
+  if (k === 'glow') say(800, 240, '晨昏線上的月塵飄起來了', 2.4);
   if (reduced) { WX.storm = k === 'storm' ? 1 : 0; WX.glow = k === 'glow' ? 1 : 0; updateWeather(0); }
 }
 function updateWeather(dt) {
@@ -1442,20 +1427,20 @@ function updateLaunch(dt) {
   if (show.kind !== 'launch') return;
   show.s += dt; const s = show.s;
   const L = LANDER;
-  if (show.step === 0 && (s > 3 || (s > 1 && Math.abs(A.x - 742) < 4))) { show.step = 1; A.shown = 0; A.mode = 'aboard'; }
+  if (show.step === 0 && (s > 3 || (s > 1 && Math.abs(A.x - 742) < 4))) { show.step = 1; A.shown = 0; A.mode = 'aboard';  }
   for (let n = 5; n >= 1; n--) if (show.step === 7 - n && s > 3 + (5 - n) * 1) { show.step++; countdown(n); }
-  if (show.step === 7 && s > 8) { show.step = 8; seismo(1.5); }
+  if (show.step === 7 && s > 8) { show.step = 8; say(760, 210, '點火！升空！', 1.6); seismo(1.5); }
   if (s > 8 && s < 15) {
     const k = s - 8; L.thrust = 1;
     L.alt = 14 * k * k + 4 * k;
     L.tilt = smooth(1.8, 5, k) * 12; L.dx = smooth(2, 7, k) * 160 * (k / 7);
   } else if (s >= 15 && s < 16.2) { L.thrust = 0; L.alt = 900; }
   else if (s >= 16.2 && s < 23.2) {
-    if (show.step === 8) { show.step = 9; }
+    if (show.step === 8) { show.step = 9;  }
     const u = (s - 16.2) / 7; L.thrust = .8; L.tilt = (1 - smooth(0, .5, u)) * -8; L.dx = (1 - smooth(0, .7, u)) * -120;
     L.alt = 560 * (1 - u) * (1 - u);
   } else if (s >= 23.2) {
-    if (show.step === 9) { show.step = 10; L.thrust = 0; L.alt = 0; L.tilt = 0; L.dx = 0; L.squash = 1; seismo(1.2); sfx('thud'); }
+    if (show.step === 9) { show.step = 10; L.thrust = 0; L.alt = 0; L.tilt = 0; L.dx = 0; L.squash = 1; seismo(1.2); say(760, 220, '降落成功！', 1.8); sfx('thud'); }
   }
   if (s > 24.6 && show.step === 10) { show.step = 11; A.shown = 1; A.x = 742; A.y = 440; A.mode = 'wave'; A.t = 2.2; }
   if (s > 26) endShow();
@@ -1483,15 +1468,15 @@ function startEclipse() {
   show.kind = 'eclipse'; show.s = -1; show.u = null; show.step = 0; show.wasAuto = T.auto; lockButtons(true);
   if (WX.idx !== 0) setWeather(0);
   T.auto = false;
-  fastForward(.47, () => { show.s = 0; show.u = 0; playEclipseMusic(); });
+  fastForward(.47, () => { show.s = 0; show.u = 0; playEclipseMusic(); say(1000, 120, '太陽要躲到地球後面了', 2); });
 }
 function updateEclipse(dt) {
   if (show.kind !== 'eclipse' || show.s < 0) return;
   show.s += dt; const s = show.s;
   show.u = clamp(s / 20, 0, 1);
   T.t = .47 + .06 * show.u;
-  if (show.step === 0 && E.occ > .97) { show.step = 1; sfx('shutter'); flashSnap(.25); }
-  if (show.step === 1 && E.occ < .9 && show.u > .5) { show.step = 2; }
+  if (show.step === 0 && E.occ > .97) { show.step = 1; say(E.x, E.y + 100, '全食！地球鑲上紅色光環', 2.6); sfx('shutter'); flashSnap(.25); }
+  if (show.step === 1 && E.occ < .9 && show.u > .5) { show.step = 2; say(E.x, E.y + 100, '鑽石環！太陽出來了', 2); }
   if (s > 20.5) endShow();
 }
 
@@ -1562,7 +1547,7 @@ function updateC(a, dt, t) {
     const hY = Math.min(DROP.y0 + fall, a.y);
     DROP.h.setAttribute('transform', `translate(${f1(a.x + 22 * a.s)},${f1(hY)})`);
     DROP.f.setAttribute('transform', `translate(${f1(a.x + 12 * a.s)},${f1(hY)}) rotate(20)`);
-    if (hY >= a.y && !DROP.landed) { DROP.landed = true; sfx('thud'); dust(a.x + 22 * a.s, a.y, 10, -12, 1.2); dust(a.x + 18 * a.s, a.y, -10, -10, 1.2); starPop(a.x, a.y - 90); }
+    if (hY >= a.y && !DROP.landed) { DROP.landed = true; sfx('thud'); dust(a.x + 22 * a.s, a.y, 10, -12, 1.2); dust(a.x + 18 * a.s, a.y, -10, -10, 1.2); say(a.x, a.y - 90, '同時落地！沒有空氣阻力', 2.4); }
     if (k > 5) { DROP.on = false; DROP.h.remove(); DROP.f.remove(); }
     return;
   }
@@ -1582,7 +1567,7 @@ function dropDemo() {
   DROP.f = el('g', {}, $('fx'));
   el('path', { d: 'M0,0 C-4,-6 -3,-14 0,-18 C3,-14 4,-6 0,0Z', fill: '#f2f0ea' }, DROP.f);
   el('rect', { x: -.4, y: -18, width: .8, height: 20, fill: '#b9b3a6' }, DROP.f);
-  starPop(a.x, a.y - 92);
+  say(a.x, a.y - 92, '槌子和羽毛，誰先落地？', 2);
   sfx('radio');
 }
 // D：跳跳隊員（靛藍色），在右邊開心地蹦來蹦去；點他會用力一跳
@@ -1595,8 +1580,8 @@ function updateD(a, dt, t) {
     if (a.air <= 0) {
       a.air = 0; a.vy = 0; sfx('thud'); footprint(a);
       for (let i = 0; i < 10; i++) dust(a.x + rand(-8, 8), a.y, rand(-60, 60), -rand(20, 60), 1.3);
-      if (Math.random() < .35) { a.mode = 'fall'; a.t = 3.2; starPop(a.x, a.y - 95); }
-      else { a.mode = 'idle'; a.t = 1.4; starPop(a.x, a.y - 95); }
+      if (Math.random() < .35) { a.mode = 'fall'; a.t = 3.2; say(a.x, a.y - 95, '哎呀，跌倒了…', 1.6); }
+      else { a.mode = 'idle'; a.t = 1.4; say(a.x, a.y - 95, '跳了 1.5 公尺高！', 1.6); }
     }
     return;
   }
@@ -1677,7 +1662,7 @@ function driveRover() {
   if (R.mode !== 'park') return;
   R.mode = 'drive'; R.leg = 0; R.home = R.x; R.parkDir = R.dir;
   R.goal = R.toggle ? 220 : 1460; R.toggle = !R.toggle;
-  sfx('rover'); starPop(R.x, R.y - 110);
+  sfx('rover'); say(R.x, R.y - 110, R.goal > R.x ? '出發去陰影坑邊探勘！' : '去溫室那邊載補給！', 1.8);
 }
 function updateBot(dt, t) {
   const b = BOT;
@@ -1961,32 +1946,32 @@ function hitAstro(a, fn) {
 let radioBusy = 0;
 function bindAll() {
   // 太陽：切換到月夜；地球：攝影師拍照
-  onAct($('sun'), () => { if (!show.kind) { fastForward(.93, () => {}); T.auto = false; $('btnAuto').setAttribute('aria-pressed', 'false'); starPop(LIGHT.sx, LIGHT.sy + 60); } });
-  onAct($('earth'), () => { Ph.mode = 'snap'; Ph.t = 1.8; Ph.shot = false; starPop(Ph.x, Ph.y - 80); });
+  onAct($('sun'), () => { if (!show.kind) { fastForward(.93, () => {}); T.auto = false; $('btnAuto').setAttribute('aria-pressed', 'false'); say(LIGHT.sx, LIGHT.sy + 60, '太陽躲到山後面，月夜來了', 2); } });
+  onAct($('earth'), () => { Ph.mode = 'snap'; Ph.t = 1.8; Ph.shot = false; say(Ph.x, Ph.y - 80, '拍下地球！地球每天轉一圈', 2); });
   // 天線：訊號單程 1.3 秒，來回 2.6 秒
   onAct($('dish'), () => {
     if (radioBusy > 0) return;
-    radioBusy = 3.2; sfx('uplink'); starPop(DISH.x, DISH.y - 60);
-    pulse(DISH.x + 14, DISH.y - 6, E.x, E.y, 1.3, () => { E.ping = 1; pulse(E.x, E.y, DISH.x + 14, DISH.y - 6, 1.3, () => { sfx('reply'); starPop(DISH.x, DISH.y - 60); }); });
+    radioBusy = 3.2; sfx('uplink'); say(DISH.x, DISH.y - 60, '呼叫地球！', 1.4);
+    pulse(DISH.x + 14, DISH.y - 6, E.x, E.y, 1.3, () => { E.ping = 1; pulse(E.x, E.y, DISH.x + 14, DISH.y - 6, 1.3, () => { sfx('reply'); say(DISH.x, DISH.y - 60, '地球：收到！延遲 2.6 秒', 2.2); }); });
   });
-  onAct($('lander'), () => { if (show.kind === 'launch') return; LANDER.vent = 1.2; sfx('vent'); starPop(760, 230); });
-  onAct($('habitat'), () => { HAB.openT = 2.4; sfx('door'); starPop(300, 300); });
-  onAct($('greenhouse'), () => { GH.grow = 1; sfx('grow'); starPop(520, 330); });
-  onAct($('towers'), () => { sfx('power'); starPop(300, 140); });
-  onAct($('pit'), () => { PIT.scan = 3; sfx('scan'); starPop(1310, 300); });
-  onAct(SCI.refl, () => { sfx('laser'); laser(); starPop(SCI.rx, SCI.ry - 70); });
-  onAct(SCI.seis, () => { seismo(3); SHAKE.t = 1.4; sfx('quake'); starPop(SCI.sx + 20, SCI.sy - 60); });
+  onAct($('lander'), () => { if (show.kind === 'launch') return; LANDER.vent = 1.2; sfx('vent'); say(760, 230, '排放多餘的推進劑蒸氣', 1.8); });
+  onAct($('habitat'), () => { HAB.openT = 2.4; sfx('door'); say(300, 300, '氣閘艙：抽氣、開門', 1.8); });
+  onAct($('greenhouse'), () => { GH.grow = 1; sfx('grow'); say(520, 330, '月面溫室：LED 種的生菜和番茄', 2); });
+  onAct($('towers'), () => { sfx('power'); say(300, 140, LIGHT.dl > .3 ? `太陽能塔轉向太陽，發電中` : '月夜沒有太陽，改用電池供電', 2); });
+  onAct($('pit'), () => { PIT.scan = 3; sfx('scan'); say(1310, 300, '零下 200 度，找到水冰！', 2.4); });
+  onAct(SCI.refl, () => { sfx('laser'); laser(); say(SCI.rx, SCI.ry - 70, '雷射測距，來回 2.5 秒', 2.4); });
+  onAct(SCI.seis, () => { seismo(3); SHAKE.t = 1.4; sfx('quake'); say(SCI.sx + 20, SCI.sy - 60, '偵測到淺層月震！', 1.8); });
   onAct(ROVER.g, () => driveRover());
-  onAct(BOT.g, () => { BOT.scoop = 1.4; BOT.dug = false; starPop(BOT.x, BOT.y - 70); });
-  hitAstro(A, () => { if (A.mode === 'aboard' || A.inside) return; A.mode = 'wave'; A.t = 2.2; sfx('radio'); starPop(A.x, A.y - 75); });
-  hitAstro(B, () => { if (B.inside) return; B.mode = 'bend'; B.t = 2.4; B.got = false; sfx('radio'); starPop(B.x, B.y - 90); });
+  onAct(BOT.g, () => { BOT.scoop = 1.4; BOT.dug = false; say(BOT.x, BOT.y - 70, '採一點月壤樣本', 1.4); });
+  hitAstro(A, () => { if (A.mode === 'aboard' || A.inside) return; A.mode = 'wave'; A.t = 2.2; sfx('radio'); say(A.x, A.y - 75, '這裡是南極基地，一切正常', 2); });
+  hitAstro(B, () => { if (B.inside) return; B.mode = 'bend'; B.t = 2.4; B.got = false; sfx('radio'); say(B.x, B.y - 90, pick(['撿到斜長岩，月球高地的白色岩石', '這顆是撞擊熔融的角礫岩', '玻璃珠！隕石撞擊時噴出來的']), 2.4); });
   hitAstro(C, () => dropDemo());
   hitAstro(D, () => bigJump());
-  hitAstro(Ph, () => { Ph.mode = 'snap'; Ph.t = 1.8; Ph.shot = false; starPop(Ph.x, Ph.y - 80); });
+  hitAstro(Ph, () => { Ph.mode = 'snap'; Ph.t = 1.8; Ph.shot = false; say(Ph.x, Ph.y - 80, '幫地球拍張照', 1.4); });
   // 天空：流星體直接撞上下面的月面
   $('sky').addEventListener('click', e => act(() => {
     const p = svgPoint(e);
-    if (p.y < 300) { impact(clamp(p.x, 20, 1580), rand(330, 590), 1.2); sfx('sky'); starPop(p.x, p.y + 30); }
+    if (p.y < 300) { impact(clamp(p.x, 20, 1580), rand(330, 590), 1.2); sfx('sky'); say(p.x, p.y + 30, '沒有大氣，流星體直接撞上月面', 1.8, false); }
   }));
   // 地面：小機器人跑過去採樣
   $('ground').addEventListener('click', e => act(() => {

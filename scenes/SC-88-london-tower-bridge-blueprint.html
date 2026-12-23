@@ -686,6 +686,8 @@ function cons(g, x, y, w, h, e = 6) {
   [[x, y], [x + w, y], [x, y + h], [x + w, y + h]].forEach(([a, b]) => { d += `M${f1(a - e)} ${f1(b)}H${f1(a + e)}M${f1(a)} ${f1(b - e)}V${f1(b + e)}`; });
   path(g, d, 'cons');
 }
+// 表演中的旁白：只有使用者按下表演時才出現
+const narr = (...a) => { if (show.user) say(...a); };
 function hot(g, name, size, label) {
   g.setAttribute('data-name', name);
   if (size) g.setAttribute('data-size', size);
@@ -1529,12 +1531,12 @@ function zoneClear() {
 /* ---------------- ③ 角色：行人（靠近我們這一側的人行道） ---------------- */
 const PEDS = [];
 const PED_KINDS = [
-  { hat: 'cap', cam: true, bag: true, name: '觀光客' },
-  { hat: 'beanie', coat: true, name: '上班族' },
-  { skirt: true, bag: true, name: '背包客' },
-  { hat: 'hood', coat: true, name: '慢跑的人', run: true },
-  { coat: true, dog: true, name: '遛狗的人' },
-  { hat: 'cap', kid: true, name: '小朋友' },
+  { hat: 'cap', cam: true, bag: true, name: '觀光客', lines: ['好壯觀的橋！', '拍一張塔橋！', '橋是藍白色的耶'] },
+  { hat: 'beanie', coat: true, name: '上班族', lines: ['每天走這座橋上班', '早安！'] },
+  { skirt: true, bag: true, name: '背包客', lines: ['要去倫敦塔看看', '這座橋 1894 年就開了'] },
+  { hat: 'hood', coat: true, name: '慢跑的人', run: true, lines: ['沿著泰晤士河跑步！'] },
+  { coat: true, dog: true, name: '遛狗的人', lines: ['我們每天都來散步'] },
+  { hat: 'cap', kid: true, name: '小朋友', lines: ['橋會打開嗎？', '我要看船！'] },
 ];
 function spawnPed(x0, dir0) {
   const K = pick(PED_KINDS);
@@ -1746,7 +1748,7 @@ function drawShip() {
     SHIP.crew.push(P);
   });
   g.lights = [[-21, -26, 'gGreen'], [21, -26, 'gRed'], [0, -120, 'gLamp']];
-  hot(g, '三桅高桅帆船', '桅杆高約 40 m', '三桅帆船：桅杆比關著的橋高，要開橋才過得去');
+  hot(g, '三桅高桅帆船', '桅杆高約 40 m', '三桅帆船：桅杆比橋還高');
   onAct(g, shipClick);
   return g;
 }
@@ -1810,14 +1812,14 @@ function drawShoreLife() {
   path(he, 'M0 0V-9M3 0V-9M-4 -9Q-6 -15 0 -16Q5 -16 6 -11Q5 -9 -4 -9ZM4 -15Q6 -22 4 -25Q6 -27 9 -25L15 -25.5L9 -24', 'ln');
   path(he, 'M-4 -9Q-6 -15 0 -16Q5 -16 6 -11Q5 -9 -4 -9Z', 'fc');
   SHORE.heron = he;
-  onAct(he, () => { sfx(heronCall); SHORE.heronHop = 1; starPop(330, 420); });
+  onAct(he, () => { sfx(heronCall); SHORE.heronHop = 1; say(330, 420, pick(['蒼鷺：嘎——', '低潮時最好抓小魚']), 1.6); });
   SHORE.mud = [];
   [[1270, 1], [1282, -1]].forEach(([x, dir], i) => {
     const mg = hot(el('g', {}, g), '泥灘尋寶人', '低潮才下得去', '泥灘尋寶人：低潮時在泥灘上找古物');
     const P = person(mg, { s: .4, hat: i ? 'beanie' : 'cap', coat: true, arms: 'M-4 -16.5L-6 -10.5M4 -16.5L7 -6' });
     if (!i) path(mg, 'M3 0V-3H7V0Z', 'ln');   // 小桶子
     SHORE.mud.push({ g: mg, P, x, dir, ph: rand(0, 6) });
-    onAct(mg, () => { sfx(t => { noise(t, .15, 600, .05, 'lowpass'); bell(t + .2, 1800, .04, .4); }); starPop(x - 30, 420); });
+    onAct(mg, () => { sfx(t => { noise(t, .15, 600, .05, 'lowpass'); bell(t + .2, 1800, .04, .4); }); say(x - 30, 420, pick(['撿到一根老陶土菸斗！', '找到一片古羅馬陶片', '一枚維多利亞時代的鈕扣']), 2.2); });
   });
   // 海豹
   const sg = hot(el('g', {}, g), '海豹', '偶爾會游進倫敦市區', '海豹');
@@ -1826,7 +1828,7 @@ function drawShoreLife() {
   path(sg, 'M-1 -2H1M-4 -2L-7 -3M4 -2L7 -3', 'lnT');
   SHORE.seal = { g: sg, x: 520, t: 12, up: 0 };
   sg.style.display = 'none';
-  onAct(sg, () => { SHORE.seal.t = 0; SHORE.seal.up = 0; sfx(t => splash(t, .08)); starPop(SHORE.seal.x, W - 30); });
+  onAct(sg, () => { SHORE.seal.t = 0; SHORE.seal.up = 0; sfx(t => splash(t, .08)); say(SHORE.seal.x, W - 30, '海豹：噗通！潛下去了', 1.6); });
 }
 function stepShoreLife(dt) {
   // 蒼鷺：站在左岸泥灘露出來的地方
@@ -1866,7 +1868,7 @@ function drawFore() {
     const d = `M${x - h * .32} ${DECK - h * .42}Q${x - h * .45} ${DECK - h * .8} ${x - h * .1} ${DECK - h}Q${x + h * .2} ${DECK - h * 1.08} ${x + h * .36} ${DECK - h * .78}Q${x + h * .5} ${DECK - h * .5} ${x + h * .22} ${DECK - h * .4}Z`;
     path(t, d, 'fc', { opacity: .6 }); path(t, d, 'lnT');
     path(t, d, '', { fill: 'url(#hatch)', opacity: .5 });
-    onAct(t, () => { sfx(t2 => noise(t2, .8, 2500, .04, 'bandpass', .8, .2)); starPop(x, DECK - h - 14); });
+    onAct(t, () => { sfx(t2 => noise(t2, .8, 2500, .04, 'bandpass', .8, .2)); say(x, DECK - h - 14, '沙沙——懸鈴木的葉子', 1.4); });
   };
   tree(36, 54); tree(118, 46); tree(1430, 52); tree(1572, 58);
   const post = x => {
@@ -1878,7 +1880,7 @@ function drawFore() {
   // 公車站牌
   const bs = hot(el('g', {}, g), '公車站牌', '', '公車站牌');
   path(bs, `M160 ${DECK - 6}V${DECK - 34}`, 'ln'); el('circle', { cx: 160, cy: DECK - 38, r: 5, class: 'fc' }, bs); el('circle', { cx: 160, cy: DECK - 38, r: 5, class: 'ln' }, bs); path(bs, `M156 ${DECK - 38}H164`, 'lnB');
-  onAct(bs, () => { sfx(click); starPop(160, DECK - 60); });
+  onAct(bs, () => { sfx(click); say(160, DECK - 60, '公車站：雙層巴士會在這裡停', 1.6); });
   // 紅色電話亭（立面：玻璃小格、圓拱頂）
   const ph = hot(el('g', {}, g), '電話亭', '高約 2.5 m', '電話亭');
   const px = 1500;
@@ -1886,7 +1888,7 @@ function drawFore() {
   for (let y = DECK - 16; y < DECK - 8; y += 2.4) path(ph, `M${px - 3.5} ${f1(y)}H${px + 3.5}`, 'lnT', { opacity: .6 });
   path(ph, `M${px} ${DECK - 16}V${DECK - 8}`, 'lnT');
   const phw = rect(ph, px - 4, DECK - 17.5, 8, 1.4, 'win'); wins.push(phw);
-  onAct(ph, () => { sfx(phoneRing); starPop(px, DECK - 36); });
+  onAct(ph, () => { sfx(phoneRing); say(px, DECK - 36, '鈴鈴鈴——電話亭響了', 1.8); });
   // 長椅
   path(g, `M1380 ${DECK - 6}V${DECK - 10}H1396V${DECK - 6}M1380 ${DECK - 10}V${DECK - 14}`, 'ln');
   // 人行道（靠近我們的那一側）邊緣
@@ -2259,13 +2261,14 @@ function startShow(kind, user) {
     if (user && audioOK()) { openMusic(actx.currentTime + .05); duckSfx(22); }
     GATE.state = 'amber';
     sfx(t => warnBell(t, 1.4));
+    narr(560, 330, '橋務員：準備開橋！', 1.8);
     SHIP.s = 0; SHIP.on = false;
   } else {
     if (user && audioOK()) { lightMusic(actx.currentTime + .05); duckSfx(21); }
     if (night < .8) T.target = 21.5 / 24;
     LS.segs.forEach(S => S.p.setAttribute('stroke-dashoffset', 1));
     $('lightShow').setAttribute('opacity', 1);
-   
+    narr(800, 200, '今晚塔橋要點燈囉！', 1.8);
   }
 }
 function endShow() {
@@ -2283,16 +2286,17 @@ function stepShow(dt) {
     if (!show.raised && t > 3.4 && (zoneClear() || t > 5.5)) {
       show.raised = 1; bridge.aT = 86;
       sfx(t2 => { hydraulic(t2, 5.5); chuff(t2, 10); });
+      narr(800, 300, '高壓水送進橋墩，橋葉升起來了', 2.4);
     }
     if (SHIP.on) {
       let ds = SHIP.s < 1 ? 1 / 10.5 : .32;
       if (SHIP.s > .78 && SHIP.s < 1 && bridge.a < 82) ds = 0;    // 橋還沒開好，帆船先等一下
       SHIP.s += ds * dt;
-      if (show.ev === 0 && SHIP.s > .55) { show.ev = 1; sfx(shipBellSnd); }
-      if (show.ev === 1 && SHIP.s > .98) { show.ev = 2; sfx(t2 => { cheer(t2, 2.6); shutter(t2 + .3); shutter(t2 + .9); }); VIS.forEach(v => { v.flash = 1.5; }); }
+      if (show.ev === 0 && SHIP.s > .55) { show.ev = 1; sfx(shipBellSnd); narr(800, 230, '桅杆比橋高，一定要開橋', 2.2); }
+      if (show.ev === 1 && SHIP.s > .98) { show.ev = 2; sfx(t2 => { cheer(t2, 2.6); shutter(t2 + .3); shutter(t2 + .9); }); VIS.forEach(v => { v.flash = 1.5; }); narr(800, 220, '帆船通過塔橋！', 2); }
       placeShip();
       if (SHIP.s > 2) hideShip();
-      if (SHIP.s > 1.85 && !show.lowered) { show.lowered = 1; bridge.aT = 0; sfx(t2 => hydraulic(t2, 5.5)); }
+      if (SHIP.s > 1.85 && !show.lowered) { show.lowered = 1; bridge.aT = 0; sfx(t2 => hydraulic(t2, 5.5)); narr(800, 300, '橋葉放下，準備恢復通車', 2); }
     }
     if (show.lowered && bridge.a < .3 && Math.abs(bridge.va) < .1) {
       if (GATE.downT) { GATE.downT = 0; sfx(click); }
@@ -2393,21 +2397,6 @@ function drawLabels() {
 }
 
 /* ---------------- 對話框 ---------------- */
-// 點到東西的回應：散開一圈小星光，不冒說明文字
-function starPop(x, y) {
-  x = Math.max(30, Math.min(1570, x)); y = Math.max(34, Math.min(570, y + 22));
-  const g = el('g', { 'pointer-events': 'none', transform: `translate(${x} ${y})` }, $('bubbles'));
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  for (let i = 0; i < 9; i++) {
-    const a = Math.PI * 2 * i / 9 + .3, r = i % 2 ? 22 : 34, s = i % 2 ? .7 : 1.1;
-    const p = el('path', { d: 'M0 -8L1.9 -1.9L8 0L1.9 1.9L0 8L-1.9 1.9L-8 0L-1.9 -1.9Z', style: 'fill:#ffffff;stroke:none;stroke-width:1.2' }, g);
-    const at = (d, z) => `translate(${(Math.cos(a) * d).toFixed(1)}px, ${(Math.sin(a) * d).toFixed(1)}px) scale(${z})`;
-    p.animate(still ? [{ transform: at(r, s), opacity: 0 }, { transform: at(r, s), opacity: 1 }, { transform: at(r, s), opacity: 0 }]
-      : [{ transform: at(4, .2), opacity: 0 }, { transform: at(r * .8, s), opacity: 1, offset: .4 }, { transform: at(r * 1.25, .2), opacity: 0 }],
-      { duration: 850, delay: still ? 0 : i * 22, easing: 'ease-out', fill: 'both' });
-  }
-  setTimeout(() => g.remove(), 1200);
-}
 function say(x, y, text, dur = 1.6) {
   if (quiet) return;
   const g = el('g', { class: 'bubble' }, $('bubbles'));
@@ -2515,32 +2504,33 @@ function onAct(node, fn) {
 function carClick(c) {
   c.bump = 1;
   const x = c.x, y = c.y - 34;
-  if (c.type === 'bus') { sfx(busBell); starPop(x, y); }
-  else if (c.type === 'cab') { sfx(t => motor(t, 90, .8, .05)); c.body.sign?.setAttribute('opacity', c.body.sign.getAttribute('opacity') === '.9' ? '.2' : '.9'); starPop(x, y); }
-  else if (c.type === 'bike') { sfx(bikeBell); starPop(x, y); }
-  else if (c.type === 'van') { sfx(t => motor(t, 60, 1, .06)); starPop(x, y); }
-  else { sfx(t => motor(t, 80, .8, .05)); starPop(x, y); }
+  if (c.type === 'bus') { sfx(busBell); say(x, y, pick(['叮叮！下一站倫敦塔', '上層第一排是最好的位子', '紅色雙層巴士來囉']), 1.8); }
+  else if (c.type === 'cab') { sfx(t => motor(t, 90, .8, .05)); c.body.sign?.setAttribute('opacity', c.body.sign.getAttribute('opacity') === '.9' ? '.2' : '.9'); say(x, y, pick(['黑色計程車：車頂亮燈＝空車', '司機要考「倫敦知識」才能開', '要去哪裡呢？']), 1.8); }
+  else if (c.type === 'bike') { sfx(bikeBell); say(x, y, '叮鈴！借過一下', 1.4); }
+  else if (c.type === 'van') { sfx(t => motor(t, 60, 1, .06)); say(x, y, '送貨中，趕時間！', 1.4); }
+  else { sfx(t => motor(t, 80, .8, .05)); say(x, y, pick(['開過塔橋去北岸', '橋上限速每小時 20 英里']), 1.6); }
 }
 function pedClick(p) {
   const x = p.x, y = DECK - 30;
-  if (p.K.dog) { sfx(bark); starPop(x, y); return; }
+  if (p.K.dog) { sfx(bark); say(x, y, '汪汪！', 1.2); return; }
   if (p.K.cam) { sfx(shutter); camFlash(x + p.dir * 4, DECK - 8); }
   if (p.K.run) { p.v = 60; setTimeout(() => { p.v = 34; }, 1500); }
   sfx(click);
-  starPop(x, y);
+  say(x, y, pick(p.K.lines), 1.6);
 }
 function visClick(v) {
   v.flash = 1; sfx(shutter); camFlash(v.x, WALK.y1 - 8);
   const onGlass = v.x > 772 && v.x < 828;
-  starPop(v.x, WALK.y0 - 22);
+  say(v.x, WALK.y0 - 22, onGlass ? pick(['哇！腳下就是泰晤士河', '玻璃地板好可怕！', '看得到底下的車子耶']) : pick(['從這裡看倫敦好漂亮', '拍到碎片大廈了', '步道離水面 42 公尺']), 1.8);
 }
 function boatClick(b) {
   sfx(t => motor(t, b.type === 'tug' ? 50 : 75, 1.2, .07));
-  starPop(b.x, b.y - 50 * b.sc);
+  const txts = { clipper: ['通勤快船：沿著河載乘客上下班', '坐船通勤也很方便'], tug: ['拖船拖著駁船運垃圾和建材', '泰晤士河還是一條工作的河'], police: ['河警巡邏中', '泰晤士河的水上警察'] };
+  say(b.x, b.y - 50 * b.sc, pick(txts[b.type]), 1.8);
 }
 function shipClick() {
   sfx(shipBellSnd);
-  starPop(800, SHIP.y - 190 * SHIP.sc);
+  say(800, SHIP.y - 190 * SHIP.sc, pick(['船鐘：鏘鏘、鏘鏘', '船員在帆桁上揮手！', '三根桅杆、十幾面帆']), 1.8);
 }
 
 /* ---------------- ⑤ 互動：控制列 ---------------- */
@@ -2581,49 +2571,49 @@ onAct($('skyHit'), e => {
     const g = el('g', {}, $('birds'));
     const r = el('circle', { r: 1.8, style: 'fill:var(--red-light)' }, g), w = el('circle', { cx: 6, r: 1.4, style: 'fill:var(--lamp-core)' }, g);
     let x = 1640, y = rand(50, 140); const id = setInterval(() => { x -= 6; g.setAttribute('transform', `translate(${x} ${y -= .5})`); r.setAttribute('opacity', (x / 30 | 0) % 2 ? 1 : .2); if (x < -20) { clearInterval(id); g.remove(); } }, 30);
-    starPop(1300, y + 30);
+    say(1300, y + 30, '夜空裡有飛機的燈劃過', 1.6);
   } else {
     sfx(gullCall);
     for (let i = 0; i < 4; i++) spawnBird(-20 - i * 30, rand(80, 180), rand(70, 110));
-    starPop(500, 150);
+    say(500, 150, '海鷗從河口飛來了', 1.4);
   }
 });
-onAct($('plan'), () => { sfx(click); starPop(240, 160); });
+onAct($('plan'), () => { sfx(click); say(240, 160, '平面圖：往右是下游', 2.2); });
 document.querySelectorAll('#far .hot').forEach(h => onAct(h, () => {
   const n = h.getAttribute('data-name');
   sfx(click);
-  if (n === '碎片大廈') starPop(470, 120);
+  if (n === '碎片大廈') say(470, 120, '碎片大廈：像一片片玻璃拼成的尖塔', 2);
   else if (n === '倫敦塔') {
     sfx(ravenCaw);
     FAR.ravenSpots.forEach(([x, y]) => spawnBird(x, y, rand(-40, 40), 'raven'));
-    starPop(1200, 330);
-  } else starPop(+h.getBBox().x + 20, 200);
+    say(1200, 330, '倫敦塔的渡鴉：傳說牠們不能離開', 2.2);
+  } else say(+h.getBBox().x + 20, 200, n + '：倫敦金融城的高樓', 1.8);
 }));
-onAct(FAR.belfast, () => { sfx(shipBellSnd); FAR.belfastFlags.setAttribute('opacity', .8); setTimeout(() => FAR.belfastFlags.setAttribute('opacity', 0), 4000); starPop(452, 330); });
-onAct(ENG.g, () => { ENG.run = 4; sfx(t => chuff(t, 10)); starPop(150, 440); });
+onAct(FAR.belfast, () => { sfx(shipBellSnd); FAR.belfastFlags.setAttribute('opacity', .8); setTimeout(() => FAR.belfastFlags.setAttribute('opacity', 0), 4000); say(452, 330, '貝爾法斯特號，現在是博物館', 2.2); });
+onAct(ENG.g, () => { ENG.run = 4; sfx(t => chuff(t, 10)); say(150, 440, pick(['蒸汽引擎轉起來了！', '1976 年以前靠蒸汽開橋']), 2); });
 document.querySelectorAll('#engine .hot').forEach(h => { if (h === ENG.g) return; onAct(h, () => {
-  if (h === ENG.accG) { ENG.run = 4; ENG.accT = 1; sfx(t => { chuff(t, 6); hydraulic(t, 2); }); starPop(260, 430); }
-  else { ENG.run = 2; sfx(t => noise(t, 1, 300, .08, 'lowpass', .7, .1)); starPop(80, 450); }
+  if (h === ENG.accG) { ENG.run = 4; ENG.accT = 1; sfx(t => { chuff(t, 6); hydraulic(t, 2); }); say(260, 430, '把重物頂高，就能把水壓存起來', 2); }
+  else { ENG.run = 2; sfx(t => noise(t, 1, 300, .08, 'lowpass', .7, .1)); say(80, 450, '鍋爐：燒煤產生蒸氣', 1.6); }
 }); });
-LV.forEach(L => onAct(L.inner, () => { sfx(creak); starPop(L.k ? 880 : 720, 360); }));
-LV.forEach(L => onAct(L.cwG, () => { sfx(t => bell(t, 160, .1, .9)); starPop(L.k ? 1000 : 600, 440); }));
-document.querySelectorAll('[data-name="南橋墩"],[data-name="北橋墩"]').forEach(h => onAct(h, () => { sfx(t => noise(t, .8, 200, .07, 'lowpass')); starPop(+h.getBBox().x + 40, 500); }));
-document.querySelectorAll('[data-name="小齒輪"]').forEach(h => onAct(h, () => { sfx(t => { for (let i = 0; i < 6; i++) click(t + i * .08); }); starPop(+h.getBBox().x, 470); }));
-document.querySelectorAll('[data-name="懸吊鏈"]').forEach(h => onAct(h, () => { sfx(t => bell(t, 220, .06, 1.2)); starPop(+h.getBBox().x + 120, 330); }));
-document.querySelectorAll('[data-name="岸邊橋塔"]').forEach(h => onAct(h, () => { sfx(click); starPop(+h.getBBox().x + 20, 270); }));
+LV.forEach(L => onAct(L.inner, () => { sfx(creak); say(L.k ? 880 : 720, 360, bridge.a > 10 ? `現在開到 ${Math.round(bridge.a)}°，最多開到 86°` : '每片橋葉連平衡錘超過一千噸', 2); }));
+LV.forEach(L => onAct(L.cwG, () => { sfx(t => bell(t, 160, .1, .9)); say(L.k ? 1000 : 600, 440, '平衡錘跟橋葉一樣重，轉起來才省力', 2.2); }));
+document.querySelectorAll('[data-name="南橋墩"],[data-name="北橋墩"]').forEach(h => onAct(h, () => { sfx(t => noise(t, .8, 200, .07, 'lowpass')); say(+h.getBBox().x + 40, 500, '橋墩裡是空的，平衡錘就在裡面轉', 2); }));
+document.querySelectorAll('[data-name="小齒輪"]').forEach(h => onAct(h, () => { sfx(t => { for (let i = 0; i < 6; i++) click(t + i * .08); }); say(+h.getBBox().x, 470, '小齒輪咬住扇形齒條，把橋葉轉起來', 2); }));
+document.querySelectorAll('[data-name="懸吊鏈"]').forEach(h => onAct(h, () => { sfx(t => bell(t, 220, .06, 1.2)); say(+h.getBBox().x + 120, 330, '鏈條往外拉，靠高層步道把主塔拉住', 2.2); }));
+document.querySelectorAll('[data-name="岸邊橋塔"]').forEach(h => onAct(h, () => { sfx(click); say(+h.getBBox().x + 20, 270, '懸吊鏈的尾端錨進岸邊地底', 1.8); }));
 document.querySelectorAll('[data-name="南主塔"],[data-name="北主塔"]').forEach(h => onAct(h, () => {
   sfx(t => bell(t, 660, .06, 1.4));
   PIGEONS.forEach(p => { if (!p.away && Math.abs(p.x - (+h.getBBox().x + 44)) < 70) { p.away = 6; p.g.style.display = 'none'; spawnBird(p.x, p.y, rand(-60, 60), 'pigeon'); BIRDS[BIRDS.length - 1].vy = -25; } });
   sfx(flutter);
-  starPop(+h.getBBox().x + 44, 140);
+  say(+h.getBBox().x + 44, 140, pick(['主塔高約 65 m', '裡面是鋼骨，外面包著石頭', '哥德式外觀，配合旁邊的倫敦塔']), 2);
 }));
-onAct(document.querySelector('[data-name="電梯"]'), () => { TOWER.liftT = TOWER.liftY > 300 ? 252 : DECK - 2; sfx(liftDing); starPop(TW[0][0] + 5, 230); });
-onAct(document.querySelector('[data-name="樓梯"]'), () => { sfx(t => { for (let i = 0; i < 8; i++) noise(t + i * .14, .04, 500, .05, 'lowpass'); }); starPop(TW[1][1] - 5, 230); });
-onAct(document.querySelector('[data-name="高層步道"]'), () => { sfx(click); VIS.forEach(v => { v.P.arms.setAttribute('d', 'M-4 -16.5L-6 -10.5M4 -16.5L7 -24'); setTimeout(() => v.P.arms.setAttribute('d', 'M-4 -16.5L-6 -10.5M4 -16.5L6 -10.5'), 1500); }); starPop(800, 205); });
-onAct(WK.glass, () => { sfx(t => { noise(t, .2, 900, .06); }); starPop(800, 205); });
-document.querySelectorAll('[data-name="交通欄杆與號誌"]').forEach(h => onAct(h, () => { sfx(click); starPop(+h.getBBox().x, DECK - 60); }));
-onAct(GATE.cabin, () => { sfx(t => bell(t, 1250, .07, .6)); GATE.opArm.setAttribute('d', 'M2 -3L5 -9'); setTimeout(() => GATE.opArm.setAttribute('d', 'M2 -3L5 -5'), 1200); starPop(TW[0][0] - 21, DECK - 50); });
-onAct(WATER.gauge, () => { sfx(t => splash(t, .05)); starPop(WALL[1] - 30, W - 24); });
+onAct(document.querySelector('[data-name="電梯"]'), () => { TOWER.liftT = TOWER.liftY > 300 ? 252 : DECK - 2; sfx(liftDing); say(TW[0][0] + 5, 230, TOWER.liftT < 300 ? '電梯上樓，往高層步道' : '電梯下樓', 1.6); });
+onAct(document.querySelector('[data-name="樓梯"]'), () => { sfx(t => { for (let i = 0; i < 8; i++) noise(t + i * .14, .04, 500, .05, 'lowpass'); }); say(TW[1][1] - 5, 230, '也可以一階一階走上去', 1.6); });
+onAct(document.querySelector('[data-name="高層步道"]'), () => { sfx(click); VIS.forEach(v => { v.P.arms.setAttribute('d', 'M-4 -16.5L-6 -10.5M4 -16.5L7 -24'); setTimeout(() => v.P.arms.setAttribute('d', 'M-4 -16.5L-6 -10.5M4 -16.5L6 -10.5'), 1500); }); say(800, 205, '步道上的遊客在揮手！', 1.6); });
+onAct(WK.glass, () => { sfx(t => { noise(t, .2, 900, .06); }); say(800, 205, '玻璃地板：往下看 42 公尺！', 1.8); });
+document.querySelectorAll('[data-name="交通欄杆與號誌"]').forEach(h => onAct(h, () => { sfx(click); say(+h.getBBox().x, DECK - 60, '開橋前會亮紅燈、放下欄杆', 1.8); }));
+onAct(GATE.cabin, () => { sfx(t => bell(t, 1250, .07, .6)); GATE.opArm.setAttribute('d', 'M2 -3L5 -9'); setTimeout(() => GATE.opArm.setAttribute('d', 'M2 -3L5 -5'), 1200); say(TW[0][0] - 21, DECK - 50, '橋務員：一年開橋約 800 次', 2.2); });
+onAct(WATER.gauge, () => { sfx(t => splash(t, .05)); say(WALL[1] - 30, W - 24, `現在潮位 ${((LW - W) / SV).toFixed(1)} m（以低潮為 0）`, 2); });
 
 $('btnOpen').addEventListener('click', tap(() => startShow('open', true)));
 $('btnLight').addEventListener('click', tap(() => startShow('light', true)));

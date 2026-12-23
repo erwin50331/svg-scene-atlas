@@ -907,7 +907,7 @@ function drawTaj() {
   s += `<g id="minR" transform="translate(996 304) rotate(.8)"><g class="tilt">${minaretSVG(166)}</g></g>`;
   frag(g, `<g>${s}</g>`);
   // 可點區：圓頂＋陵墓、尖塔
-  hit(frag($('parTaj'), `<path id="tajHit" d="M684 178 L740 150 C730 110 760 76 800 30 C840 76 870 110 860 150 L916 178 L916 330 L684 330 Z" fill="transparent"/>`), '泰姬陵：點一下冒出星光');
+  hit(frag($('parTaj'), `<path id="tajHit" d="M684 178 L740 150 C730 110 760 76 800 30 C840 76 870 110 860 150 L916 178 L916 330 L684 330 Z" fill="transparent"/>`), '泰姬陵：點一下聽小知識');
   hit(frag($('parTaj'), `<g id="minHit"><rect x="588" y="96" width="32" height="210" fill="transparent"/><rect x="980" y="96" width="32" height="210" fill="transparent"/><rect x="640" y="120" width="26" height="180" fill="transparent"/><rect x="934" y="120" width="26" height="180" fill="transparent"/></g>`), '四座尖塔：點一下看它們往外傾斜');
 }
 
@@ -1577,7 +1577,7 @@ function startFount() {
     setTimeout(() => { if (show.on === 'fount') { endShow(); fountains.forEach(f => { f.target = 0; f.h = 0; }); renderStill(); } }, 21000);
   }
   if (audioOK()) { const t = actx.currentTime + .6; fountainMusic(t); duckSfx(22); }
-  
+  say(800, 470, pick(['噴泉要開囉！', '看水道那邊！']), 1.6);
 }
 function startMoon() {
   if (show.on) { busy(); return; }
@@ -1590,7 +1590,7 @@ function startMoon() {
     setTimeout(() => { if (show.on === 'moon') { endShow(); moonOv.w = 0; renderStill(); } }, 22000);
   }
   if (audioOK()) { const t = actx.currentTime + .5; moonMusic(t); duckSfx(23); }
-  
+  say(800, 470, pick(['太陽要下山了', '等一下月亮就出來了']), 1.8);
 }
 function endShow() {
   if (show.on === 'fount') { $('btnFount').classList.remove('on'); walkers.forEach(w => w.ph2.style.display = 'none'); }
@@ -1946,21 +1946,6 @@ function updateGardener(dt) {
 }
 
 /* ---------------- ⑤ 互動：對話泡泡 ---------------- */
-// 點到東西的回應：散開一圈小星光，不冒說明文字
-function starPop(x, y) {
-  x = Math.max(30, Math.min(1570, x)); y = Math.max(34, Math.min(570, y + 22));
-  const g = el('g', { 'pointer-events': 'none', transform: `translate(${x} ${y})` }, $('bubbles'));
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  for (let i = 0; i < 9; i++) {
-    const a = Math.PI * 2 * i / 9 + .3, r = i % 2 ? 22 : 34, s = i % 2 ? .7 : 1.1;
-    const p = el('path', { d: 'M0 -8L1.9 -1.9L8 0L1.9 1.9L0 8L-1.9 1.9L-8 0L-1.9 -1.9Z', style: 'fill:#ffd257;stroke:none;stroke-width:1.2' }, g);
-    const at = (d, z) => `translate(${(Math.cos(a) * d).toFixed(1)}px, ${(Math.sin(a) * d).toFixed(1)}px) scale(${z})`;
-    p.animate(still ? [{ transform: at(r, s), opacity: 0 }, { transform: at(r, s), opacity: 1 }, { transform: at(r, s), opacity: 0 }]
-      : [{ transform: at(4, .2), opacity: 0 }, { transform: at(r * .8, s), opacity: 1, offset: .4 }, { transform: at(r * 1.25, .2), opacity: 0 }],
-      { duration: 850, delay: still ? 0 : i * 22, easing: 'ease-out', fill: 'both' });
-  }
-  setTimeout(() => g.remove(), 1200);
-}
 function say(x, y, text, dur = 1.6) {
   const g = el('g', { class: 'bubble' }, $('bubbles'));
   const inner = el('g', { class: 'pop', style: `--dur:${dur}s` }, g);
@@ -1973,6 +1958,8 @@ function say(x, y, text, dur = 1.6) {
   g.setAttribute('transform', `translate(${f1(x)} ${f1(y)})`);
   setTimeout(() => g.remove(), dur * 1000);
 }
+let sayI = {};
+const nextLine = (k, arr) => { sayI[k] = ((sayI[k] ?? -1) + 1) % arr.length; return arr[sayI[k]]; };
 
 /* ---------------- 動畫主迴圈 ---------------- */
 let last = 0, rafId = 0;
@@ -1993,8 +1980,8 @@ function start() {
 makeLinen();
 drawSky();
 drawFar();
-const mosqueHit = drawMosque(205, $('mosque'), '西邊的清真寺：點一下冒出星光');
-const jawabHit = drawMosque(1395, $('jawab'), '東邊的答辯廳：點一下冒出星光');
+const mosqueHit = drawMosque(205, $('mosque'), '西邊的清真寺：點一下聽小知識');
+const jawabHit = drawMosque(1395, $('jawab'), '東邊的答辯廳：點一下聽小知識');
 drawTaj();
 drawPlinthPeople();
 drawGarden();
@@ -2036,23 +2023,23 @@ onAct($('skyHit'), e => {
   best.dive = 3;
   sfx(kiteCall);
   if (!parrots.some(q => q.on)) { flockUp('pass'); sfx(t => squawk(t + .6)); }
-  starPop(clamp(p.x, 100, 1500), 210);
+  say(clamp(p.x, 100, 1500), 210, nextLine('sky', ['黑鳶在泰姬陵上空盤旋', '一群紅領綠鸚鵡飛過去了！', '黑鳶的叫聲像在吹口哨']), 1.8);
 });
 // 泰姬陵
 onAct($('tajHit'), () => {
   sfx(t => chordPluck(t, DMaj));
   for (let i = 0; i < 6; i++) setTimeout(() => glint(), i * 120);
-  starPop(800, 16 + 20);
+  say(800, 16 + 20, nextLine('taj', ['沙賈汗為愛妻蓋的陵墓', '蓋了二十多年', '連尖頂高約 73 公尺', '白色大理石來自拉賈斯坦的馬克拉納', '花是用寶石鑲出來的', '清晨粉紅，月光下銀白', '1983 年列入世界遺產']), 2.6);
 });
 // 尖塔：示範往外傾斜
 let tiltK = 0, tiltT = 0;
 onAct($('minHit'), () => {
   tiltT = 2.6;
   sfx(t => { santoor(t, hz(74), .03); santoor(t + .2, hz(69), .03); santoor(t + .4, hz(62), .03); });
-  starPop(800, 90);
+  say(800, 90, nextLine('min', ['四座尖塔都微微往外傾斜', '萬一地震倒下，也不會壓到陵墓', '每座尖塔大約 40 公尺高', '塔上有三層陽台']), 2.4);
 });
-onAct(mosqueHit, () => { sfx(t => harmChord(t, [57, 61, 64])); starPop(205, 150); });
-onAct(jawabHit, () => { sfx(t => harmChord(t, [62, 66, 69])); starPop(1395, 150); });
+onAct(mosqueHit, () => { sfx(t => harmChord(t, [57, 61, 64])); say(205, 150, nextLine('mosque', ['西邊的清真寺', '週五只開放給禮拜的人', '牆面用白色大理石鑲邊']), 2.4); });
+onAct(jawabHit, () => { sfx(t => harmChord(t, [62, 66, 69])); say(1395, 150, nextLine('jawab', ['答辯廳，和清真寺成對', '蓋它是為了讓整個建築群左右對稱', '方向不對著麥加，所以不用來禮拜']), 2.4); });
 function harmChord(t, ns) { OUT = sfxBus; harmonium(t, ns, 1.2, .012); OUT = null; }
 // 水道：點水面起漣漪，最近的噴泉噴一下
 onAct($('poolHit'), e => {
@@ -2063,14 +2050,14 @@ onAct($('poolHit'), e => {
   fountains.forEach(f => { const d = Math.abs(f.y - y); if (d < bd) { bd = d; best = f; } });
   best.pulse = 2.2;
   sfx(splash);
-  starPop(800, 300);
+  say(800, 300, nextLine('pool', ['四分花園：十字水道把花園分成四塊', '象徵伊斯蘭天堂的四條河', '平靜的水面映出陵墓的倒影', '噴泉噴一下！']), 2.2);
 });
 // 柏樹：鸚鵡從樹裡飛出來
 ['cypressL', 'cypressR'].forEach((id, i) => onAct($(id), () => {
   buzz = 1.2;
   if (parrots.filter(q => !q.on).length > 5) flockUp('burst', i ? 1 : -1);
   sfx(t => { rustle(t); flap(t + .1); squawk(t + .3); });
-  starPop(i ? 980 : 620, 300);
+  say(i ? 980 : 620, 300, pick(['紅領綠鸚鵡飛出來了！', '柏樹象徵永恆', '鸚鵡們吵吵鬧鬧的']), 1.8);
 }));
 // 花圃：蝴蝶飛出來
 onAct($('beds'), e => {
@@ -2083,7 +2070,7 @@ onAct($('beds'), e => {
     flies.push({ el: g, w, x: p.x + rand(-20, 20), y: p.y - 10, vx: rand(-40, 40) || 20, t: 0, ph: rand(0, 6) });
   }
   sfx(t => rustle(t));
-  starPop(p.x, p.y - 50);
+  say(p.x, p.y - 50, pick(['萬壽菊開得好漂亮', '蝴蝶飛出來了！']), 1.6);
 });
 // 長椅上的兩人
 onAct($('bench').lastElementChild, () => {
@@ -2091,7 +2078,7 @@ onAct($('bench').lastElementChild, () => {
   sfx(t => chordPluck(t, AMin.map(n => n + 12)));
   const h = el('path', { d: 'M0 4 C-10 -4 -8 -12 0 -7 C8 -12 10 -4 0 4 Z', style: 'fill:var(--thread-red);stroke:var(--thread-gold)', 'stroke-width': 1, 'stroke-dasharray': '2 1' }, $('notes'));
   notes.push({ el: h, x: 800, y: 480, t: 0, vx: 0 });
-  starPop(800, 460);
+  say(800, 460, nextLine('bench', ['拍全景的熱門位置', '從這裡看，陵墓剛好在正中間', '我們在這裡拍了好多張']), 2.2);
 });
 // 拍照：攝影師與擺姿勢的女生
 const takePhoto = () => {
@@ -2099,20 +2086,20 @@ const takePhoto = () => {
   sfx(shutter);
   poser.arm.setAttribute('transform', 'rotate(-152 3 -46)');
   setTimeout(() => poser.arm.setAttribute('transform', 'rotate(-148 3 -46)'), 400);
-  starPop(380, 420);
+  say(380, 420, nextLine('photo', ['往左一點……好，捏住圓頂尖！', '從鏡頭看，手指剛好捏住塔尖', '再一張！笑一個']), 2.2);
 };
 onAct($('photog').lastElementChild, takePhoto);
 onAct($('poser').lastElementChild, takePhoto);
-onAct($('guard').lastElementChild, () => { sfx(t => click(t, .05)); starPop(1190, 420); });
-onAct(gardener.el, () => { gardener.fast = 2.5; sfx(sweep); starPop(gardener.x + 10, 380); });
+onAct($('guard').lastElementChild, () => { sfx(t => click(t, .05)); say(1190, 420, nextLine('guard', ['走上大理石台基要套鞋套或脫鞋', '每週五休館喔', '園區裡不能飛無人機']), 2.2); });
+onAct(gardener.el, () => { gardener.fast = 2.5; sfx(sweep); say(gardener.x + 10, 380, pick(['每天清晨把步道掃乾淨', '落葉要掃進草坪旁邊', 'Namaste！']), 1.8); });
 // 獼猴：跳到另一頭
 monkeys.forEach(m => onAct(m.el, () => {
   if (m.state === 'jump') return;
   m.state = 'jump'; m.jt = 0; m.jx0 = m.x; m.jx1 = m.x < (m.a + m.b) / 2 ? m.b - rand(0, 20) : m.a + rand(0, 20); m.dir = Math.sign(m.jx1 - m.jx0) || 1;
   sfx(chatter);
-  starPop(m.x, 250);
+  say(m.x, 250, nextLine('monkey', ['獼猴會搶遊客手上的零食，小心！', '吱吱吱！', '牠們常在圍牆上跑來跑去']), 1.8);
 }));
-squirrels.forEach(q => onAct(q.el, () => { q.boost = 1; q.v = 0; q.t = 0; sfx(chirp); starPop(q.x, 390); }));
+squirrels.forEach(q => onAct(q.el, () => { q.boost = 1; q.v = 0; q.t = 0; sfx(chirp); say(q.x, 390, pick(['北方棕櫚松鼠：背上有五條淺色條紋', '吱！跑好快']), 1.8); }));
 // 步道上的遊客：停下來說句話
 ['lane0', 'lane1', 'lane2', 'lane3'].forEach(id => $(id).addEventListener('click', e => {
   const p = svgPoint(e);
@@ -2121,8 +2108,9 @@ squirrels.forEach(q => onAct(q.el, () => { q.boost = 1; q.v = 0; q.t = 0; sfx(ch
   if (!best || bd > 40) return;
   e.stopPropagation(); userGesture = true; ensureAudio();
   best.stop = 2.2;
+  const lines = wx.rain > .5 ? ['季風雨來了，快撐傘！', '雨中的泰姬陵也很美'] : wx.fog > .5 ? ['霧好濃，圓頂都看不見了', '等太陽出來霧就會散'] : night > .6 ? ['滿月前後五個晚上可以夜間參觀', '月光下的大理石好像會發光'] : best.o.guide ? ['這邊走！跟緊喔', '泰姬陵蓋了大約二十年', '左右兩棟紅色建築長得一模一樣'] : best.o.kind === 'tourist' ? ['比照片還要白！', '我要從這裡拍倒影'] : best.o.kind === 'sari' ? ['Namaste！', '這件紗麗是為了今天特別穿的', '等一下要去台基上看雕花'] : ['Namaste！', '我們從德里搭火車來的', '鞋套記得穿上'];
   sfx(t => click(t, .04));
-  starPop(best.x + pxCur * 16, best.y - 76 * best.s);
+  say(best.x + pxCur * 16, best.y - 76 * best.s, pick(lines), 1.8);
   if (reduced) renderStill();
 }));
 // 尖塔傾斜示範（在主步進以外另外算，避免干擾）
