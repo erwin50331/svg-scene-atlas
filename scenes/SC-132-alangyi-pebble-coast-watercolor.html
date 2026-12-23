@@ -172,6 +172,27 @@ body.kbd #scene [tabindex]:focus{outline:2px dashed var(--ui-accent);outline-off
         <feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="1" seed="9" result="warp"/>
         <feDisplacementMap in="SourceGraphic" in2="warp" scale="2.2" xChannelSelector="R" yChannelSelector="G"/>
       </filter>
+      <!-- wcT、wcFarT：柱子、高樓這類筆直的東西用，抖動小很多，線條才不會歪 -->
+      <filter id="wcT" x="-3%" y="-4%" width="106%" height="108%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency=".03" numOctaves="2" seed="11" result="warp"/>
+        <feDisplacementMap in="SourceGraphic" in2="warp" scale="2.2" xChannelSelector="R" yChannelSelector="G" result="wob"/>
+        <feMorphology in="wob" operator="erode" radius="1.3" result="er"/>
+        <feComposite in="wob" in2="er" operator="out" result="edge"/>
+        <feColorMatrix in="edge" type="matrix" values=".6 0 0 0 0  0 .56 0 0 0  0 0 .6 0 0  0 0 0 .7 0" result="edgeDk"/>
+        <feTurbulence type="fractalNoise" baseFrequency=".65" numOctaves="2" seed="4" result="gr"/>
+        <feColorMatrix in="gr" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -.55 0 0 0 1.2" result="grA"/>
+        <feComposite in="wob" in2="grA" operator="in" result="grain"/>
+        <feMerge><feMergeNode in="grain"/><feMergeNode in="edgeDk"/></feMerge>
+      </filter>
+      <filter id="wcFarT" x="-3%" y="-10%" width="106%" height="120%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency=".02" numOctaves="2" seed="23" result="warp"/>
+        <feDisplacementMap in="SourceGraphic" in2="warp" scale="3" xChannelSelector="R" yChannelSelector="G" result="wob"/>
+        <feGaussianBlur in="wob" stdDeviation=".9" result="bl"/>
+        <feMorphology in="bl" operator="erode" radius="1.2" result="er"/>
+        <feComposite in="bl" in2="er" operator="out" result="edge"/>
+        <feColorMatrix in="edge" type="matrix" values=".72 0 0 0 0  0 .68 0 0 0  0 0 .74 0 0  0 0 0 .5 0" result="edgeDk"/>
+        <feMerge><feMergeNode in="bl"/><feMergeNode in="edgeDk"/></feMerge>
+      </filter>
       <filter id="blur3" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter>
       <!-- 紙紋、大面積暈染紋理：用 canvas 先畫好一次，當成 pattern 疊上去（不用即時濾鏡） -->
       <pattern id="paperP" width="512" height="512" patternUnits="userSpaceOnUse"><image id="paperImg" width="512" height="512" href=""/></pattern>
@@ -567,7 +588,10 @@ function mkPerson(parent, o) {
   if (o.robe) P(`M${-h * .12} ${-h * .8} Q0 ${-h * .86} ${h * .12} ${-h * .8} L${h * .17} ${-h * .04} Q0 0 ${-h * .17} ${-h * .04}Z`, 'f-' + o.coat + (o.cls || ''), body);       // 長袍、披布：蓋到腳踝
   else R(-h * .12, -h * .82, h * .24, h * .42, 'f-' + o.coat + (o.cls || ''), body, { rx: h * .08 });
   if (o.dress) P(`M${-h * .12} ${-h * .5} L${h * .12} ${-h * .5} L${h * .2} ${-h * .2} Q0 ${-h * .16} ${-h * .2} ${-h * .2}Z`, 'f-' + o.dress + (o.cls || ''), body);   // 裙子
-  const arm = el('line', { x1: 0, y1: -h * .76, x2: h * .02, y2: -h * .46, class: 's-' + o.coat, 'stroke-width': Math.max(1.6, h * .075), 'stroke-linecap': 'round' }, body);
+  // 手臂：底下墊一條淡淡的深色邊，跟同色的衣服才分得開；末端畫手掌
+  const arm = G(body), aL = { x1: 0, y1: -h * .75, x2: h * .02, y2: -h * .46, 'stroke-linecap': 'round' };
+  el('line', Object.assign({ style: 'stroke:#2a2430', 'stroke-width': Math.max(1.6, h * .075) + h * .03, opacity: .28 }, aL), arm); el('line', Object.assign({ class: 's-' + o.coat, 'stroke-width': Math.max(1.6, h * .075) }, aL), arm);
+  C(h * .022, -h * .435, h * .036, 'f-' + o.skin, arm);
   C(0, -h * .9, h * .1, 'f-' + o.skin + (o.cls || ''), body);
   if (o.hat) P(`M${-h * .12} ${-h * .93} Q0 ${-h * 1.1} ${h * .12} ${-h * .93} Z`, 'f-' + o.hat + (o.cls || ''), body);
   if (o.brim) P(`M${-h * .16} ${-h * .94} H${h * .18}`, 's-' + o.hat, body, { 'stroke-width': h * .04, 'stroke-linecap': 'round' });
@@ -656,7 +680,7 @@ const cv = (w, h) => { const c = document.createElement('canvas'); c.width = w; 
 const dynDefs = el('defs', {}, $('scene'));
 // 冷壓水彩紙：細顆粒＋纖維＋淡淡的水漬，整張畫面疊一層
 (() => { try { const [c, x] = cv(512, 512);
-  for (let i = 0; i < 9000; i++) { const v = srnd(); x.fillStyle = v < .6 ? `rgba(90,70,50,${(.02 + srnd() * .05).toFixed(3)})` : `rgba(255,253,245,${(.015 + srnd() * .04).toFixed(3)})`; const r = .5 + srnd() * 1.6; x.beginPath(); x.arc(srnd() * 512, srnd() * 512, r, 0, 6.283); x.fill(); }
+  for (let i = 0; i < 9000; i++) { const v = srnd(); x.fillStyle = v < .6 ? `rgba(90,70,50,${(.02 + srnd() * .05).toFixed(3)})` : `rgba(255,253,245,${(.015 + srnd() * .04).toFixed(3)})`; const r = .4 + srnd() * .8; x.beginPath(); x.arc(srnd() * 512, srnd() * 512, r, 0, 6.283); x.fill(); }
   x.lineWidth = .6; for (let i = 0; i < 160; i++) { x.strokeStyle = `rgba(110,90,70,${(.03 + srnd() * .04).toFixed(3)})`; const a = srnd() * 6.283, X = srnd() * 512, Y = srnd() * 512, L = 6 + srnd() * 14; x.beginPath(); x.moveTo(X, Y); x.quadraticCurveTo(X + Math.cos(a + .6) * L * .5, Y + Math.sin(a + .6) * L * .5, X + Math.cos(a) * L, Y + Math.sin(a) * L); x.stroke(); }
   $('paperImg').setAttribute('href', c.toDataURL('image/png')); } catch (e) {} })();
 // 大面積暈染紋理：幾塊不規則的水漬（形狀歪歪的、邊緣淡淡一圈顏料），再加橫向的刷痕，疊在天空、水面上
@@ -664,12 +688,14 @@ const dynDefs = el('defs', {}, $('scene'));
   const blot = (X, Y, r, col, a, edge) => { const n = 22, pts = []; let w = 0; for (let i = 0; i < n; i++) { w = w * .6 + (srnd() - .5) * .5; pts.push([X + Math.cos(i / n * 6.283) * r * (1 + w), Y + Math.sin(i / n * 6.283) * r * (1 + w) * .6]); }
     x.beginPath(); pts.forEach(([px, py], i) => { const [qx, qy] = pts[(i + 1) % n]; if (!i) x.moveTo((px + qx) / 2, (py + qy) / 2); else x.quadraticCurveTo(px, py, (px + qx) / 2, (py + qy) / 2); }); x.quadraticCurveTo(pts[0][0], pts[0][1], (pts[0][0] + pts[1][0]) / 2, (pts[0][1] + pts[1][1]) / 2); x.closePath();
     x.fillStyle = `rgba(${col},${a})`; x.fill(); if (edge) { x.strokeStyle = `rgba(${col},${edge})`; x.lineWidth = 1.6; x.stroke(); } };
+  // 同一塊水漬在左右、上下各畫一份：每份都用同一組亂數，形狀才會一樣，接縫處才不會出現一條直線
+  const wrap5 = f => { const s0 = seed; let s1 = s0; [[0, 0], [800, 0], [-800, 0], [0, 400], [0, -400], [800, 400], [-800, 400], [800, -400], [-800, -400]].forEach(([ox, oy], i) => { if (i > 4) { seed = s0; f(ox, oy); return; } seed = s1; f(0, 9999); s1 = seed; seed = s0; f(ox, oy); }); seed = s1; };
   x.filter = 'blur(6px)';
-  for (let i = 0; i < 16; i++) { const X = srnd() * 800, Y = srnd() * 400, r = 50 + srnd() * 120, dark = srnd() < .5; for (const [ox, oy] of [[0, 0], [800, 0], [-800, 0], [0, 400], [0, -400]]) blot(X + ox, Y + oy, r, dark ? '70,60,90' : '255,252,240', dark ? .045 : .07, 0); }
+  for (let i = 0; i < 16; i++) { const X = srnd() * 800, Y = srnd() * 400, r = 50 + srnd() * 120, dark = srnd() < .5; wrap5((ox, oy) => blot(X + ox, Y + oy, r, dark ? '70,60,90' : '255,252,240', dark ? .045 : .07, 0)); }
   x.filter = 'blur(1.2px)';
-  for (let i = 0; i < 10; i++) { const X = srnd() * 800, Y = srnd() * 400, r = 30 + srnd() * 70; for (const [ox, oy] of [[0, 0], [800, 0], [-800, 0], [0, 400], [0, -400]]) blot(X + ox, Y + oy, r, '70,60,90', .012, .05); }
+  for (let i = 0; i < 10; i++) { const X = srnd() * 800, Y = srnd() * 400, r = 30 + srnd() * 70; wrap5((ox, oy) => blot(X + ox, Y + oy, r, '70,60,90', .012, .05)); }
   x.filter = 'blur(2px)'; x.lineCap = 'round';
-  for (let i = 0; i < 26; i++) { const Y = srnd() * 400, X = srnd() * 800, L = 120 + srnd() * 300; x.strokeStyle = srnd() < .5 ? 'rgba(255,252,240,.07)' : 'rgba(70,60,90,.04)'; x.lineWidth = 4 + srnd() * 10; for (const ox of [0, -800]) { x.beginPath(); x.moveTo(X + ox, Y); x.quadraticCurveTo(X + ox + L / 2, Y + (srnd() - .5) * 8, X + ox + L, Y + (srnd() - .5) * 6); x.stroke(); } }
+  for (let i = 0; i < 26; i++) { const Y = srnd() * 400, X = srnd() * 800, L = 120 + srnd() * 300; x.strokeStyle = srnd() < .5 ? 'rgba(255,252,240,.07)' : 'rgba(70,60,90,.04)'; x.lineWidth = 4 + srnd() * 10; const c1 = (srnd() - .5) * 8, c2 = (srnd() - .5) * 6; srnd(); srnd(); for (const ox of [0, -800]) { x.beginPath(); x.moveTo(X + ox, Y); x.quadraticCurveTo(X + ox + L / 2, Y + c1, X + ox + L, Y + c2); x.stroke(); } }
   $('washImg').setAttribute('href', c.toDataURL('image/png')); } catch (e) {} })();
 // 四周沒上色的毛邊紙框（不規則的邊，像水彩畫在紙上留白）
 (() => { const pts = [], M = 12; let d = 'M-10 -10 H1610 V610 H-10Z ';
@@ -687,25 +713,29 @@ const pencil = (d, parent, a = .32) => P(d, 's-pencil', parent, { fill: 'none', 
 // 會動的雲：canvas 先畫好軟邊遮罩，再用色票填色（換色時不用重算濾鏡）
 const cloudMasks = [];
 function mkCloudMask(w, h, n) {
-  const id = 'cm' + cloudMasks.length;
+  const id = 'cm' + cloudMasks.length, pad = Math.ceil(h * .42);   // pad：雲頂上方多留的空間，圓圓的雲頭才不會被畫布切平
   try {
     const blobs = []; for (let i = 0; i < n; i++) { const k = (i + .5) / n; blobs.push([w * (.12 + k * .76) + sr(-12, 12), h * (.62 - Math.sin(k * Math.PI) * .26) + sr(-8, 8), h * (.2 + Math.sin(k * Math.PI) * .2) + sr(0, h * .08)]); }
-    const draw = (shadow) => { const [c, x] = cv(w, h);
-      blobs.forEach(([X, Y, r]) => { const g = x.createRadialGradient(X, Y, r * .2, X, Y, r); g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(.72, 'rgba(255,255,255,.9)'); g.addColorStop(.9, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.beginPath(); x.arc(X, Y, r, 0, 6.283); x.fill(); });
+    // 補上中間的小雲團：讓雲頭彼此靠攏、連成一整朵，扁長的雲才不會變成一顆顆珠子
+    const h1 = k => { const v = Math.sin(k * 127.1 + w * .37 + h) * 43758.5453; return v - Math.floor(v); }, m = Math.ceil(w / (h * .17));
+    const puffs = blobs.map(([X, Y, r]) => [X, Math.max(Y, r - pad + 3), r]);
+    for (let i = 0; i < m; i++) { const k = (i + .5) / m, e = Math.pow(Math.sin(k * Math.PI), .6), r = h * (.09 + .15 * e) * (.8 + h1(i) * .5); puffs.push([w * (.07 + k * .86), h * .76 - r * .55 - h * .2 * e * h1(i + 50), r]); }
+    const draw = (shadow) => { const [c, x] = cv(w, h + pad); x.translate(0, pad);
+      x.filter = `blur(${f1(clamp(h * .022, 1.4, 3))}px)`; x.fillStyle = 'rgba(255,255,255,.96)'; x.beginPath(); puffs.forEach(([X, Y, r]) => { x.moveTo(X + r, Y); x.arc(X, Y, r, 0, 6.283); }); x.fill(); x.filter = 'none';
       x.globalCompositeOperation = 'destination-out';                       // 平平的雲底
       const gb = x.createLinearGradient(0, h * .72, 0, h * .86); gb.addColorStop(0, 'rgba(0,0,0,0)'); gb.addColorStop(1, 'rgba(0,0,0,1)'); x.fillStyle = gb; x.fillRect(0, h * .72, w, h);
       for (let i = 0; i < 260; i++) { x.fillStyle = `rgba(0,0,0,${(srnd() * .25).toFixed(2)})`; x.beginPath(); x.arc(srnd() * w, srnd() * h, srnd() * 2.2, 0, 6.283); x.fill(); }   // 顆粒
-      if (shadow) { x.globalCompositeOperation = 'destination-in'; const gs = x.createLinearGradient(0, h * .3, 0, h * .8); gs.addColorStop(0, 'rgba(0,0,0,0)'); gs.addColorStop(1, 'rgba(0,0,0,.9)'); x.fillStyle = gs; x.fillRect(0, 0, w, h); }
+      if (shadow) { x.globalCompositeOperation = 'destination-in'; const gs = x.createLinearGradient(0, h * .3, 0, h * .8); gs.addColorStop(0, 'rgba(0,0,0,0)'); gs.addColorStop(1, 'rgba(0,0,0,.9)'); x.fillStyle = gs; x.fillRect(0, -pad, w, h + pad); }
       return c.toDataURL('image/png'); };
-    [['', false], ['s', true]].forEach(([suf, sh]) => { const m = el('mask', { id: id + suf, maskUnits: 'userSpaceOnUse', maskContentUnits: 'userSpaceOnUse', x: -w / 2, y: -h, width: w, height: h, style: 'mask-type:alpha' }, dynDefs); el('image', { x: -w / 2, y: -h, width: w, height: h, href: draw(sh) }, m); });
+    [['', false], ['s', true]].forEach(([suf, sh]) => { const m = el('mask', { id: id + suf, maskUnits: 'userSpaceOnUse', maskContentUnits: 'userSpaceOnUse', x: -w / 2, y: -h - pad, width: w, height: h + pad, style: 'mask-type:alpha' }, dynDefs); el('image', { x: -w / 2, y: -h - pad, width: w, height: h + pad, href: draw(sh) }, m); });
   } catch (e) {}
-  cloudMasks.push({ id, w, h }); return cloudMasks.length - 1;
+  cloudMasks.push({ id, w, h, pad }); return cloudMasks.length - 1;
 }
 // 一朵雲：底色＋下緣陰影（底部中心在 0,0）
 function wcCloud(parent, mi, tok = 'cloud', sh = 'cloudSh') {
   const m = cloudMasks[mi], g = G(parent);
-  R(-m.w / 2, -m.h, m.w, m.h, 'f-' + tok, g, { mask: `url(#${m.id})` });
-  R(-m.w / 2, -m.h, m.w, m.h, 'f-' + sh, g, { mask: `url(#${m.id}s)`, opacity: .55 });
+  R(-m.w / 2, -m.h - m.pad, m.w, m.h + m.pad, 'f-' + tok, g, { mask: `url(#${m.id})` });
+  R(-m.w / 2, -m.h - m.pad, m.w, m.h + m.pad, 'f-' + sh, g, { mask: `url(#${m.id}s)`, opacity: .55 });
   return g;
 }
 // 水面的反光碎線：一條 path 畫完
@@ -729,7 +759,10 @@ function snapPrep(s) {
   const vars = new Set(); (mk + defs).replace(/var\(--([\w-]+)\)/g, (_, v) => { if (!TOK[v]) vars.add(v); });
   let fixed = ''; vars.forEach(v => { const val = rootCss.getPropertyValue('--' + v); if (val) fixed += `--${v}:${val.trim()};`; });
   // 只拍有內容的範圍（透明的部分不必每次合成），四周多留一點給濾鏡的毛邊
-  const b = s.g.getBBox(), x0 = Math.max(0, Math.floor(b.x - 14)), y0 = Math.max(0, Math.floor(b.y - 14)), x1 = Math.min(1600, Math.ceil(b.x + b.width + 14)), y1 = Math.min(600, Math.ceil(b.y + b.height + 14));
+  const b0 = s.g.getBBox(), tf = s.g.transform.baseVal.consolidate(), m = tf ? tf.matrix : { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };   // 圖層自己的縮放、位移也要算進去，不然高處會被切平
+  const cx = [], cy = []; [[b0.x, b0.y], [b0.x + b0.width, b0.y], [b0.x, b0.y + b0.height], [b0.x + b0.width, b0.y + b0.height]].forEach(([X, Y]) => { cx.push(m.a * X + m.c * Y + m.e); cy.push(m.b * X + m.d * Y + m.f); });
+  const b = { x: Math.min(...cx), y: Math.min(...cy) }; b.width = Math.max(...cx) - b.x; b.height = Math.max(...cy) - b.y;
+  const x0 = Math.max(0, Math.floor(b.x - 14)), y0 = Math.max(0, Math.floor(b.y - 14)), x1 = Math.min(1600, Math.ceil(b.x + b.width + 14)), y1 = Math.min(600, Math.ceil(b.y + b.height + 14));
   Object.assign(s, { mk, defs, fixed, bb: [x0, y0, Math.max(1, x1 - x0), Math.max(1, y1 - y0)] });
 }
 function snapBuild(grey) {
@@ -780,7 +813,7 @@ R(0, 0, 1600, HZ + 8, '', sky, { fill: vgrad('skyG', [[0, 'sky1'], [.55, 'sky2']
 const glow = E(1000, HZ, 760, 250, '', sky, { fill: rgrad('glowG', [[0, 'glow', .95], [.45, 'glow', .45], [1, 'glow', 0]]), opacity: 0 });
 R(0, 0, 1600, HZ + 8, '', sky, { fill: 'url(#washP)', opacity: .7 });
 // 幾道橫向的淡淡筆刷，讓天空像一層層刷上去
-{ let d = ''; for (let i = 0; i < 9; i++) { const y = sr(20, HZ - 30), x = sr(-100, 1300); d += `M${f1(x)} ${f1(y)} q${f1(sr(120, 260))} ${f1(sr(-6, 6))} ${f1(sr(300, 600))} ${f1(sr(-4, 4))}`; } P(d, 's-sky3', sky, { fill: 'none', 'stroke-width': 10, 'stroke-linecap': 'round', opacity: .22 }); }
+{ let d = ''; for (let i = 0; i < 9; i++) { const y = sr(20, HZ - 30), x = sr(-100, 1300); d += `M${f1(x)} ${f1(y)} q${f1(sr(120, 260))} ${f1(sr(-6, 6))} ${f1(sr(300, 600))} ${f1(sr(-4, 4))}`; } P(d, 's-sky3', sky, { fill: 'none', 'stroke-width': 13, 'stroke-linecap': 'round', opacity: .3, filter: 'url(#blur3)' }); }
 // 海平線上一排遠遠的積雲（不會動，濕畫法暈開）
 { const hc = G(sky, { filter: 'url(#blur3)' }); let d = '', d2 = ''; for (let x = 470; x < 1580; x += sr(30, 70)) { const r = sr(10, 26); d += blob(x, HZ - r * .45, r * 1.6, r, 8, .25); d2 += blob(x + 4, HZ - r * .15, r * 1.5, r * .45, 7, .2); } P(d, 'f-cloud', hc, { opacity: .55 }); P(d2, 'f-cloudSh', hc, { opacity: .35 }); }
 const skyHit = HIT(0, 0, 1600, HZ - 20, sky, '天空');
@@ -924,7 +957,11 @@ const heron = { g: G(mid), x: 440, y: 344, home: [440, 344], st: 0, t: 0, dir: 1
 heron.inn = G(heron.g); heron.body = G(heron.inn);
 P('M-8 0 Q-10 -9 -2 -12 Q8 -14 10 -10 Q6 -6 -8 0Z', 'f-heron wcp', heron.body); P('M7 -11 Q9 -20 12 -24', 's-heron', heron.body, { fill: 'none', 'stroke-width': 3, 'stroke-linecap': 'round' }); C(12.5, -24.5, 2.6, 'f-heron', heron.body); P('M14 -25 L22 -23.5 L14 -23Z', 'f-c3', heron.body);
 heron.legs = P('M-1 -3 V8 M2 -3 V8', 's-c3', heron.inn, { 'stroke-width': 1.2 });
-heron.wing = P('', 'f-heron wcp', heron.inn, { opacity: 0 });
+// 飛行姿勢：身體放平、脖子縮成 S 形、雙腳往後伸直，兩片大翅膀慢慢拍
+heron.fly = G(heron.inn, { opacity: 0 }); heron.wingB = P('', 'f-heron wcp', heron.fly, { opacity: .75 });
+P('M-12 -9 L-27 -6 M-12 -8 L-26 -4', 's-c3', heron.fly, { 'stroke-width': 1.2, 'stroke-linecap': 'round' }); P('M-17 -9 Q-8 -15 4 -14 Q12 -13 13 -10 Q4 -4 -8 -6Z', 'f-heron wcp', heron.fly);
+P('M10 -11 Q17 -7 15 -13 Q14 -17 19 -17', 's-heron', heron.fly, { fill: 'none', 'stroke-width': 3.4, 'stroke-linecap': 'round' }); C(19.5, -17, 2.7, 'f-heron', heron.fly); P('M21.5 -18 L31 -16 L21.5 -15.4Z', 'f-c3', heron.fly);
+heron.wing = P('', 'f-heron wcp', heron.fly);
 const heronHit = HIT(-14, -30, 40, 40, heron.g, '岩鷺');
 const eagle = { g: G($('birds')), a: 0, cx: 250, cy: 110, flap: 0 };
 eagle.inn = G(eagle.g);
@@ -1134,10 +1171,10 @@ function sceneFrame(dt, ts, slow) {
   climbers.forEach(p => { if (p.wait > 0) { p.wait -= dt; op(p.g, 0); return; } p.s += 6 * sd * (p.fast || 1); const [x, y, dir] = trailAt(p.s); p.x = x; p.y = y; p.dir = dir; walkPerson(p, 6 * sd * .9); placePerson(p); setA(p.arm, 'transform', `rotate(${f1(-150 + Math.sin(p.ph) * 18)} 0 ${f1(-p.h * .76)})`); op(p.g, dayK * clamp(p.s / 12, 0, 1) * clamp((trailLen[trailLen.length - 1] - p.s) / 14, 0, 1)); if (p.s >= trailLen[trailLen.length - 1]) { p.s = 0; p.fast = 1; p.wait = rnd(2, 8); } });
   // —— 岩鷺：站在礁石上；被嚇到就沿著海岸飛出去，再飛回來 ——
   heron.t += dt;
-  if (heron.st === 0) { setA(heron.body, 'transform', `rotate(${f1(Math.sin(ts * .7) * 3)} 0 0)`); setA(heron.g, 'transform', `translate(${heron.home[0]} ${heron.home[1]})`); setA(heron.inn, 'transform', 'scale(1 1)'); op(heron.wing, 0); op(heron.legs, 1); }
+  if (heron.st === 0) { setA(heron.body, 'transform', `rotate(${f1(Math.sin(ts * .7) * 3)} 0 0)`); setA(heron.g, 'transform', `translate(${heron.home[0]} ${heron.home[1]})`); setA(heron.inn, 'transform', 'scale(1 1)'); op(heron.fly, 0); op(heron.body, 1); op(heron.legs, 1); }
   else { const T2 = heron.t, out = T2 < 6, k = out ? T2 / 6 : (T2 - 6) / 6; const dir = out ? 1 : -1; const x = out ? lerp(heron.home[0], 1700, k) : lerp(1700, heron.home[0], k), y = heron.home[1] - Math.sin(k * Math.PI) * 120 - (out ? smooth(k * 4) * 20 : smooth((1 - k) * 4) * 20);
     setA(heron.g, 'transform', `translate(${f1(x)} ${f1(y)})`); setA(heron.inn, 'transform', `scale(${dir} 1)`); const fl = Math.sin(T2 * 7);
-    setA(heron.wing, 'd', `M-4 -8 Q-2 ${f1(-14 - fl * 12)} 8 ${f1(-16 - fl * 16)} Q6 -10 6 -8Z`); op(heron.wing, 1); op(heron.legs, .4);
+    const wy = -11 - fl * 22; setA(heron.wing, 'd', `M7 -13 Q6 ${f1(lerp(-13, wy, .8) - 3)} -6 ${f1(wy)} Q-14 ${f1(lerp(-10, wy, .55))} -9 -9Z`); setA(heron.wingB, 'd', `M9 -13 Q14 ${f1(lerp(-13, wy, .75) - 2)} 4 ${f1(lerp(-13, wy, .85))} Q-4 ${f1(lerp(-10, wy, .5))} -3 -11Z`); op(heron.fly, 1); op(heron.body, 0); op(heron.legs, 0);
     if (T2 >= 12) heron.st = 0; }
   op(heron.g, 1 - nightK * .8);
   // —— 大冠鷲：在觀音鼻上空盤旋，偶爾鼓翅 ——
