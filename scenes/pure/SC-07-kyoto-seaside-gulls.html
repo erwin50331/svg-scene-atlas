@@ -518,7 +518,7 @@ body>.wrap>.stage{width:100%!important;max-width:100%!important;margin:0!importa
     <li><b>滑鼠移動</b>海鷗群跟著游標飛，風向也跟著改變（旗、煙、雲、晾衣）</li>
     <li><b>撒一把蝦餅</b>一次丟出一大把，看海鷗搶食</li>
     <li><b>點駕駛艙或煙囪</b>鳴笛，海鷗嚇得散開再飛回來</li>
-    <li><b>點乘客</b>丟一片蝦餅；舉著蝦餅的那位會被海鷗搶走</li>
+    <li><b>點乘客</b>說句話並丟一片；舉著蝦餅的那位會被海鷗搶走</li>
     <li><b>點舟屋窗戶</b>開燈或關燈；點屋簷上的貓、漁船、獨木舟有小反應</li>
     <li><b>移動遊覽船</b>按住「◀ 船往左／船往右 ▶」、按鍵盤 ← →，或直接拖曳船身；往反方向開時船會先掉頭</li>
     <li><b>夜裡</b>海鷗停在木樁、屋脊和欄杆上睡覺，丟下的蝦餅會激起藍色夜光蟲</li>
@@ -1117,7 +1117,15 @@ function elPoint(e) {
   const p = svg.createSVGPoint(); p.x = +e.getAttribute("cx"); p.y = +e.getAttribute("cy");
   return p.matrixTransform(m);
 }
-// 點擊的回應：幾顆小星光往外散開（不冒說明文字，只有忙碌提醒才用文字）
+// 說明文字：使用者點了才說，一次只說一句；自己發生的小事件只閃星光
+var lastTap = -1e9, lastTalk = -1e9;
+['pointerdown', 'keydown'].forEach(k => addEventListener(k, () => { lastTap = performance.now(); }, true));
+function mayTalk() {
+  const t = performance.now();
+  if (t - lastTap > 1500 || t - lastTalk < 1200) return false;
+  lastTalk = t; return true;
+}
+// 點擊的回應：幾顆小星光往外散開（沒有說明文字時用）
 function twinkle(x, y) {
   x = Math.max(24, Math.min(1576, x)); y = Math.max(34, Math.min(570, y));
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1141,7 +1149,7 @@ function twinkle(x, y) {
   put(0); requestAnimationFrame(tick);
 }
 function bubble(x, y, text) {
-  if (!/都睡了/.test(text)) { twinkle(x, y); return; }
+  if (!(/都睡了/.test(text) || mayTalk())) { twinkle(x, y); return; }
   const w = text.length * 17 + 22;
   x = clamp(x, w / 2 + 14, 1586 - w / 2); y = clamp(y, 44, 590);   // 不要超出畫面
   const g = el("g", { class: "bubble", transform: `translate(${x.toFixed(0)},${y.toFixed(0)})` }, $("bubbles"));

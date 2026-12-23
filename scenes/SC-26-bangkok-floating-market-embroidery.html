@@ -2068,7 +2068,15 @@ function step(dt) {
 }
 
 /* ---------------- ⑤ 互動：對話泡泡（縫在布上的小標籤） ---------------- */
-// 點擊的回應：幾顆小星光往外散開（不冒說明文字，只有忙碌提醒才用文字）
+// 說明文字：使用者點了才說，一次只說一句；自己發生的小事件只閃星光
+var lastTap = -1e9, lastTalk = -1e9;
+['pointerdown', 'keydown'].forEach(k => addEventListener(k, () => { lastTap = performance.now(); }, true));
+function mayTalk() {
+  const t = performance.now();
+  if (t - lastTap > 1500 || t - lastTalk < 1200) return false;
+  lastTalk = t; return true;
+}
+// 點擊的回應：幾顆小星光往外散開（沒有說明文字時用）
 function twinkle(x, y) {
   x = Math.max(24, Math.min(1576, x)); y = Math.max(34, Math.min(570, y));
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -2092,7 +2100,7 @@ function twinkle(x, y) {
   put(0); requestAnimationFrame(tick);
 }
 function say(x, y, text, dur = 1.6) {
-  if (!/進行中|還在進行|等天黑|等天亮|已經在路上|正在化緣|等到清晨/.test(text)) { twinkle(x, y); return; }
+  if (!(/進行中|還在進行|等天黑|等天亮|已經在路上|正在化緣|等到清晨/.test(text) || mayTalk())) { twinkle(x, y); return; }
   const g = el('g', { class: 'bubble' }, $('bubbles'));
   const inner = el('g', { class: 'pop', style: `--dur:${dur}s` }, g);
   const t = el('text', { x: 0, y: 0 }, inner);
@@ -2173,7 +2181,7 @@ onAct($('templeHit'), () => {
     const s = el('path', { d: `M${f1(x - r)} ${f1(y)}H${f1(x + r)}M${f1(x)} ${f1(y - r)}V${f1(y + r)}`, style: 'stroke:#fffbe0', 'stroke-width': 1.8, 'stroke-linecap': 'round', opacity: 0 }, $('templeLights'));
     sparkles.push({ el: s, t: -rand(0, .8), dur: 1.2 });
   }
-  say(TX, 30, pick(['鄭王廟的瓷片是用彩色碎瓷拼成的', '黎明寺，晨光最美', '噹——寺鐘響了']), 2);
+  say(TX, 30, pick(['瓷片是用彩色碎瓷拼的', '黎明寺，晨光最美', '噹——寺鐘響了']), 2);
 });
 // 天空：白天鳥群、夜晚流星、雷雨時打雷
 onAct($('skyHit'), e => {

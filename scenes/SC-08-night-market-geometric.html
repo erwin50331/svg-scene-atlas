@@ -1150,7 +1150,15 @@ function flock(x, y) {
     birds.push({ e, x: x - i * 22, y: y + (i % 2) * 12 + i * 3, ph: i, life: 9 });
   }
 }
-// 點擊的回應：幾顆小星光往外散開（不冒說明文字，只有忙碌提醒才用文字）
+// 說明文字：使用者點了才說，一次只說一句；自己發生的小事件只閃星光
+var lastTap = -1e9, lastTalk = -1e9;
+['pointerdown', 'keydown'].forEach(k => addEventListener(k, () => { lastTap = performance.now(); }, true));
+function mayTalk() {
+  const t = performance.now();
+  if (t - lastTap > 1500 || t - lastTalk < 1200) return false;
+  lastTalk = t; return true;
+}
+// 點擊的回應：幾顆小星光往外散開（沒有說明文字時用）
 function twinkle(x, y) {
   x = Math.max(24, Math.min(1576, x)); y = Math.max(34, Math.min(570, y));
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1174,7 +1182,7 @@ function twinkle(x, y) {
   put(0); requestAnimationFrame(tick);
 }
 function bubble(x, y, text) {
-  if (!/還沒開喔|五點開/.test(text)) { twinkle(x, y); return; }
+  if (!(/還沒開喔|五點開/.test(text) || mayTalk())) { twinkle(x, y); return; }
   const g = el("g", { class: "bubble" }, $("bubbles"));
   const w = Math.max(48, text.length * 16 + 20);
   const bx = clamp(x - w / 2, 6, 1594 - w);

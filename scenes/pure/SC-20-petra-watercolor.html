@@ -587,7 +587,7 @@ body>.wrap>.stage{width:100%!important;max-width:100%!important;margin:0!importa
 </div>
 <ul class="hint">
   <li><b>左邊的蛇道</b>：一公里長的峽谷窄道，遊客從深處走出來；正午有光束從天光縫灑下，夜裡沿路點滿燭燈</li>
-  <li><b>點神殿頂端的石甕</b>：金幣從甕裡灑落</li>
+  <li><b>點神殿頂端的石甕</b>：金幣從甕裡灑落，導遊說起寶藏傳說</li>
   <li><b>點趴著的駱駝</b>：站起來叫一聲，過一會兒再趴回去</li>
   <li><b>點驢子</b>叫著蹦一下；<b>點馬車</b>搖鈴加速；<b>點牽駱駝的商隊</b>，騎士揮手打招呼</li>
   <li><b>點茶攤</b>：老闆把熱茶倒進杯裡，熱氣冒得更多；<b>點沙瓶桌</b>：現場裝一瓶彩色沙瓶（排滿五瓶後換新）</li>
@@ -1662,7 +1662,15 @@ function sandPuff(x, y) {
 /* =========================================================
    【互動】對話泡泡（定位在外層 g，動畫在內層 .pop）
    ========================================================= */
-// 點擊的回應：幾顆小星光往外散開（不冒說明文字，只有忙碌提醒才用文字）
+// 說明文字：使用者點了才說，一次只說一句；自己發生的小事件只閃星光
+var lastTap = -1e9, lastTalk = -1e9;
+['pointerdown', 'keydown'].forEach(k => addEventListener(k, () => { lastTap = performance.now(); }, true));
+function mayTalk() {
+  const t = performance.now();
+  if (t - lastTap > 1500 || t - lastTalk < 1200) return false;
+  lastTalk = t; return true;
+}
+// 點擊的回應：幾顆小星光往外散開（沒有說明文字時用）
 function twinkle(x, y) {
   x = Math.max(24, Math.min(1576, x)); y = Math.max(34, Math.min(570, y));
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1686,7 +1694,7 @@ function twinkle(x, y) {
   put(0); requestAnimationFrame(tick);
 }
 function say(x, y, text, ms = 2600) {
-  if (!/已經在路上了/.test(text) && !FACTS.includes(text)) { twinkle(x, y); return; }
+  if (!(/已經在路上了/.test(text) || FACTS.includes(text) || mayTalk())) { twinkle(x, y); return; }
   const w = text.length * 15 + 26;
   x = clamp(x, w / 2 + 8, 1600 - w / 2 - 8); y = clamp(y, 40, 590);
   const outer = el("g", { class: "bubble", transform: `translate(${f1(x)} ${f1(y)})` }, $("bubbles"));
@@ -1794,7 +1802,7 @@ function svgPoint(e) {
 // 石甕：金幣＋導遊說傳說
 bind($("urnHit"), () => {
   coinShower(); SFX.coins();
-  say(990, 432, pick(["傳說甕裡藏著古代寶藏！", "看到甕上的彈孔嗎？有人想打下寶藏", "這座神殿是從整片岩壁雕出來的"]), 3200);
+  say(990, 432, pick(["傳說甕裡藏著古代寶藏！", "甕上的彈孔，是想打下寶藏", "這座神殿是從整片岩壁雕出來的"]), 3200);
 });
 // 趴著的駱駝：站起來→叫一聲→趴回去
 restCamels.forEach((c, i) => bind(c.g, () => {

@@ -1312,7 +1312,15 @@ function hornRings(x, y) {
     horns.push({ e: c, life: 1 + i * .35, x, y });
   }
 }
-// 點擊的回應：幾顆小星光往外散開（不冒說明文字，只有忙碌提醒才用文字）
+// 說明文字：使用者點了才說，一次只說一句；自己發生的小事件只閃星光
+var lastTap = -1e9, lastTalk = -1e9;
+['pointerdown', 'keydown'].forEach(k => addEventListener(k, () => { lastTap = performance.now(); }, true));
+function mayTalk() {
+  const t = performance.now();
+  if (t - lastTap > 1500 || t - lastTalk < 1200) return false;
+  lastTalk = t; return true;
+}
+// 點擊的回應：幾顆小星光往外散開（沒有說明文字時用）
 function twinkle(x, y) {
   x = Math.max(24, Math.min(1576, x)); y = Math.max(34, Math.min(570, y));
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1335,7 +1343,23 @@ function twinkle(x, y) {
   };
   put(0); requestAnimationFrame(tick);
 }
-function bubble(x, y) { twinkle(x, y); }
+function bubble(x, y, text) {
+  if (!(mayTalk())) { twinkle(x, y); return; }
+  // 外層 g 只負責定位（transform 屬性）；內層 g 負責淡入淡出的 CSS 動畫，
+  // 兩者分開，CSS 動畫的 transform 才不會蓋掉定位，泡泡不會跑出畫面。
+  const w = text.length * 22 + 26;
+  x = Math.max(w / 2 + 8, Math.min(1600 - w / 2 - 8, x));   // 左右夾在畫面內
+  y = Math.max(56, Math.min(590, y));                         // 上下夾在畫面內
+  const g = el("g", { class: "bubble", transform: `translate(${x.toFixed(1)},${y.toFixed(1)})` }, $("bubbles"));
+  const inner = el("g", {}, g);
+  el("rect", { x: -w / 2, y: -46, width: w, height: 36, rx: 18, class: "f-hull", filter: "url(#cutSoft)" }, inner);
+  el("path", { d: "M-6,-11 L0,0 L8,-11 Z", class: "f-hull" }, inner);
+  const tx = el("text", { x: 0, y: -21, "text-anchor": "middle" }, inner); tx.textContent = text;
+  const dur = reduced ? 1600 : 1900;
+  const dy = reduced ? 0 : 1;   // 減少動態時只淡入淡出、不上下飄
+  inner.animate([{ opacity: 0, transform: `translateY(${8 * dy}px)` }, { opacity: 1, transform: "translateY(0px)", offset: .15 }, { opacity: 1, transform: "translateY(0px)", offset: .8 }, { opacity: 0, transform: `translateY(${-10 * dy}px)` }], { duration: dur, fill: "forwards" });
+  setTimeout(() => g.remove(), dur);
+}
 
 
 /* =========================================================

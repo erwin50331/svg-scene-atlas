@@ -336,7 +336,7 @@ h1 small{font-size:.55em;font-weight:700;color:var(--page-accent);letter-spacing
     <li><b>點觀景圓窗</b>快門一閃，拍下的地球照片飄出來</li>
     <li><b>點地球</b>白天捲起颱風雲旋，夜裡雲層打閃電</li>
     <li><b>點太空</b>劃過一顆流星</li>
-    <li><b>點組員</b>在無重力中翻個跟斗；吉他手會冒出音符</li>
+    <li><b>點組員</b>在無重力中翻個跟斗並說句話；吉他手會冒出音符</li>
     <li><b>點溫室架</b>植物長大、番茄轉紅、花朵綻開</li>
     <li><b>點咖啡包</b>咖啡變成一顆顆水珠飄出來</li>
     <li><b>點艙內電車、接駁梭、機械臂、天線、計程車</b>各有反應：鳴鈴、脫離／對接、揮舞、轉向</li>
@@ -1101,7 +1101,15 @@ const astro = { flip: -1, wave: 0 };
 /* =========================================================
    【互動】特效工具：對話泡泡、音符、水珠、噴氣、流星、風暴
    ========================================================= */
-// 點擊的回應：幾顆小星光往外散開（不冒說明文字，只有忙碌提醒才用文字）
+// 說明文字：使用者點了才說，一次只說一句；自己發生的小事件只閃星光
+var lastTap = -1e9, lastTalk = -1e9;
+['pointerdown', 'keydown'].forEach(k => addEventListener(k, () => { lastTap = performance.now(); }, true));
+function mayTalk() {
+  const t = performance.now();
+  if (t - lastTap > 1500 || t - lastTalk < 1200) return false;
+  lastTalk = t; return true;
+}
+// 點擊的回應：幾顆小星光往外散開（沒有說明文字時用）
 function twinkle(x, y) {
   x = Math.max(24, Math.min(1576, x)); y = Math.max(34, Math.min(570, y));
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1125,7 +1133,7 @@ function twinkle(x, y) {
   put(0); requestAnimationFrame(tick);
 }
 function say(x, y, text) {
-  if (!/請稍候/.test(text)) { twinkle(x, y); return; }
+  if (!(/請稍候/.test(text) || mayTalk())) { twinkle(x, y); return; }
   const w = [...text].reduce((s, c) => s + (c.charCodeAt(0) > 255 ? 15 : 8.5), 0) + 26;
   x = clamp(x, w / 2 + 8, 1600 - w / 2 - 8); y = clamp(y, 40, 560);
   const g = el("g", { class: "bubble" }, $("bubbles"));

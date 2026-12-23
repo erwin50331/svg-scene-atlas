@@ -1910,7 +1910,15 @@ function brush() { const t = actx.currentTime; noise(t, .35, 1800, .5, .06); }
 function sparkle() { const t = actx.currentTime; ['A6', 'E7', 'C#7', 'A7'].forEach((n, k) => chimeNote(hz(n), t + k * .07, .04)); }
 
 /* ---------------- ⑤ 互動：對話泡泡 ---------------- */
-// 點擊的回應：幾顆小星光往外散開（不冒說明文字，只有忙碌提醒才用文字）
+// 說明文字：使用者點了才說，一次只說一句；自己發生的小事件只閃星光
+var lastTap = -1e9, lastTalk = -1e9;
+['pointerdown', 'keydown'].forEach(k => addEventListener(k, () => { lastTap = performance.now(); }, true));
+function mayTalk() {
+  const t = performance.now();
+  if (t - lastTap > 1500 || t - lastTalk < 1200) return false;
+  lastTalk = t; return true;
+}
+// 點擊的回應：幾顆小星光往外散開（沒有說明文字時用）
 function twinkle(x, y) {
   x = Math.max(24, Math.min(1576, x)); y = Math.max(34, Math.min(570, y));
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1933,7 +1941,19 @@ function twinkle(x, y) {
   };
   put(0); requestAnimationFrame(tick);
 }
-function say(x, y) { twinkle(x, y); }
+function say(x, y, text, dur = 1.6) {
+  if (!(mayTalk())) { twinkle(x, y); return; }
+  const g = el('g', { class: 'bubble' }, $('bubbles'));
+  const inner = el('g', { class: 'pop', style: `--dur:${dur}s` }, g);
+  const t = el('text', { x: 0, y: 0 }, inner);
+  t.textContent = text;
+  const w = Math.max(44, (t.getComputedTextLength() || text.length * 15) + 26);
+  const r = el('rect', { x: f1(-w / 2), y: -16, width: f1(w), height: 32, rx: 6 });
+  inner.insertBefore(r, t);
+  x = clamp(x, w / 2 + 8, 1600 - w / 2 - 8); y = clamp(y, 24, 576);
+  g.setAttribute('transform', `translate(${f1(x)} ${f1(y)})`);
+  setTimeout(() => g.remove(), dur * 1000);
+}
 
 /* ---------------- 動畫主迴圈 ---------------- */
 let last = 0, rafId = 0;

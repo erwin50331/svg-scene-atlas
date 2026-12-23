@@ -1112,7 +1112,15 @@ function emitSpark(x, y) {
   el('path', { d, stroke: 'var(--spark)', 'stroke-width': 1.4, 'stroke-linecap': 'round' }, g);
   parts.push({ kind: 'spark', el: g, t: 0, life: rand(.12, .3) });
 }
-// 點擊的回應：幾顆小星光往外散開（不冒說明文字，只有忙碌提醒才用文字）
+// 說明文字：使用者點了才說，一次只說一句；自己發生的小事件只閃星光
+var lastTap = -1e9, lastTalk = -1e9;
+['pointerdown', 'keydown'].forEach(k => addEventListener(k, () => { lastTap = performance.now(); }, true));
+function mayTalk() {
+  const t = performance.now();
+  if (t - lastTap > 1500 || t - lastTalk < 1200) return false;
+  lastTalk = t; return true;
+}
+// 點擊的回應：幾顆小星光往外散開（沒有說明文字時用）
 function twinkle(x, y) {
   x = Math.max(24, Math.min(1576, x)); y = Math.max(34, Math.min(570, y));
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1135,7 +1143,14 @@ function twinkle(x, y) {
   };
   put(0); requestAnimationFrame(tick);
 }
-function say(x, y) { twinkle(x, y); }
+function say(x, y, text, dur = 1.6) {
+  if (!(mayTalk())) { twinkle(x, y); return; }
+  const w = text.length * 15 + 20;
+  x = clamp(x, w / 2 + 6, 1600 - w / 2 - 6);
+  const g = frag($('bubbles'), `<g class="bubble" transform="translate(${f1(x)} ${f1(y)})"><rect x="${-w / 2}" y="-30" width="${w}" height="26" rx="13"/><path class="ink" d="M-4 -4 L0 4 L4 -4" style="fill:var(--paper)"/><text y="-17">${text}</text></g>`);
+  bubbles.push({ g, x, y, t: 0, dur });
+  if (reduced) setTimeout(() => { g.remove(); const i = bubbles.findIndex(b => b.g === g); if (i >= 0) bubbles.splice(i, 1); }, dur * 1000 + 400);
+}
 
 /* ---------------- ⑤ 動畫：天氣（晴、多雲、雨、雪） ----------------
    WEATHERS：每種天氣要幾朵雲、雲的顏色、天空色票名稱 */

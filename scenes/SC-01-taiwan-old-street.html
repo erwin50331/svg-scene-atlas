@@ -940,7 +940,15 @@ function start() {
 
 /* ---------------- ⑤ 互動 ---------------- */
 const bubbles = [];
-// 點擊的回應：幾顆小星光往外散開（不冒說明文字，只有忙碌提醒才用文字）
+// 說明文字：使用者點了才說，一次只說一句；自己發生的小事件只閃星光
+var lastTap = -1e9, lastTalk = -1e9;
+['pointerdown', 'keydown'].forEach(k => addEventListener(k, () => { lastTap = performance.now(); }, true));
+function mayTalk() {
+  const t = performance.now();
+  if (t - lastTap > 1500 || t - lastTalk < 1200) return false;
+  lastTalk = t; return true;
+}
+// 點擊的回應：幾顆小星光往外散開（沒有說明文字時用）
 function twinkle(x, y) {
   x = Math.max(24, Math.min(1576, x)); y = Math.max(34, Math.min(570, y));
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -963,7 +971,15 @@ function twinkle(x, y) {
   };
   put(0); requestAnimationFrame(tick);
 }
-function bubble(x, y) { twinkle(x, y); }
+function bubble(x, y, text) {
+  if (!(mayTalk())) { twinkle(x, y); return; }
+  const g = el('g', { class: 'bubble' }, $('bubbles'));
+  const w = text.length * 15 + 22;
+  g.innerHTML = `<rect x="${-w / 2}" y="-16" width="${w}" height="30" rx="14"/><path d="M-6 13 L0 22 L6 13" style="fill:var(--paper);stroke:var(--ink);stroke-width:1.6"/><path d="M-5 12 h10" style="stroke:var(--paper);stroke-width:3"/><text x="0" y="-1">${text}</text>`;
+  const b = { g, x, y, life: 1.8 };
+  bubbles.push(b);
+  if (reduced) { step(0); setTimeout(() => { b.life = 0; g.remove(); }, 1800); }
+}
 // 讓 SVG 上的可點元素也能用鍵盤 Enter／空白鍵觸發
 function bindAct(node, fn) {
   node.addEventListener('click', e => { e.stopPropagation(); fn(e); if (reduced) step(0); });

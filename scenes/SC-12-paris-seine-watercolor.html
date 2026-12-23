@@ -500,7 +500,7 @@ h1 small{font-size:.55em;font-weight:700;color:var(--page-accent);letter-spacing
     <li><b>點鐵塔</b>整座塔閃起白色燈光秀（平台上站著遊客，塔腳和中央的電梯一直上上下下）；夜裡每兩小時也會自動閃燈，塔頂探照燈一直在轉</li>
     <li><b>點凱旋門</b>拱門下垂掛起大國旗，頂樓觀景台的遊客揮手</li>
     <li><b>點街頭畫家</b>畫布上多畫一筆，畫完會簽名，再點就換一張</li>
-    <li><b>點行人</b>跟你打招呼；牽紅氣球的小孩會不小心放手，觀光客會拍照</li>
+    <li><b>點行人</b>說句話；牽紅氣球的小孩會不小心放手，觀光客會拍照</li>
     <li><b>點遊船、鴿子、可麗餅車、咖啡座、繫留氣球</b>各有反應；點路燈、公寓窗戶開關燈</li>
     <li><b>滑鼠移動</b>改變風向：落葉、旗子、煙、雲、繫留氣球和梧桐一起被吹動</li>
     <li><b>點河面</b>泛起漣漪</li>
@@ -1718,7 +1718,15 @@ function svgPoint(cx, cy) {
   const pt = svg.createSVGPoint(); pt.x = cx; pt.y = cy;
   return pt.matrixTransform(svg.getScreenCTM().inverse());
 }
-// 點擊的回應：幾顆小星光往外散開（不冒說明文字，只有忙碌提醒才用文字）
+// 說明文字：使用者點了才說，一次只說一句；自己發生的小事件只閃星光
+var lastTap = -1e9, lastTalk = -1e9;
+['pointerdown', 'keydown'].forEach(k => addEventListener(k, () => { lastTap = performance.now(); }, true));
+function mayTalk() {
+  const t = performance.now();
+  if (t - lastTap > 1500 || t - lastTalk < 1200) return false;
+  lastTalk = t; return true;
+}
+// 點擊的回應：幾顆小星光往外散開（沒有說明文字時用）
 function twinkle(x, y) {
   x = Math.max(24, Math.min(1576, x)); y = Math.max(34, Math.min(570, y));
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1741,7 +1749,18 @@ function twinkle(x, y) {
   };
   put(0); requestAnimationFrame(tick);
 }
-function bubble(x, y) { twinkle(x, y); }
+function bubble(x, y, text) {
+  if (!(mayTalk())) { twinkle(x, y); return; }
+  // 外層 g 只負責定位；淡入淡出動畫（CSS transform）放在內層，避免蓋掉 translate
+  const g = el("g", { transform: `translate(${x.toFixed(0)},${y.toFixed(0)})` }, $("bubbles"));
+  const inner = el("g", { class: "bubble" }, g);
+  const w = [...text].reduce((s, c) => s + (c.charCodeAt(0) > 255 ? 17 : 9.5), 0) + 22;
+  el("rect", { x: -w / 2, y: -30, width: w, height: 30, rx: 14, fill: "#fbf7ee", stroke: "#5e5866", "stroke-width": 1.4, opacity: .96 }, inner);
+  el("path", { d: "M-6,-1 L0,9 L5,-1 Z", fill: "#fbf7ee", stroke: "#5e5866", "stroke-width": 1.4 }, inner);
+  el("rect", { x: -7, y: -3, width: 13, height: 4, fill: "#fbf7ee" }, inner);
+  el("text", { x: 0, y: -9, "text-anchor": "middle" }, inner).textContent = text;
+  setTimeout(() => g.remove(), 1900);
+}
 let bloomN = 0;
 function bloom(x, y) {
   // 水彩滴：一大一小兩圈，顏色在邊緣積聚（gBloom 漸層），慢慢擴散後淡掉

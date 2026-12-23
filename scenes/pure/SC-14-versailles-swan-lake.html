@@ -1503,7 +1503,15 @@ function drawTrain() {
 /* =========================================================
    【動畫】泡泡、鳥群、煙火、漣漪、麵包屑、音符
    ========================================================= */
-// 點擊的回應：幾顆小星光往外散開（不冒說明文字，只有忙碌提醒才用文字）
+// 說明文字：使用者點了才說，一次只說一句；自己發生的小事件只閃星光
+var lastTap = -1e9, lastTalk = -1e9;
+['pointerdown', 'keydown'].forEach(k => addEventListener(k, () => { lastTap = performance.now(); }, true));
+function mayTalk() {
+  const t = performance.now();
+  if (t - lastTap > 1500 || t - lastTalk < 1200) return false;
+  lastTalk = t; return true;
+}
+// 點擊的回應：幾顆小星光往外散開（沒有說明文字時用）
 function twinkle(x, y) {
   x = Math.max(24, Math.min(1576, x)); y = Math.max(34, Math.min(570, y));
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1526,7 +1534,17 @@ function twinkle(x, y) {
   };
   put(0); requestAnimationFrame(tick);
 }
-function bubble(x, y) { twinkle(x, y); }
+function bubble(x, y, text) {
+  if (!(mayTalk())) { twinkle(x, y); return; }
+  const g = el("g", { class: "bubble" }, $("bubbles"));
+  const w = text.length * 16 + 22;
+  x = clamp(x, w / 2 + 6, 1600 - w / 2 - 6); y = clamp(y, 30, 580);
+  const inner = el("g", { transform: `translate(${x.toFixed(0)},${y.toFixed(0)})` }, g);
+  el("path", { d: `M${-w / 2},-15 H${w / 2} V11 H6 L0,19 L-6,11 H${-w / 2} Z`, style: "fill:var(--paper)", stroke: "#211b26", "stroke-width": 2, "stroke-linejoin": "round" }, inner);
+  const t = el("text", { x: 0, y: 4, "text-anchor": "middle" }, inner);
+  t.textContent = text;
+  setTimeout(() => g.remove(), reduced ? 1400 : 1950);
+}
 const birds = [];
 function flock(x, y) {
   if (reduced) { bubble(x, y + 30, "啾啾～"); return; }
