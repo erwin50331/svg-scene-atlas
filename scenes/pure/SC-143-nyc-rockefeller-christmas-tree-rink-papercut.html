@@ -728,8 +728,24 @@ P('M300 478 H1300 L1356 620 H244Z', 'f-ice', rink); P('M352 506 H1248 L1284 620 
 P('M300 478 H1300', 's-board', rink, { 'stroke-width': 5 }); P('M300 478 L244 620 M1300 478 L1356 620', 's-board', rink, { 'stroke-width': 7 });
 { let d = ''; for (let i = 0; i < 26; i++) { const x = sr(360, 1240), y = sr(492, 590), w = sr(30, 90); d += `M${f1(x)} ${f1(y)} q${f1(w / 2)} ${f1(sr(-7, 7))} ${f1(w)} 0`; } P(d, 's-snow', rink, { fill: 'none', 'stroke-width': 1.2, opacity: .7 }); }
 const rinkHit = HIT(300, 482, 1000, 118, rink, '溜冰場');
+// 夜裡冰面映出聖誕樹的燈：一道直直的暖光，加上彩色的燈影
+const iceGlow = G(rink, { opacity: 0, 'pointer-events': 'none' });
+E(800, 528, 190, 62, '', iceGlow, { fill: 'url(#haloG)' }); E(800, 520, 74, 78, '', iceGlow, { fill: 'url(#haloG)' });
+[[748, 500, 34], [768, 520, 46], [786, 506, 60], [806, 526, 64], [824, 504, 50], [844, 522, 38], [862, 502, 26], [732, 524, 22]].forEach(([x, y, l], i) => P(`M${x} ${y - l / 2} V${y + l / 2}`, '', iceGlow, { style: `stroke:var(--l${1 + i % 5})`, 'stroke-width': 5, 'stroke-linecap': 'round', opacity: .34 }));
 const skG = $('skaters'), skaters = [];
-[[.5, 2], [.66, 3], [.83, 4], [1, 5]].forEach(([k, n], lane) => { for (let i = 0; i < n; i++) { const p = mkP(skG, { h: 54, hat: (lane + i) % 4 === 0 ? 'c1' : pick(COAT) }); p.k = k; p.a = i / n * 6.283 + lane * .9 + sr(-.25, .25); p.lane = lane; p.hs = sr(.82, 1.08) * ((lane + i) % 5 === 3 ? .62 : 1); p.spin = 0; skaters.push(p); } });
+[[.5, 2], [.66, 3], [.83, 4], [1, 5]].forEach(([k, n], lane) => { for (let i = 0; i < n; i++) { const p = mkP(skG, { h: 54, hat: (lane + i) % 4 === 0 ? 'c1' : pick(COAT) }); p.k = k; p.a = i / n * 6.283 + lane * .9 + sr(-.25, .25); p.lane = lane; skateGear(p); p.hs = sr(.82, 1.08) * ((lane + i) % 5 === 3 ? .62 : 1); p.spin = 0; skaters.push(p); } });
+// 冰刀、往後擺的另一隻手、腳下淡淡的倒影
+function skateGear(p) {
+  const h = p.h; [p.l1, p.l2].forEach((l, i) => { const g = G(p.body); p.body.insertBefore(g, p.body.firstChild); g.appendChild(l); l.removeAttribute('transform'); P('M-3 0.5 H5', 's-pants', g, { 'stroke-width': 5, 'stroke-linecap': 'round' }); P('M-6 4.4 H8 q2 -.2 2.4 -2', 's-snow', g, { fill: 'none', 'stroke-width': 1.6, 'stroke-linecap': 'round' }); p['g' + (i + 1)] = g; });
+  p.arm2 = el('line', { x1: 0, y1: -h * .76, x2: h * .02, y2: -h * .46, class: 's-' + p.o.coat, 'stroke-width': h * .075, 'stroke-linecap': 'round' }); p.body.insertBefore(p.arm2, p.body.children[2]);
+  p.refl = G(rink, { opacity: .3, 'pointer-events': 'none' }); R(-h * .11, 6, h * .22, h * .34, 'f-pants', p.refl, { rx: 4, opacity: .5 }); R(-h * .13, h * .34, h * .26, h * .3, 'f-' + p.o.coat, p.refl, { rx: 5, opacity: .7 });
+}
+// 溜冰的姿勢：一腳微彎滑行、另一腳往斜後方蹬出再收回，兩腳輪流；身體往前傾
+function skatePose(p, dist) {
+  p.ph += dist / 30; const s = Math.sin(p.ph), a = s > 0 ? Math.pow(s, 1.3) : 0, b = s < 0 ? Math.pow(-s, 1.3) : 0, L = f1(-p.L);
+  setA(p.g1, 'transform', `translate(0 ${f1(-a * 3)}) rotate(${f1(-5 + a * 45)} 0 ${L})`); setA(p.g2, 'transform', `translate(0 ${f1(-b * 3)}) rotate(${f1(-5 + b * 45)} 0 ${L})`);
+  const sh = f1(-p.h * .76); setA(p.arm, 'transform', `rotate(${f1(28 - s * 40)} 0 ${sh})`); setA(p.arm2, 'transform', `rotate(${f1(28 + s * 40)} 0 ${sh})`);
+}
 const SK_V = [50, 54, 58, 62];                        // 同一圈的人速度一樣，不會追撞；外圈稍微快一點
 
 // —— 第 7 層：前景，海峽花園的鐵絲天使（舉著長號角）與掛燈的矮樹 ——
@@ -745,7 +761,7 @@ function angel(cx, dir) {
   P('M-22 -52 Q-8 -130 0 -192 M10 -44 Q14 -120 8 -192 M38 -50 Q30 -120 14 -192 M-30 -80 Q10 -70 46 -84 M-22 -124 Q8 -116 36 -128', 's-angel2', body, { fill: 'none', 'stroke-width': 1.8, 'stroke-dasharray': '6 5' });
   P('M4 -186 L50 -220', 's-angel', body, { 'stroke-width': 9, 'stroke-linecap': 'round' });
   C(6, -214, 15, 'f-angel', body); E(6, -236, 17, 5, '', body, { fill: 'none', class: 's-gold', 'stroke-width': 3 });
-  const horn = G(body); P('M16 -206 L128 -272', 's-gold', horn, { 'stroke-width': 6, 'stroke-linecap': 'round' }); P('M120 -282 L150 -292 L140 -262Z', 'f-gold', horn);
+  const horn = G(body); P('M16 -206 L128 -272', 's-gold', horn, { 'stroke-width': 6, 'stroke-linecap': 'round' }); P('M108.5 -263.6 Q127 -275 134 -294 Q148 -285 150 -267 Q131 -266 111.5 -258.4Z', 'f-gold', horn); E(142, -280.5, 16, 5.5, 's-angel2', horn, { transform: 'rotate(59.5 142 -280.5)', style: 'fill:var(--angel)', 'stroke-width': 2 });   // 喇叭口往外展開
   const hit = HIT(-70, -300, 230, 300, g, '吹號角的天使');
   const a = { g, body, horn, glow, cx, dir, t: 0, hit }; angels.push(a); return a;
 }
@@ -761,7 +777,7 @@ function darkness(h) {
   if (h >= 17.5 || h <= 6.2) return 1;
   return h < 12 ? (7.7 - h) / 1.5 : (h - 16.0) / 1.5;
 }
-const sceneGrey = () => wk[1] * .3 + wk[2] * .24;
+const sceneGrey = () => wk[1] * .34 + wk[2] * .56;
 let lightsK = 1, ripT = -1, nightK = 0;
 function sceneApply(h, d, dk) {
   const bad = Math.max(wk[1] * .8, wk[2]);
@@ -818,7 +834,7 @@ function sceneFrame(dt, ts, slow) {
   bands.forEach((g, i) => op(g, lightsK * 12 > i + .5 ? 1 : .2));
   const full = lightsK > .97 ? 1 : 0;
   twk.forEach((p, i) => op(p, full * (.5 + .5 * Math.sin(ts * (2.6 + i * .5) + i * 1.7)) * (.35 + nightK * .65)));
-  op($('halo'), nightK * lightsK * .95); op(starGlow, full * (.45 + nightK * .55) * (.8 + .2 * Math.sin(ts * 3)));
+  op($('halo'), nightK * lightsK * .95); op(iceGlow, nightK * lightsK * .95); op(starGlow, full * (.45 + nightK * .55) * (.8 + .2 * Math.sin(ts * 3)));
   setA(starG, 'opacity', full ? '1' : '.55');
   if (ripT >= 0) { ripT += dt; if (ripT > 1.5) ripT = -1; }
   // —— 旗子：風由左往右，旗面一格一格算波形 ——
@@ -836,10 +852,10 @@ function sceneFrame(dt, ts, slow) {
   skaters.forEach(p => {
     const rx = 440 * p.k, ry = 44 * p.k, dist = SK_V[p.lane] * sd; p.a -= dist / rx;
     p.x = 800 + Math.cos(p.a) * rx; p.y = 542 + Math.sin(p.a) * ry; p.dir = Math.sin(p.a) > 0 ? 1 : -1;
-    walkPerson(p, dist * .3);
+    skatePose(p, p.spin > 0 ? 0 : dist);
     const sc = (.8 + (p.y - 496) / 90 * .34) * p.hs; let sx = p.dir;
     if (p.spin > 0) { p.spin -= dt; sx = Math.cos((1.6 - p.spin) * 12); }
-    setA(p.g, 'transform', `translate(${f1(p.x)} ${f1(p.y)}) scale(${(sx * sc).toFixed(3)} ${sc.toFixed(3)}) rotate(${p.spin > 0 ? 0 : 7})`);
+    setA(p.g, 'transform', `translate(${f1(p.x)} ${f1(p.y)}) scale(${(sx * sc).toFixed(3)} ${sc.toFixed(3)}) rotate(${p.spin > 0 ? 0 : 11})`); setA(p.refl, 'transform', `translate(${f1(p.x)} ${f1(p.y)}) scale(${sc.toFixed(3)})`);
   });
   if (frameN % 24 === 0) skaters.slice().sort((a, b) => a.y - b.y).forEach(p => skG.appendChild(p.g));
   // —— 天使：被點到時號角舉高、亮起來 ——

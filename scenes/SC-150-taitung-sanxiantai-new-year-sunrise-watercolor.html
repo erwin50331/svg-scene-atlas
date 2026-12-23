@@ -662,7 +662,7 @@ const cv = (w, h) => { const c = document.createElement('canvas'); c.width = w; 
 const dynDefs = el('defs', {}, $('scene'));
 // 冷壓水彩紙：細顆粒＋纖維＋淡淡的水漬，整張畫面疊一層
 (() => { try { const [c, x] = cv(512, 512);
-  for (let i = 0; i < 9000; i++) { const v = srnd(); x.fillStyle = v < .6 ? `rgba(90,70,50,${(.02 + srnd() * .05).toFixed(3)})` : `rgba(255,253,245,${(.015 + srnd() * .04).toFixed(3)})`; const r = .5 + srnd() * 1.6; x.beginPath(); x.arc(srnd() * 512, srnd() * 512, r, 0, 6.283); x.fill(); }
+  for (let i = 0; i < 9000; i++) { const v = srnd(); x.fillStyle = v < .6 ? `rgba(90,70,50,${(.02 + srnd() * .05).toFixed(3)})` : `rgba(255,253,245,${(.015 + srnd() * .04).toFixed(3)})`; const r = .4 + srnd() * .8; x.beginPath(); x.arc(srnd() * 512, srnd() * 512, r, 0, 6.283); x.fill(); }
   x.lineWidth = .6; for (let i = 0; i < 160; i++) { x.strokeStyle = `rgba(110,90,70,${(.03 + srnd() * .04).toFixed(3)})`; const a = srnd() * 6.283, X = srnd() * 512, Y = srnd() * 512, L = 6 + srnd() * 14; x.beginPath(); x.moveTo(X, Y); x.quadraticCurveTo(X + Math.cos(a + .6) * L * .5, Y + Math.sin(a + .6) * L * .5, X + Math.cos(a) * L, Y + Math.sin(a) * L); x.stroke(); }
   $('paperImg').setAttribute('href', c.toDataURL('image/png')); } catch (e) {} })();
 // 大面積暈染紋理：幾塊不規則的水漬（形狀歪歪的、邊緣淡淡一圈顏料），再加橫向的刷痕，疊在天空、水面上
@@ -693,25 +693,25 @@ const pencil = (d, parent, a = .32) => P(d, 's-pencil', parent, { fill: 'none', 
 // 會動的雲：canvas 先畫好軟邊遮罩，再用色票填色（換色時不用重算濾鏡）
 const cloudMasks = [];
 function mkCloudMask(w, h, n) {
-  const id = 'cm' + cloudMasks.length;
+  const id = 'cm' + cloudMasks.length, pad = Math.ceil(h * .42);   // pad：雲頂上方多留的空間，圓圓的雲頭才不會被畫布切平
   try {
     const blobs = []; for (let i = 0; i < n; i++) { const k = (i + .5) / n; blobs.push([w * (.12 + k * .76) + sr(-12, 12), h * (.62 - Math.sin(k * Math.PI) * .26) + sr(-8, 8), h * (.2 + Math.sin(k * Math.PI) * .2) + sr(0, h * .08)]); }
-    const draw = (shadow) => { const [c, x] = cv(w, h);
+    const draw = (shadow) => { const [c, x] = cv(w, h + pad); x.translate(0, pad);
       blobs.forEach(([X, Y, r]) => { const g = x.createRadialGradient(X, Y, r * .2, X, Y, r); g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(.72, 'rgba(255,255,255,.9)'); g.addColorStop(.9, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.beginPath(); x.arc(X, Y, r, 0, 6.283); x.fill(); });
       x.globalCompositeOperation = 'destination-out';                       // 平平的雲底
       const gb = x.createLinearGradient(0, h * .72, 0, h * .86); gb.addColorStop(0, 'rgba(0,0,0,0)'); gb.addColorStop(1, 'rgba(0,0,0,1)'); x.fillStyle = gb; x.fillRect(0, h * .72, w, h);
       for (let i = 0; i < 260; i++) { x.fillStyle = `rgba(0,0,0,${(srnd() * .25).toFixed(2)})`; x.beginPath(); x.arc(srnd() * w, srnd() * h, srnd() * 2.2, 0, 6.283); x.fill(); }   // 顆粒
-      if (shadow) { x.globalCompositeOperation = 'destination-in'; const gs = x.createLinearGradient(0, h * .3, 0, h * .8); gs.addColorStop(0, 'rgba(0,0,0,0)'); gs.addColorStop(1, 'rgba(0,0,0,.9)'); x.fillStyle = gs; x.fillRect(0, 0, w, h); }
+      if (shadow) { x.globalCompositeOperation = 'destination-in'; const gs = x.createLinearGradient(0, h * .3, 0, h * .8); gs.addColorStop(0, 'rgba(0,0,0,0)'); gs.addColorStop(1, 'rgba(0,0,0,.9)'); x.fillStyle = gs; x.fillRect(0, -pad, w, h + pad); }
       return c.toDataURL('image/png'); };
-    [['', false], ['s', true]].forEach(([suf, sh]) => { const m = el('mask', { id: id + suf, maskUnits: 'userSpaceOnUse', maskContentUnits: 'userSpaceOnUse', x: -w / 2, y: -h, width: w, height: h, style: 'mask-type:alpha' }, dynDefs); el('image', { x: -w / 2, y: -h, width: w, height: h, href: draw(sh) }, m); });
+    [['', false], ['s', true]].forEach(([suf, sh]) => { const m = el('mask', { id: id + suf, maskUnits: 'userSpaceOnUse', maskContentUnits: 'userSpaceOnUse', x: -w / 2, y: -h - pad, width: w, height: h + pad, style: 'mask-type:alpha' }, dynDefs); el('image', { x: -w / 2, y: -h - pad, width: w, height: h + pad, href: draw(sh) }, m); });
   } catch (e) {}
-  cloudMasks.push({ id, w, h }); return cloudMasks.length - 1;
+  cloudMasks.push({ id, w, h, pad }); return cloudMasks.length - 1;
 }
 // 一朵雲：底色＋下緣陰影（底部中心在 0,0）
 function wcCloud(parent, mi, tok = 'cloud', sh = 'cloudSh') {
   const m = cloudMasks[mi], g = G(parent);
-  R(-m.w / 2, -m.h, m.w, m.h, 'f-' + tok, g, { mask: `url(#${m.id})` });
-  R(-m.w / 2, -m.h, m.w, m.h, 'f-' + sh, g, { mask: `url(#${m.id}s)`, opacity: .55 });
+  R(-m.w / 2, -m.h - m.pad, m.w, m.h + m.pad, 'f-' + tok, g, { mask: `url(#${m.id})` });
+  R(-m.w / 2, -m.h - m.pad, m.w, m.h + m.pad, 'f-' + sh, g, { mask: `url(#${m.id}s)`, opacity: .55 });
   return g;
 }
 // 水面的反光碎線：一條 path 畫完
@@ -735,7 +735,10 @@ function snapPrep(s) {
   const vars = new Set(); (mk + defs).replace(/var\(--([\w-]+)\)/g, (_, v) => { if (!TOK[v]) vars.add(v); });
   let fixed = ''; vars.forEach(v => { const val = rootCss.getPropertyValue('--' + v); if (val) fixed += `--${v}:${val.trim()};`; });
   // 只拍有內容的範圍（透明的部分不必每次合成），四周多留一點給濾鏡的毛邊
-  const b = s.g.getBBox(), x0 = Math.max(0, Math.floor(b.x - 14)), y0 = Math.max(0, Math.floor(b.y - 14)), x1 = Math.min(1600, Math.ceil(b.x + b.width + 14)), y1 = Math.min(600, Math.ceil(b.y + b.height + 14));
+  const b0 = s.g.getBBox(), tf = s.g.transform.baseVal.consolidate(), m = tf ? tf.matrix : { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };   // 圖層自己的縮放、位移也要算進去，不然高處會被切平
+  const cx = [], cy = []; [[b0.x, b0.y], [b0.x + b0.width, b0.y], [b0.x, b0.y + b0.height], [b0.x + b0.width, b0.y + b0.height]].forEach(([X, Y]) => { cx.push(m.a * X + m.c * Y + m.e); cy.push(m.b * X + m.d * Y + m.f); });
+  const b = { x: Math.min(...cx), y: Math.min(...cy) }; b.width = Math.max(...cx) - b.x; b.height = Math.max(...cy) - b.y;
+  const x0 = Math.max(0, Math.floor(b.x - 14)), y0 = Math.max(0, Math.floor(b.y - 14)), x1 = Math.min(1600, Math.ceil(b.x + b.width + 14)), y1 = Math.min(600, Math.ceil(b.y + b.height + 14));
   Object.assign(s, { mk, defs, fixed, bb: [x0, y0, Math.max(1, x1 - x0), Math.max(1, y1 - y0)] });
 }
 function snapBuild(grey) {
@@ -886,7 +889,8 @@ const reef = $('reef');
 const ROCKS = [[520, 372, 150, 30], [300, 404, 70, 18], [1120, 346, 92, 18], [820, 404, 176, 40], [700, 448, 90, 26]];
 const reefG = G(reef, { filter: 'url(#wc)' });
 ROCKS.forEach(([x, y, rx, ry], i) => {
-  const n = 12; let top = `M${x - rx} ${y + ry * .5}`; for (let j = 0; j <= n; j++) { const k = j / n, px = x - rx + k * rx * 2, py = y - ry * (.5 + Math.sin(k * Math.PI) * .8) * sr(.7, 1.15) - (j % 3 === 0 ? sr(0, ry * .35) : 0); top += ` L${f1(px)} ${f1(py)}`; } top += ` L${x + rx} ${y + ry * .5} Q${x} ${y + ry * 1.1} ${x - rx} ${y + ry * .5}Z`;
+  const n = 12; let top = `M${x - rx} ${y + ry * .5}`; for (let j = 0; j <= n; j++) { const k = j / n, px = x - rx + k * rx * 2, sl = Math.min(1, Math.sin(k * Math.PI) * 1.9), py = lerp(y + ry * .5, y - ry * (.5 + Math.sin(k * Math.PI) * .8) * sr(.7, 1.15) - (j % 3 === 0 ? sr(0, ry * .35) : 0), sl);   // 兩端斜斜沒入水裡
+    top += ` L${f1(px)} ${f1(py)}`; } top += ` L${x + rx} ${y + ry * .5} Q${x} ${y + ry * 1.1} ${x - rx} ${y + ry * .5}Z`;
   P(top, 'f-rock2', reefG); W(top, 'rock2', reefG, 1);
   let hi = ''; for (let j = 0; j < 7; j++) { const px = x + sr(-rx * .8, rx * .7), py = y - sr(0, ry * .8); hi += `M${f1(px)} ${f1(py)} q${f1(sr(8, 20))} ${f1(sr(-6, -2))} ${f1(sr(18, 40))} ${f1(sr(-2, 4))}`; } P(hi, 's-rock1', reefG, { fill: 'none', 'stroke-width': 3, opacity: .6, 'stroke-linecap': 'round' });
 });

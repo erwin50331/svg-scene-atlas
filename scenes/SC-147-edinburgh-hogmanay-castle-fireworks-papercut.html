@@ -66,9 +66,9 @@
   --d-grass:#6a8c54; --k-grass:#5c5c50; --n-grass:#22344a;
   --d-grass2:#56784a; --k-grass2:#4a4c48; --n-grass2:#1a2a40;
   --d-path:#c8bca0; --k-path:#c49478; --n-path:#4e4c70;
-  --d-mon:#cfc4a8; --k-mon:#e8a67c; --n-mon:#6a6490;
-  --d-mon2:#b4a88c; --k-mon2:#c4845f; --n-mon2:#504a78;
-  --d-mon3:#94886e; --k-mon3:#9c6450; --n-mon3:#3a3460;
+  --d-mon:#cfc4a8; --k-mon:#e8a67c; --n-mon:#9a8290;
+  --d-mon2:#b4a88c; --k-mon2:#c4845f; --n-mon2:#735f78;
+  --d-mon3:#94886e; --k-mon3:#9c6450; --n-mon3:#483c60;
   --d-tree:#4a4038; --k-tree:#34283a; --n-tree:#0a0a1c;
   --d-shadow:#28304a; --k-shadow:#2a1c3c; --n-shadow:#02030c;
   --d-snow:#ffffff; --k-snow:#fde2d2; --n-snow:#8a94c4;
@@ -83,6 +83,7 @@
   --d-tartan:#b03038; --k-tartan:#a02c38; --n-tartan:#9c3044;
   --d-tartan2:#1e5040; --k-tartan2:#1e4038; --n-tartan2:#102828;
   --d-pants:#30384c; --k-pants:#2c2840; --n-pants:#1a1c38;
+  --d-hair:#4c362a; --k-hair:#46302a; --n-hair:#3c2c38;
   --d-skin1:#f0c8a4; --k-skin1:#eeb088; --n-skin1:#b89088;
   --d-skin2:#a8744e; --k-skin2:#a06448; --n-skin2:#7c5a54;
   --d-pipe:#2a2622; --k-pipe:#221c26; --n-pipe:#06060e;
@@ -820,6 +821,8 @@ cap('M-20 520 Q260 474 560 492 Q900 516 1200 498 Q1440 484 1620 504 V512 Q1440 4
 const COAT = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6'];
 const people = $('people'), crowd = [], flashes = [];
 const mkP = (o) => { const p = mkPerson(people, Object.assign({ coat: pick(COAT), skin: pick(['skin1', 'skin1', 'skin2']), pants: 'pants', hat: srnd() < .75 ? pick(COAT) : null }, o)); const h = p.h;
+  // 大家背對我們、面向城堡看煙火：後腦勺是頭髮，大衣長到膝蓋
+  p.body.querySelector('circle').setAttribute('class', 'f-hair'); p.body.insertBefore(P(`M${f1(-h * .12)} ${f1(-h * .5)} L${f1(-h * .155)} ${f1(-h * .27)} Q0 ${f1(-h * .24)} ${f1(h * .155)} ${f1(-h * .27)} L${f1(h * .12)} ${f1(-h * .5)}Z`, 'f-' + p.o.coat), p.arm); p.body.insertBefore(P(`M0 ${f1(-h * .5)} V${f1(-h * .26)}`, 's-hair', null, { 'stroke-width': 1, opacity: .35 }), p.arm);
   P(`M${-h * .13} ${-h * .8} H${h * .13} V${-h * .72} H${-h * .13}Z`, 'f-' + pick(['tartan', 'c3', 'c5', 'tartan2']), p.body); return p; };   // 圍巾
 function stand(x, y, h, th) { const p = mkP({ h }); p.x = x; p.y = y; p.dir = x < 620 ? -1 : 1; p.th = th; p.ct = 0; p.cheer = 0; placePerson(p); crowd.push(p);
   if (srnd() < .35) flashes.push({ c: C(x, y - h * 1.12, 7, '', people, { style: 'fill:var(--spark)', opacity: 0, 'pointer-events': 'none' }), t: 0, p }); return p; }
@@ -827,8 +830,9 @@ function stand(x, y, h, th) { const p = mkP({ h }); p.x = x; p.y = y; p.dir = x 
 const crowdHit = [HIT(40, 450, 370, 124, people, '看煙火的人'), HIT(880, 450, 380, 124, people, '看煙火的人')];
 // 手牽手圍成一圈的人（跨年夜的習俗：大家交叉雙手牽在一起，跟著歌搖擺）
 const ring = [], ringG = G(people);
-const armsP = P('', 's-c5', ringG, { fill: 'none', 'stroke-width': 4, 'stroke-linecap': 'round', opacity: .9 });
+const armsG = G(ringG), arms = [];
 for (let i = 0; i < 9; i++) { const p = mkP({ h: 92 }); ringG.appendChild(p.g); p.x = 440 + i * 41; p.y = 556 + Math.sin(i / 8 * Math.PI) * 7; p.dir = 1; p.arm.setAttribute('opacity', 0); ring.push(p); }
+for (let i = 0; i < 8; i++) arms.push([ring[i], ring[i + 1]].map(p => P('', 's-' + p.o.coat, armsG, { fill: 'none', 'stroke-width': 8, 'stroke-linecap': 'round' })).concat(C(0, 0, 4.4, 'f-skin1', armsG)));   // 兩人各伸一隻手，手心牽在中間
 const ringHit = HIT(420, 450, 370, 116, ringG, '手牽手的人'); let swayK = 0, swayT = 0;
 // 風笛手：格子呢短裙、三支低音管靠在肩上
 const piper = G(people, { transform: 'translate(832 566) scale(1.3)' }), piperB = G(piper);
@@ -849,7 +853,7 @@ Lyr('M1386 436 V412 Q1368 392 1380 362 H1420 Q1432 392 1414 412 V436Z M1376 354 
 [[1284, 30, 'mon'], [1330, 26, 'mon2'], [1444, 26, 'mon2'], [1486, 30, 'mon']].forEach(([x, w, f]) => { Lyr(`M${x} 436 V214 H${x + w} V436Z`, f, mon, -4, 4, .3); P(rect(x - 4, 206, w + 8, 12) + rect(x - 4, 426, w + 8, 10), 'f-mon2', mon); let fl = ''; for (let k = 1; k < 4; k++) fl += rect(x + k * w / 4 - 1, 222, 2, 200); P(fl, 'f-mon3', mon, { opacity: .45 }); });
 Lyr('M1256 208 V160 H1544 V208Z', 'mon', mon, -5, 6); P(rect(1256, 160, 288, 9) + rect(1256, 198, 288, 10), 'f-mon2', mon); { let d = ''; for (let x = 1270; x < 1536; x += 30) d += dot(x + 6, 184, 6); P(d, 'f-mon2', mon, { opacity: .7 }); }
 Lyr('M1244 162 L1300 126 H1500 L1556 162Z', 'mon2', mon, -5, 6); Lyr('M1360 128 Q1400 100 1440 128Z', 'mon', mon, -3, 4);
-Lyr('M1388 106 V92 Q1372 80 1380 62 H1420 Q1428 80 1412 92 V106Z', 'mon', mon, -3, 4); P(rect(1374, 54, 52, 9), 'f-mon2', mon); P('M1384 54 Q1400 36 1416 54Z', 'f-mon', mon);
+Lyr('M1386 120 V94 Q1370 80 1380 62 H1420 Q1430 80 1414 94 V120Z', 'mon', mon, -3, 4); P(rect(1374, 54, 52, 9), 'f-mon2', mon); P('M1384 54 Q1400 36 1416 54Z', 'f-mon', mon);
 cap('M1244 162 L1300 126 H1500 L1556 162 L1540 158 L1496 132 H1304 L1260 158Z M1374 54 H1426 V50 H1374Z M1216 560 H1584 V554 H1216Z M1238 524 H1562 V519 H1238Z', mon);
 const monHit = HIT(1240, 40, 320, 560, mon, '杜格爾德・斯圖爾特紀念亭'); let monT = 0;
 // 左邊的枯樹（冬天沒有葉子）
@@ -878,7 +882,7 @@ function sceneApply(h, d, dk) {
   nightK = clamp((d - .3) / .55, 0, 1);
   op($('stars'), nightK * (1 - bad) * .85); op($('moonG'), nightK * (1 - bad) * .9); setA($('moonG'), 'transform', `translate(${f1(1180 - Math.sin(h / 24 * 6.283) * 120)} 70)`);
   op($('nightDim'), d * .08);
-  const wl = clamp((d - .1) / .5, 0, 1); lits.forEach(L => op(L.p, wl * L.k)); op(castleGlow, wl * .3); op(clockGlow, wl * .8 + chimeK * .5); op(scottGlow, wl * .35 + (scottT > 0 ? .6 : 0)); op(monGlow, wl * .22 + (monT > 0 ? .4 : 0));
+  const wl = clamp((d - .1) / .5, 0, 1); lits.forEach(L => op(L.p, wl * L.k)); op(castleGlow, wl * .3); op(clockGlow, wl * .8 + chimeK * .5); op(scottGlow, wl * .35 + (scottT > 0 ? .6 : 0)); op(monGlow, wl * .6 + (monT > 0 ? .4 : 0));
   crowdK = show.on ? 1 : crowdAt(h);
   // 飯店的鐘平常快三分鐘，跨年夜（煙火時）才是準的
   const hc = h + (show.on ? 0 : 3 / 60); setA(hourH, 'transform', `rotate(${f1((hc % 12) * 30)} 1030 266)`); setA(minH, 'transform', `rotate(${f1((hc % 1) * 360)} 1030 266)`);
@@ -955,8 +959,9 @@ function sceneFrame(dt, ts, slow) {
   // —— 手牽手的人：平常站著聊天，唱歌時交叉雙手牽成一排、左右搖擺 ——
   if (swayT > 0) swayT -= dt; swayK += ((swayT > 0 ? 1 : 0) - swayK) * Math.min(1, dt * 3);
   const ringVis = crowdK > .3 ? 1 : 0; op(ringG, ringVis);
-  if (ringVis) { let d = ''; ring.forEach((p, i) => { const sw = Math.sin(ts * 3.4) * 5 * swayK * slow; p.sx = p.x + sw; setA(p.g, 'transform', `translate(${f1(p.sx)} ${f1(p.y - Math.abs(Math.sin(ts * 3.4)) * 2 * swayK)}) rotate(${f1(sw * .7)})`); });
-    for (let i = 0; i < ring.length - 1; i++) { const a = ring[i], b = ring[i + 1], y = a.y - a.h * .58, dip = lerp(14, 4, swayK); d += `M${f1(a.sx + 6)} ${f1(a.y - a.h * .74)} Q${f1((a.sx + b.sx) / 2)} ${f1(y + dip)} ${f1(b.sx - 6)} ${f1(b.y - b.h * .74)}`; } armsP.setAttribute('d', d); op(armsP, .25 + swayK * .7); }
+  if (ringVis) { ring.forEach((p, i) => { const sw = Math.sin(ts * 3.4) * 5 * swayK * slow; p.sx = p.x + sw; setA(p.g, 'transform', `translate(${f1(p.sx)} ${f1(p.y - Math.abs(Math.sin(ts * 3.4)) * 2 * swayK)}) rotate(${f1(sw * .7)})`); });
+    for (let i = 0; i < ring.length - 1; i++) { const a = ring[i], b = ring[i + 1], y = a.y - a.h * .58, dip = lerp(14, 4, swayK); const ax = a.sx + 7, ay = a.y - a.h * .75, bx = b.sx - 7, by = b.y - b.h * .75, cx = (ax + bx) / 2, cy = y + dip * 1.6, mx = (ax + 2 * cx + bx) / 4, my = (ay + 2 * cy + by) / 4, A = arms[i];
+      setA(A[0], 'd', `M${f1(ax)} ${f1(ay)} Q${f1((ax + cx) / 2)} ${f1((ay + cy) / 2)} ${f1(mx)} ${f1(my)}`); setA(A[1], 'd', `M${f1(bx)} ${f1(by)} Q${f1((bx + cx) / 2)} ${f1((by + cy) / 2)} ${f1(mx)} ${f1(my)}`); setA(A[2], 'cx', f1(mx)); setA(A[2], 'cy', f1(my)); } }
   // —— 風笛手：吹的時候風袋一鼓一鼓、腳打拍子 ——
   if (pipeT > 0) pipeT -= dt; const pk = pipeT > 0 ? 1 : 0;
   setA(bag, 'transform', `translate(-12 -70) scale(${f1(1 + Math.sin(ts * 6.9) * .1 * pk)}) translate(12 70)`); setA(piperB, 'transform', `rotate(${f1(Math.sin(ts * 3.45) * 1.6 * pk)})`); op(piper, crowdK > .2 ? 1 : 0);
