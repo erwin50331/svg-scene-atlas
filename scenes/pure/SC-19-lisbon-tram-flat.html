@@ -452,7 +452,7 @@ body>.wrap>.stage{width:100%!important;max-width:100%!important;margin:0!importa
 
     <!-- 【角色】烤沙丁魚攤（點擊火焰竄起） -->
     <g id="grill">
-      <g id="grillSmoke" pointer-events="none"></g>
+      <g id="grillSmoke" opacity=".5" pointer-events="none"></g>
       <circle id="fireGlowC" cx="1356" cy="556" r="60" fill="url(#fireGlow)" opacity=".25" pointer-events="none"/>
       <g id="cook"></g>
       <rect x="1296" y="556" width="120" height="40" rx="3" class="f-iron"/>
@@ -1277,18 +1277,30 @@ addGull(220, 140); addGull(420, 110); addGull(640, 170);
 /* =========================================================
    【互動】對話泡泡（外層定位、內層彈出動畫）
    ========================================================= */
-function speak(x, y, text, ms = 2600) {
-  const w = text.length * 21 + 28, h = 38;
-  x = clamp(x, w / 2 + 10, 1590 - w / 2);
-  y = clamp(y, h + 24, 590);
-  const outer = el("g", { class: "bubble", transform: `translate(${f1(x)},${f1(y)})` }, $("bubbles"));
-  const inner = el("g", { class: "pop" }, outer);
-  el("rect", { x: -w / 2, y: -h - 12, width: w, height: h, rx: 14, class: "f-bubble" }, inner);
-  el("path", { class: "f-bubble", d: "M-8,-13 L0,0 L8,-13 Z" }, inner);
-  const t = el("text", { x: 0, y: -h / 2 - 5, "text-anchor": "middle" }, inner);
-  t.textContent = text;
-  setTimeout(() => outer.remove(), ms);
+// 點擊的回應：幾顆小星光往外散開（不冒說明文字，只有忙碌提醒才用文字）
+function twinkle(x, y) {
+  x = Math.max(24, Math.min(1576, x)); y = Math.max(34, Math.min(570, y));
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  g.setAttribute('pointer-events', 'none'); $('bubbles').appendChild(g);
+  const stars = [[-26, -8, .7], [-13, -25, 1], [7, -31, .75], [22, -15, 1.05], [29, 5, .6]].map(([a, b, s], n) => {
+      const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      p.setAttribute('d', 'M0-9Q1.4-1.4 9 0Q1.4 1.4 0 9Q-1.4 1.4-9 0Q-1.4-1.4 0-9Z');
+      p.setAttribute('style', `fill:${n % 2 ? '#fff3c4' : '#ffd563'};stroke:none`);
+      g.appendChild(p); return { p, a, b, s };
+  });
+  const put = k => stars.forEach(({ p, a, b, s }) => p.setAttribute('transform', `translate(${(x + a * k).toFixed(1)} ${(y + b * k).toFixed(1)}) scale(${(s * (still ? 1 : Math.sin(Math.PI * Math.min(1, .15 + k * .85)))).toFixed(2)})`));
+  if (still) { put(1); setTimeout(() => g.remove(), 900); return; }
+  let t0 = null;
+  const tick = now => {
+    if (t0 === null) t0 = now;
+    const k = Math.min(1, (now - t0) / 850);
+    put(1 - (1 - k) * (1 - k)); g.setAttribute('opacity', k > .7 ? ((1 - k) / .3).toFixed(2) : 1);
+    if (k < 1) requestAnimationFrame(tick); else g.remove();
+  };
+  put(0); requestAnimationFrame(tick);
 }
+function speak(x, y) { twinkle(x, y); }
 
 /* =========================================================
    【互動】聲音（Web Audio 即時合成，不用音檔）
@@ -1599,8 +1611,8 @@ function frame(now) {
   for (let i = smoke.length - 1; i >= 0; i--) {
     const S = smoke[i];
     S.life -= dt * .35; S.y -= dt * 36; S.x += dt * (10 + W * 30); S.r += dt * 9;
-    S.e.setAttribute("cx", f1(S.x)); S.e.setAttribute("cy", f1(S.y)); S.e.setAttribute("r", f1(S.r));
-    S.e.setAttribute("opacity", (Math.max(0, S.life) * .5).toFixed(2));
+    S.e.setAttribute("cx", f1(S.x)); S.e.setAttribute("cy", f1(S.y)); S.e.setAttribute("r", f1(S.r * Math.max(0, Math.min(1, S.life / .35))));
+    S.e.setAttribute("opacity", 1);
     if (S.life <= 0) { S.e.remove(); smoke.splice(i, 1); }
   }
 

@@ -312,7 +312,7 @@ body>.wrap>.stage{width:100%!important;max-width:100%!important;margin:0!importa
     <!-- ===== 【場景】左側：漁人小屋（rorbu）與木棧道 ===== -->
     <g id="islet" filter="url(#felt)"></g>
     <g id="houseLights" class="noHit"></g>
-    <g id="smoke" class="noHit"></g>
+    <g id="smoke" opacity=".8" filter="url(#feltS)" class="noHit"></g>
     <g id="quayActors" filter="url(#fuzz)"></g>
     <g id="moored" filter="url(#feltS)"></g>
 
@@ -734,7 +734,7 @@ function drawSky() {
     <g filter="url(#feltS)"><circle r="30" style="fill:var(--sun)"/><circle cx="-8" cy="-9" r="12" style="fill:var(--sun-hi)" opacity=".7"/></g>`);
   // 月亮：羊毛彎月
   frag($('moon'), `<circle r="70" fill="url(#moonGlow)"/>
-    <g filter="url(#feltS)"><path d="M10 -26A26 26 0 1 0 10 26A20 24 0 1 1 10 -26Z" style="fill:var(--moon)"/></g>`);
+    <g filter="url(#feltS)"><path d="M10 -26A26 26 0 0 0 10 26A11 26 0 0 1 10 -26Z" style="fill:var(--moon)"/></g>`);
   // 雲：一團團羊毛
   [[160, 70, 150], [520, 46, 110], [860, 96, 170], [1240, 58, 130], [1480, 110, 120]].forEach(([x, y, w], i) => {
     const g = el('g', { class: 'clickable', 'data-cloud': i }, $('clouds'));
@@ -1464,11 +1464,35 @@ function drawCormorants() {
 /* ---------------- ③ 角色：煙、對話泡泡、閃光、漣漪 ---------------- */
 const puffs = [];
 function puff(x, y, big) {
-  const c = el('circle', { cx: 0, cy: 0, r: big ? 7 : 5, class: 'f-cloud', filter: 'url(#feltS)' }, $('smoke'));
-  puffs.push({ el: c, x, y, t: 0, life: rand(4, 6), dx: rand(6, 12) });
+  const c = el('circle', { cx: 0, cy: 0, r: big ? 7 : 5, class: 'f-cloud' }, $('smoke'));
+  puffs.push({ el: c, x, y, t: 0, life: rand(2.6, 3.6), dx: rand(6, 12) });
 }
 const bubbles = [];
+// 點擊的回應：幾顆小星光往外散開（不冒說明文字，只有忙碌提醒才用文字）
+function twinkle(x, y) {
+  x = Math.max(24, Math.min(1576, x)); y = Math.max(34, Math.min(570, y));
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  g.setAttribute('pointer-events', 'none'); $('fx').appendChild(g);
+  const stars = [[-26, -8, .7], [-13, -25, 1], [7, -31, .75], [22, -15, 1.05], [29, 5, .6]].map(([a, b, s], n) => {
+      const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      p.setAttribute('d', 'M0-9Q1.4-1.4 9 0Q1.4 1.4 0 9Q-1.4 1.4-9 0Q-1.4-1.4 0-9Z');
+      p.setAttribute('style', `fill:${n % 2 ? '#fff3c4' : '#ffd563'};stroke:none`);
+      g.appendChild(p); return { p, a, b, s };
+  });
+  const put = k => stars.forEach(({ p, a, b, s }) => p.setAttribute('transform', `translate(${(x + a * k).toFixed(1)} ${(y + b * k).toFixed(1)}) scale(${(s * (still ? 1 : Math.sin(Math.PI * Math.min(1, .15 + k * .85)))).toFixed(2)})`));
+  if (still) { put(1); setTimeout(() => g.remove(), 900); return; }
+  let t0 = null;
+  const tick = now => {
+    if (t0 === null) t0 = now;
+    const k = Math.min(1, (now - t0) / 850);
+    put(1 - (1 - k) * (1 - k)); g.setAttribute('opacity', k > .7 ? ((1 - k) / .3).toFixed(2) : 1);
+    if (k < 1) requestAnimationFrame(tick); else g.remove();
+  };
+  put(0); requestAnimationFrame(tick);
+}
 function say(x, y, text, dur = 1.6) {
+  if (!/今天不飛|明天再滑/.test(text)) { twinkle(x, y); return; }
   const g = el('g', { class: 'say' }, $('fx'));
   const w = Math.max(48, text.length * 15 + 22);
   x = clamp(x, w / 2 + 6, 1600 - w / 2 - 6); y = clamp(y, 26, 560);
@@ -1732,13 +1756,12 @@ function step(dt) {
     r.el.setAttribute('transform', `translate(0,${r.py}) skewX(${a.toFixed(2)}) translate(0,${-r.py})`);
   });
   // 煙囪的煙
-  if (mv && Math.random() < dt * 1.5) { const h = pick(houses); if (h.on || Math.random() < .3) puff(h.chim[0], h.chim[1] - 18); }
+  if (mv) houses.forEach(h => { if (h.on && Math.random() < dt * 2.4) puff(h.chim[0], h.chim[1] - 18); });
   for (let i = puffs.length - 1; i >= 0; i--) {
     const p = puffs[i]; p.t += dt;
     const k = p.t / p.life;
-    p.el.setAttribute('transform', `translate(${f1(p.x + p.dx * p.t * wind)},${f1(p.y - p.t * 14)}) scale(${f1(1 + k * 2.2)})`);
-    p.el.setAttribute('opacity', f1((1 - k) * .75));
-    if (k >= 1) { p.el.remove(); puffs.splice(i, 1); }
+    p.el.setAttribute('transform', `translate(${f1(p.x + p.dx * p.t * wind)},${f1(p.y - p.t * 14)}) scale(${f1((.8 + k * 1.6) * (k => k < .72 ? 1 : Math.max(0, (1 - k) / .28))(k))})`);
+        if (k >= 1) { p.el.remove(); puffs.splice(i, 1); }
   }
   updateWalkers(dt * mv);
   updateFishers(dt * mv);
@@ -2096,8 +2119,8 @@ function bindAll() {
   onAct($('laundry'), () => { pennantKick = 1.5; sfx('wind'); say(272, DECK_Y - 90, '衣服快被吹走了！', 1.6); });
   onAct($('mtnWrap'), () => { launchEagle('soar'); say(1006, 40, '崖上的海鵰醒了', 1.6); });
   onAct($('eagleG'), () => { sfx('eagle'); });
-  onAct($('sun'), () => setTime(22));
-  onAct($('moon'), () => setTime(10.5));
+  onAct($('sun'), () => setTime(23.5));
+  onAct($('moon'), () => setTime(13.5));
   $('clouds').querySelectorAll('[data-cloud]').forEach(g => onAct(g, () => { clouds[+g.dataset.cloud].puff = 1; sfx('squish'); }));
   photogs.forEach(p => onAct(p.g, () => {}));
   $('skyHit').addEventListener('click', e => act(() => {
@@ -2125,8 +2148,8 @@ function bindAll() {
     if (!soundOn) { stopAll(); rainSound(false); } else rainSound(WX.list[WX.idx][0] === 'rain');
     $('btnSound').setAttribute('aria-pressed', String(soundOn)); $('btnSound').textContent = soundOn ? '🔊 聲音：開' : '🔇 聲音：關';
   });
-  $('btnDay').addEventListener('click', () => setTime(10.5));
-  $('btnNight').addEventListener('click', () => setTime(22));
+  $('btnDay').addEventListener('click', () => setTime(13.5));
+  $('btnNight').addEventListener('click', () => setTime(23.5));
   $('btnAuto').addEventListener('click', () => { T.auto = !T.auto; $('btnAuto').setAttribute('aria-pressed', String(T.auto)); });
   const tr = $('timeRange');
   tr.addEventListener('input', () => { if (show.on) return; T.dragging = true; T.t = tr.value / 1000; applyTime(true); updateWeather(0); });

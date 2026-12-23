@@ -42,7 +42,8 @@
   --day-shade:#e2d6bd;  --night-shade:#0f1429; /* 騎樓內陰影 */
 
   /* 點綴色（線稿中少量使用） */
-  --lantern:#d1452f;   /* 紅燈籠 */
+  --lantern:#d1452f;   /* 紅色點綴（冰品櫻桃、理髮燈） */
+  --shade:#2f8f86;     /* 搪瓷燈罩 */
   --glow:#ffcf6b;      /* 窗光、燈光 */
   --sun:#f3b443;
   --moon:#f5edc9;
@@ -119,7 +120,7 @@ h1{margin:0;font:700 26px/1.2 var(--font-sign);letter-spacing:.06em;text-wrap:ba
         <stop offset="1" style="stop-color:var(--glow);stop-opacity:0"/>
       </radialGradient>
       <radialGradient id="redGlow">
-        <stop offset="0" style="stop-color:var(--lantern);stop-opacity:.55"/>
+        <stop offset="0" style="stop-color:var(--glow);stop-opacity:.6"/>
         <stop offset=".45" style="stop-color:var(--glow);stop-opacity:.25"/>
         <stop offset="1" style="stop-color:var(--glow);stop-opacity:0"/>
       </radialGradient>
@@ -252,7 +253,7 @@ h1{margin:0;font:700 26px/1.2 var(--font-sign);letter-spacing:.06em;text-wrap:ba
       <span class="clock" id="clock">10:05</span>
     </label>
   </div>
-  <p class="hint">可以點：紅燈籠（點亮／熄滅）、二樓窗戶（拉開／拉上窗簾）、電線上的麻雀（飛走）、機車（按喇叭加速）、貓咪、豆花攤。滑鼠移動時遠景會跟著微微視差。</p>
+  <p class="hint">可以點：騎樓的吊燈（點亮／熄滅）、二樓窗戶（拉開／拉上窗簾）、電線上的麻雀（飛走）、機車（按喇叭加速）、貓咪、豆花攤。滑鼠移動時遠景會跟著微微視差。</p>
 </main>
 
 <script>
@@ -485,19 +486,17 @@ function drawHouse(h, hi) {
   // 店內光
   shopGlows.push(g.querySelector('.shopglow'));
 
-  // 紅燈籠（可點）
+  // 搪瓷燈罩吊燈（可點）
   const lx = w > 190 ? [x + w * .3, x + w * .7] : [x + w * .32, x + w * .68];
   lx.forEach((px, i) => {
-    const lg = frag(g, `<g class="clickable lantern" tabindex="0" role="button" aria-label="${h.name}紅燈籠" transform="translate(${px} ${BEAM + 6})">
+    const lg = frag(g, `<g class="clickable lantern" tabindex="0" role="button" aria-label="${h.name}吊燈" transform="translate(${px} ${BEAM + 6})">
       <circle class="lglow" cx="0" cy="28" r="34" fill="url(#redGlow)" opacity="0"/>
       <g class="lbody">
         <path class="ink" d="M0 0 V10"/>
-        <rect x="-6" y="10" width="12" height="4" class="paper ink"/>
-        <ellipse class="lfill" cx="0" cy="28" rx="11" ry="14" style="fill:var(--lantern)"/>
-        <ellipse cx="0" cy="28" rx="11" ry="14" class="ink"/>
-        <path class="thin" d="M-5 15 C-9 22 -9 34 -5 41 M5 15 C9 22 9 34 5 41 M0 14 V42"/>
-        <rect x="-6" y="41" width="12" height="4" class="paper ink"/>
-        <path class="thin" d="M0 45 V54 M-2 48 V54 M2 48 V54"/>
+        <path class="ink" d="M0 8 V17"/>
+        <circle class="lfill ink" cx="0" cy="33" r="5.5" style="fill:var(--glow)"/>
+        <path class="ink" d="M-4 17 H4 V21 C11 22 16 26 17 32 H-17 C-16 26 -11 22 -4 21 Z" style="fill:var(--shade)"/>
+        <path class="thin" d="M-11 28 C-9 25 -6 24 -3 24"/>
       </g>
       <rect x="-14" y="0" width="28" height="56" fill="transparent"/>
     </g>`);
@@ -941,14 +940,30 @@ function start() {
 
 /* ---------------- ⑤ 互動 ---------------- */
 const bubbles = [];
-function bubble(x, y, text) {
-  const g = el('g', { class: 'bubble' }, $('bubbles'));
-  const w = text.length * 15 + 22;
-  g.innerHTML = `<rect x="${-w / 2}" y="-16" width="${w}" height="30" rx="14"/><path d="M-6 13 L0 22 L6 13" style="fill:var(--paper);stroke:var(--ink);stroke-width:1.6"/><path d="M-5 12 h10" style="stroke:var(--paper);stroke-width:3"/><text x="0" y="-1">${text}</text>`;
-  const b = { g, x, y, life: 1.8 };
-  bubbles.push(b);
-  if (reduced) { step(0); setTimeout(() => { b.life = 0; g.remove(); }, 1800); }
+// 點擊的回應：幾顆小星光往外散開（不冒說明文字，只有忙碌提醒才用文字）
+function twinkle(x, y) {
+  x = Math.max(24, Math.min(1576, x)); y = Math.max(34, Math.min(570, y));
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  g.setAttribute('pointer-events', 'none'); $('bubbles').appendChild(g);
+  const stars = [[-26, -8, .7], [-13, -25, 1], [7, -31, .75], [22, -15, 1.05], [29, 5, .6]].map(([a, b, s], n) => {
+      const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      p.setAttribute('d', 'M0-9Q1.4-1.4 9 0Q1.4 1.4 0 9Q-1.4 1.4-9 0Q-1.4-1.4 0-9Z');
+      p.setAttribute('style', `fill:${n % 2 ? '#fff3c4' : '#ffd563'};stroke:var(--ink);stroke-width:1.4;stroke-linejoin:round`);
+      g.appendChild(p); return { p, a, b, s };
+  });
+  const put = k => stars.forEach(({ p, a, b, s }) => p.setAttribute('transform', `translate(${(x + a * k).toFixed(1)} ${(y + b * k).toFixed(1)}) scale(${(s * (still ? 1 : Math.sin(Math.PI * Math.min(1, .15 + k * .85)))).toFixed(2)})`));
+  if (still) { put(1); setTimeout(() => g.remove(), 900); return; }
+  let t0 = null;
+  const tick = now => {
+    if (t0 === null) t0 = now;
+    const k = Math.min(1, (now - t0) / 850);
+    put(1 - (1 - k) * (1 - k)); g.setAttribute('opacity', k > .7 ? ((1 - k) / .3).toFixed(2) : 1);
+    if (k < 1) requestAnimationFrame(tick); else g.remove();
+  };
+  put(0); requestAnimationFrame(tick);
 }
+function bubble(x, y) { twinkle(x, y); }
 // 讓 SVG 上的可點元素也能用鍵盤 Enter／空白鍵觸發
 function bindAct(node, fn) {
   node.addEventListener('click', e => { e.stopPropagation(); fn(e); if (reduced) step(0); });
@@ -958,7 +973,7 @@ function bindAct(node, fn) {
 // 燈籠：點亮／熄滅＋晃動
 lanterns.forEach(l => bindAct(l.g, () => {
   l.lit = !l.lit; l.vel += 14;
-  l.fill.style.fill = l.lit ? 'var(--lantern)' : 'var(--paper)';
+  l.fill.style.fill = l.lit ? 'var(--glow)' : 'var(--paper)';
 }));
 // 窗戶：拉開／拉上窗簾
 windows.forEach(w => bindAct(w.g, () => {

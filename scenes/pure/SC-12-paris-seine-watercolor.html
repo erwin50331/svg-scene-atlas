@@ -474,7 +474,7 @@ body>.wrap>.stage{width:100%!important;max-width:100%!important;margin:0!importa
     <g id="row2"></g>
     <!-- 【動畫】落葉、煙、特效、對話框 -->
     <g id="leaves"></g>
-    <g id="puffs"></g>
+    <g id="puffs" opacity=".55"></g>
     <g id="fx"></g>
     <g id="bubbles"></g>
   </svg>
@@ -513,7 +513,7 @@ body>.wrap>.stage{width:100%!important;max-width:100%!important;margin:0!importa
     <li><b>點鐵塔</b>整座塔閃起白色燈光秀（平台上站著遊客，塔腳和中央的電梯一直上上下下）；夜裡每兩小時也會自動閃燈，塔頂探照燈一直在轉</li>
     <li><b>點凱旋門</b>拱門下垂掛起大國旗，頂樓觀景台的遊客揮手</li>
     <li><b>點街頭畫家</b>畫布上多畫一筆，畫完會簽名，再點就換一張</li>
-    <li><b>點行人</b>說句話；牽紅氣球的小孩會不小心放手，觀光客會拍照</li>
+    <li><b>點行人</b>跟你打招呼；牽紅氣球的小孩會不小心放手，觀光客會拍照</li>
     <li><b>點遊船、鴿子、可麗餅車、咖啡座、繫留氣球</b>各有反應；點路燈、公寓窗戶開關燈</li>
     <li><b>滑鼠移動</b>改變風向：落葉、旗子、煙、雲、繫留氣球和梧桐一起被吹動</li>
     <li><b>點河面</b>泛起漣漪</li>
@@ -1731,17 +1731,30 @@ function svgPoint(cx, cy) {
   const pt = svg.createSVGPoint(); pt.x = cx; pt.y = cy;
   return pt.matrixTransform(svg.getScreenCTM().inverse());
 }
-function bubble(x, y, text) {
-  // 外層 g 只負責定位；淡入淡出動畫（CSS transform）放在內層，避免蓋掉 translate
-  const g = el("g", { transform: `translate(${x.toFixed(0)},${y.toFixed(0)})` }, $("bubbles"));
-  const inner = el("g", { class: "bubble" }, g);
-  const w = [...text].reduce((s, c) => s + (c.charCodeAt(0) > 255 ? 17 : 9.5), 0) + 22;
-  el("rect", { x: -w / 2, y: -30, width: w, height: 30, rx: 14, fill: "#fbf7ee", stroke: "#5e5866", "stroke-width": 1.4, opacity: .96 }, inner);
-  el("path", { d: "M-6,-1 L0,9 L5,-1 Z", fill: "#fbf7ee", stroke: "#5e5866", "stroke-width": 1.4 }, inner);
-  el("rect", { x: -7, y: -3, width: 13, height: 4, fill: "#fbf7ee" }, inner);
-  el("text", { x: 0, y: -9, "text-anchor": "middle" }, inner).textContent = text;
-  setTimeout(() => g.remove(), 1900);
+// 點擊的回應：幾顆小星光往外散開（不冒說明文字，只有忙碌提醒才用文字）
+function twinkle(x, y) {
+  x = Math.max(24, Math.min(1576, x)); y = Math.max(34, Math.min(570, y));
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  g.setAttribute('pointer-events', 'none'); $('bubbles').appendChild(g);
+  const stars = [[-26, -8, .7], [-13, -25, 1], [7, -31, .75], [22, -15, 1.05], [29, 5, .6]].map(([a, b, s], n) => {
+      const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      p.setAttribute('d', 'M0-9Q1.4-1.4 9 0Q1.4 1.4 0 9Q-1.4 1.4-9 0Q-1.4-1.4 0-9Z');
+      p.setAttribute('style', `fill:${n % 2 ? '#fff3c4' : '#ffd563'};stroke:none`);
+      g.appendChild(p); return { p, a, b, s };
+  });
+  const put = k => stars.forEach(({ p, a, b, s }) => p.setAttribute('transform', `translate(${(x + a * k).toFixed(1)} ${(y + b * k).toFixed(1)}) scale(${(s * (still ? 1 : Math.sin(Math.PI * Math.min(1, .15 + k * .85)))).toFixed(2)})`));
+  if (still) { put(1); setTimeout(() => g.remove(), 900); return; }
+  let t0 = null;
+  const tick = now => {
+    if (t0 === null) t0 = now;
+    const k = Math.min(1, (now - t0) / 850);
+    put(1 - (1 - k) * (1 - k)); g.setAttribute('opacity', k > .7 ? ((1 - k) / .3).toFixed(2) : 1);
+    if (k < 1) requestAnimationFrame(tick); else g.remove();
+  };
+  put(0); requestAnimationFrame(tick);
 }
+function bubble(x, y) { twinkle(x, y); }
 let bloomN = 0;
 function bloom(x, y) {
   // 水彩滴：一大一小兩圈，顏色在邊緣積聚（gBloom 漸層），慢慢擴散後淡掉
@@ -1763,7 +1776,7 @@ function flash(x, y) {
   if (reduced) setTimeout(() => e.remove(), 300);
 }
 function puff(x, y, big) {
-  if (reduced || puffs.length > 60) return;
+  if (reduced || puffs.length > 130) return;
   const e = el("circle", { cx: x, cy: y, r: big ? 3 : 2, class: "f-smoke", opacity: .55 }, $("puffs"));
   puffs.push({ e, x, y, vx: rand(-3, 3), vy: rand(-16, -10), t: 0, life: rand(2.2, 3.4), r: big ? 3 : 2 });
 }
@@ -2024,15 +2037,15 @@ function frame(now) {
     });
 
     // 煙：駁船煙囪、可麗餅鐵板、屋頂煙囪
-    if (Math.random() < dt * 2.2) puff(741, 410, false);
-    if (Math.random() < dt * 3.5) puff(1124 + rand(-6, 6), 546, true);
-    roofChimneys.forEach(c => { if (Math.random() < dt * .8) puff(c.x, c.y, false); });
+    if (Math.random() < dt * 4) puff(741, 410, false);
+    if (Math.random() < dt * 6) puff(1124 + rand(-6, 6), 546, true);
+    roofChimneys.forEach(c => { if (Math.random() < dt * 3) puff(c.x, c.y, false); });
     for (let i = puffs.length - 1; i >= 0; i--) {
       const p = puffs[i]; p.t += dt;
       p.x += (p.vx + wind * 16) * dt; p.y += p.vy * dt;
       const k = p.t / p.life;
       p.e.setAttribute("cx", f1(p.x)); p.e.setAttribute("cy", f1(p.y));
-      p.e.setAttribute("r", f1(p.r + k * 8)); p.e.setAttribute("opacity", (.5 * (1 - k)).toFixed(2));
+      p.e.setAttribute("r", f1((p.r + k * 8) * (k => k < .72 ? 1 : Math.max(0, (1 - k) / .28))(k))); p.e.setAttribute("opacity", 1);
       if (k >= 1) { p.e.remove(); puffs.splice(i, 1); }
     }
 

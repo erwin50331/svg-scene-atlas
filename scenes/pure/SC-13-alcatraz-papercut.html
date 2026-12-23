@@ -207,7 +207,9 @@ body>.wrap>.stage{width:100%!important;max-width:100%!important;margin:0!importa
       </linearGradient>
       <linearGradient id="beamGrad" x1="0" y1="0" x2="1" y2="0">
         <stop offset="0" style="stop-color:var(--beam);stop-opacity:.85"/>
-        <stop offset="1" style="stop-color:var(--beam);stop-opacity:0"/>
+        <stop offset=".35" style="stop-color:var(--beam);stop-opacity:.4"/>
+        <stop offset=".7" style="stop-color:var(--beam);stop-opacity:.1"/>
+        <stop offset=".96" style="stop-color:var(--beam);stop-opacity:0"/>
       </linearGradient>
       <linearGradient id="coneGrad" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" style="stop-color:var(--lamp);stop-opacity:.5"/>
@@ -1310,22 +1312,30 @@ function hornRings(x, y) {
     horns.push({ e: c, life: 1 + i * .35, x, y });
   }
 }
-function bubble(x, y, text) {
-  // 外層 g 只負責定位（transform 屬性）；內層 g 負責淡入淡出的 CSS 動畫，
-  // 兩者分開，CSS 動畫的 transform 才不會蓋掉定位，泡泡不會跑出畫面。
-  const w = text.length * 22 + 26;
-  x = Math.max(w / 2 + 8, Math.min(1600 - w / 2 - 8, x));   // 左右夾在畫面內
-  y = Math.max(56, Math.min(590, y));                         // 上下夾在畫面內
-  const g = el("g", { class: "bubble", transform: `translate(${x.toFixed(1)},${y.toFixed(1)})` }, $("bubbles"));
-  const inner = el("g", {}, g);
-  el("rect", { x: -w / 2, y: -46, width: w, height: 36, rx: 18, class: "f-hull", filter: "url(#cutSoft)" }, inner);
-  el("path", { d: "M-6,-11 L0,0 L8,-11 Z", class: "f-hull" }, inner);
-  const tx = el("text", { x: 0, y: -21, "text-anchor": "middle" }, inner); tx.textContent = text;
-  const dur = reduced ? 1600 : 1900;
-  const dy = reduced ? 0 : 1;   // 減少動態時只淡入淡出、不上下飄
-  inner.animate([{ opacity: 0, transform: `translateY(${8 * dy}px)` }, { opacity: 1, transform: "translateY(0px)", offset: .15 }, { opacity: 1, transform: "translateY(0px)", offset: .8 }, { opacity: 0, transform: `translateY(${-10 * dy}px)` }], { duration: dur, fill: "forwards" });
-  setTimeout(() => g.remove(), dur);
+// 點擊的回應：幾顆小星光往外散開（不冒說明文字，只有忙碌提醒才用文字）
+function twinkle(x, y) {
+  x = Math.max(24, Math.min(1576, x)); y = Math.max(34, Math.min(570, y));
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  g.setAttribute('pointer-events', 'none'); $('bubbles').appendChild(g);
+  const stars = [[-26, -8, .7], [-13, -25, 1], [7, -31, .75], [22, -15, 1.05], [29, 5, .6]].map(([a, b, s], n) => {
+      const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      p.setAttribute('d', 'M0-9Q1.4-1.4 9 0Q1.4 1.4 0 9Q-1.4 1.4-9 0Q-1.4-1.4 0-9Z');
+      p.setAttribute('style', `fill:${n % 2 ? '#fff3c4' : '#ffd563'};stroke:none`);
+      g.appendChild(p); return { p, a, b, s };
+  });
+  const put = k => stars.forEach(({ p, a, b, s }) => p.setAttribute('transform', `translate(${(x + a * k).toFixed(1)} ${(y + b * k).toFixed(1)}) scale(${(s * (still ? 1 : Math.sin(Math.PI * Math.min(1, .15 + k * .85)))).toFixed(2)})`));
+  if (still) { put(1); setTimeout(() => g.remove(), 900); return; }
+  let t0 = null;
+  const tick = now => {
+    if (t0 === null) t0 = now;
+    const k = Math.min(1, (now - t0) / 850);
+    put(1 - (1 - k) * (1 - k)); g.setAttribute('opacity', k > .7 ? ((1 - k) / .3).toFixed(2) : 1);
+    if (k < 1) requestAnimationFrame(tick); else g.remove();
+  };
+  put(0); requestAnimationFrame(tick);
 }
+function bubble(x, y) { twinkle(x, y); }
 
 
 /* =========================================================

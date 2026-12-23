@@ -303,6 +303,11 @@ body>.wrap>.stage{width:100%!important;max-width:100%!important;margin:0!importa
         <polygon points="0,380 330,362 880,346 905,400 990,378 1600,414 1600,600 0,600"/>
       </clipPath>
       <clipPath id="clipBelowHull"><rect x="60" y="533" width="800" height="70"/></clipPath>
+      <!-- 船底下的海水：四周淡掉，不會在夜裡看到方塊邊 -->
+      <linearGradient id="foreFadeX"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".08" stop-color="#fff"/><stop offset=".94" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+      <linearGradient id="foreFadeY" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".3" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+      <mask id="foreMask" maskUnits="userSpaceOnUse" x="60" y="524" width="800" height="76"><rect x="60" y="524" width="800" height="76" fill="url(#foreFadeX)"/></mask>
+      <mask id="hullReflMask" maskUnits="userSpaceOnUse" x="60" y="530" width="800" height="70"><rect x="60" y="530" width="800" height="70" fill="url(#foreFadeY)"/></mask>
     </defs>
 
     <!-- =====================================================
@@ -474,13 +479,13 @@ body>.wrap>.stage{width:100%!important;max-width:100%!important;margin:0!importa
     <!-- 船身下緣被近海浪蓋住、倒影 -->
     <!-- #boatFx 跟著船移動、轉向（不隨船上下起伏） -->
     <g id="boatFx">
-      <path id="foreWater" fill="url(#gSea)" d=""/>
-      <g clip-path="url(#clipBelowHull)" opacity=".2">
+      <g mask="url(#foreMask)"><path id="foreWater" fill="url(#gSea)" d=""/></g>
+      <g clip-path="url(#clipBelowHull)" mask="url(#hullReflMask)" opacity=".26">
         <use href="#hullShape" transform="translate(0,1066) scale(1,-1)"/>
       </g>
       <g id="bowSpray"></g>
     </g>
-    <g id="smoke"></g>
+    <g id="smoke" opacity=".6"></g>
 
     <!-- 【角色】海鷗、飛行中的蝦餅、水花 -->
     <g id="gulls"></g>
@@ -513,7 +518,7 @@ body>.wrap>.stage{width:100%!important;max-width:100%!important;margin:0!importa
     <li><b>滑鼠移動</b>海鷗群跟著游標飛，風向也跟著改變（旗、煙、雲、晾衣）</li>
     <li><b>撒一把蝦餅</b>一次丟出一大把，看海鷗搶食</li>
     <li><b>點駕駛艙或煙囪</b>鳴笛，海鷗嚇得散開再飛回來</li>
-    <li><b>點乘客</b>說句話並丟一片；舉著蝦餅的那位會被海鷗搶走</li>
+    <li><b>點乘客</b>丟一片蝦餅；舉著蝦餅的那位會被海鷗搶走</li>
     <li><b>點舟屋窗戶</b>開燈或關燈；點屋簷上的貓、漁船、獨木舟有小反應</li>
     <li><b>移動遊覽船</b>按住「◀ 船往左／船往右 ▶」、按鍵盤 ← →，或直接拖曳船身；往反方向開時船會先掉頭</li>
     <li><b>夜裡</b>海鷗停在木樁、屋脊和欄杆上睡覺，丟下的蝦餅會激起藍色夜光蟲</li>
@@ -716,6 +721,7 @@ const sandY = x => 352 - (x - 360) * 16 / 650;    // 沙洲中線（左低右高
   // 樹叢
   for (let i = 0; i < 90; i++) {
     const x = 920 + R() * 700, y = 240 + R() * 120;
+    if (x < 1130 && y < 404 - Math.sqrt((x - 890) / 240) * 158 + 12) continue;   // 山脊線以外不種樹
     el("ellipse", { cx: x, cy: y, rx: 10 + R() * 14, ry: 7 + R() * 8, class: R() < .45 ? "f-forest-dk" : "f-forest", opacity: .8 }, g);
   }
   // 舟屋後方的沿岸小路
@@ -1111,7 +1117,31 @@ function elPoint(e) {
   const p = svg.createSVGPoint(); p.x = +e.getAttribute("cx"); p.y = +e.getAttribute("cy");
   return p.matrixTransform(m);
 }
+// 點擊的回應：幾顆小星光往外散開（不冒說明文字，只有忙碌提醒才用文字）
+function twinkle(x, y) {
+  x = Math.max(24, Math.min(1576, x)); y = Math.max(34, Math.min(570, y));
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  g.setAttribute('pointer-events', 'none'); $('bubbles').appendChild(g);
+  const stars = [[-26, -8, .7], [-13, -25, 1], [7, -31, .75], [22, -15, 1.05], [29, 5, .6]].map(([a, b, s], n) => {
+      const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      p.setAttribute('d', 'M0-9Q1.4-1.4 9 0Q1.4 1.4 0 9Q-1.4 1.4-9 0Q-1.4-1.4 0-9Z');
+      p.setAttribute('style', `fill:${n % 2 ? '#fff3c4' : '#ffd563'};stroke:none`);
+      g.appendChild(p); return { p, a, b, s };
+  });
+  const put = k => stars.forEach(({ p, a, b, s }) => p.setAttribute('transform', `translate(${(x + a * k).toFixed(1)} ${(y + b * k).toFixed(1)}) scale(${(s * (still ? 1 : Math.sin(Math.PI * Math.min(1, .15 + k * .85)))).toFixed(2)})`));
+  if (still) { put(1); setTimeout(() => g.remove(), 900); return; }
+  let t0 = null;
+  const tick = now => {
+    if (t0 === null) t0 = now;
+    const k = Math.min(1, (now - t0) / 850);
+    put(1 - (1 - k) * (1 - k)); g.setAttribute('opacity', k > .7 ? ((1 - k) / .3).toFixed(2) : 1);
+    if (k < 1) requestAnimationFrame(tick); else g.remove();
+  };
+  put(0); requestAnimationFrame(tick);
+}
 function bubble(x, y, text) {
+  if (!/都睡了/.test(text)) { twinkle(x, y); return; }
   const w = text.length * 17 + 22;
   x = clamp(x, w / 2 + 14, 1586 - w / 2); y = clamp(y, 44, 590);   // 不要超出畫面
   const g = el("g", { class: "bubble", transform: `translate(${x.toFixed(0)},${y.toFixed(0)})` }, $("bubbles"));
@@ -1335,8 +1365,8 @@ function frame(now) {
     const p = puffs[i]; p.t += dt / p.life;
     p.x += (22 * faceS + wind * 26) * dt; p.y -= 20 * dt; p.r += 9 * dt;
     if (p.t >= 1) { p.e.remove(); puffs.splice(i, 1); continue; }
-    p.e.setAttribute("cx", p.x.toFixed(1)); p.e.setAttribute("cy", (p.y + bob).toFixed(1)); p.e.setAttribute("r", p.r.toFixed(1));
-    p.e.setAttribute("opacity", ((1 - p.t) * .6).toFixed(2));
+    p.e.setAttribute("cx", p.x.toFixed(1)); p.e.setAttribute("cy", (p.y + bob).toFixed(1)); p.e.setAttribute("r", (p.r * (k => k < .72 ? 1 : Math.max(0, (1 - k) / .28))(p.t)).toFixed(1));
+    p.e.setAttribute("opacity", 1);
   }
   // 航跡
   for (let i = wakes.length - 1; i >= 0; i--) {
