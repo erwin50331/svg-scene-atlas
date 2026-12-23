@@ -138,7 +138,7 @@ body.kbd #scene [tabindex]:focus{outline:2px dashed var(--ui-accent);outline-off
       <g id="stars" opacity="0"></g><g id="sunG"><circle r="22" style="fill:var(--sun)"/></g><g id="moonG" opacity="0"><circle r="12" style="fill:var(--moon)"/></g>
       <g id="clouds"></g><g id="outside"></g><g id="rainG" opacity="0" style="stroke:var(--rainc)" stroke-width="1.2"></g><rect id="boltFx" x="-40" y="120" width="1700" height="170" style="fill:var(--bolt)" opacity="0"/></g></g>
     <!-- ===================== 第 2 層：屋頂（索網天花、燈帶）、玻璃帷幕的窗框、計時看板 ===================== -->
-    <g id="parRoof"><g id="roof"></g><g id="board"></g></g>
+    <g id="parRoof"><g id="roof"></g></g>
     <!-- ===================== 第 3 層（跟著鏡頭橫移）：看台與觀眾 ===================== -->
     <g id="standsW" style="will-change:transform"><g id="stands"></g></g>
     <g id="fansW"><g id="fans"></g></g>
@@ -147,6 +147,8 @@ body.kbd #scene [tabindex]:focus{outline:2px dashed var(--ui-accent);outline-off
     <!-- ===================== 第 5 層（橫移得最快）：最靠近我們的攝影機、工程師的桌子 ===================== -->
     <g id="nearW"><g id="near"></g></g>
     <g id="spots" pointer-events="none" opacity="0"></g>
+    <!-- 看板掛在燈光前面，光束不會蓋住數字 -->
+    <g id="parBoard"><g id="board"></g></g>
     <rect id="nightDim" width="1600" height="600" style="fill:var(--nightC)" opacity="0" pointer-events="none"/>
     <rect width="1600" height="600" fill="url(#paperP)" opacity=".5" pointer-events="none"/>
     <g id="sparks" pointer-events="none"></g>
@@ -439,7 +441,7 @@ body.kbd #scene [tabindex]:focus{outline:2px dashed var(--ui-accent);outline-off
 const SEED0 = 154, START_H = 15.5, SHOW_DUR = 19.6;
 const WX = ['晴朗', '多雲', '雷陣雨'];
 const STEPS = [5.8, 12, 18.6, 21.5];            // 「時段」鈕輪播：清晨 → 白天 → 黃昏 → 夜晚
-const NIGHT_MIX = .95, CINE_X = 800, CINE_Y = 420;
+const NIGHT_MIX = .7, CINE_X = 800, CINE_Y = 420;
 const BUSY_TEXT = '百米決賽進行中，等一下喔！';
 const AMB = { hall: [380, .5, 'lowpass'], crowd: [1100, .6, 'bandpass'], rain: [3000, .4, 'lowpass'] };
 /* ---- 觸發時的氛圍（四周輕微暗角＋中央微亮，不用黑邊）：k = 0~1 ---- */
@@ -857,7 +859,7 @@ function sceneFrame(dt, ts, slow) {
   if (!show.on && !pendReset) cam.tx = 0;
   cam.x += (cam.tx - cam.x) * Math.min(1, dt * (show.on ? 5 : 1.1)); if (pendReset && cam.x < 700) resetBots();
   const sh = camShake > 0 ? (camShake -= dt, (Math.random() - .5) * 5) : 0, cx = cam.x;
-  setA($('parOut'), 'transform', `translate(${f1(-cx * .02 + pxS * 4)} -24)`); setA($('parRoof'), 'transform', `translate(${f1(-cx * .03 - pxS * 3)} -24)`);
+  setA($('parOut'), 'transform', `translate(${f1(-cx * .02 + pxS * 4)} -24)`); ['parRoof', 'parBoard'].forEach(id => setA($(id), 'transform', `translate(${f1(-cx * .03 - pxS * 3)} -24)`));
   const stT = `translate(${f1(-cx * .86 - pxS * 8 + sh * .5)} -70)`; setA($('standsW'), 'transform', stT); setA($('fansW'), 'transform', stT);
   setA($('worldW'), 'transform', `translate(${f1(-cx - pxS * 14 + sh)} 0)`); setA($('nearW'), 'transform', `translate(${f1(-cx * 1.5 - pxS * 30)} ${f1(-pyS * 4)})`);
   // —— 窗外：雲、雷陣雨（下雨時偶爾閃電） ——
@@ -893,7 +895,7 @@ function sceneFrame(dt, ts, slow) {
   fans.forEach((p, i) => { if (p.x < vx0 || p.x > vx1) return; const wv = waveX >= 0 ? Math.max(0, 1 - Math.abs(p.x - waveX) / 160) : 0, k = Math.max(cheerK, wv);
     setA(p.g, 'transform', `translate(${f1(p.x)} ${f1(p.y - k * Math.abs(Math.sin(ts * 6 + i)) * 5)})`); setA(p.arm, 'transform', `rotate(${f1(-k * (150 + Math.sin(ts * 8 + i) * 20) - (p.armG ? 20 + Math.sin(ts * 3 + i) * 10 : 0))} 0 ${f1(-p.h * .76)})`); });
   // —— 白霧 ——
-  for (let i = puffs.length - 1; i >= 0; i--) { const p = puffs[i]; p.t += dt; const k = p.t / p.life; p.x += p.vx * dt; p.y += p.vy * dt; p.c.setAttribute('cx', f1(p.x)); p.c.setAttribute('cy', f1(p.y)); p.c.setAttribute('r', f1(p.r * (1 + k * 2))); p.c.setAttribute('opacity', Math.max(0, .9 * (1 - k)).toFixed(2)); if (k >= 1) { p.c.remove(); puffs.splice(i, 1); } }
+  for (let i = puffs.length - 1; i >= 0; i--) { const p = puffs[i]; p.t += dt; const k = Math.min(1, p.t / Math.max(.01, p.life)); p.x += p.vx * dt; p.y += p.vy * dt; p.c.setAttribute('cx', f1(p.x)); p.c.setAttribute('cy', f1(p.y)); p.c.setAttribute('r', f1(p.r * (1 + k * 2))); p.c.setAttribute('opacity', Math.max(0, .9 * (1 - k)).toFixed(2)); if (k >= 1) { p.c.remove(); puffs.splice(i, 1); } }
   cams.forEach((c, i) => op(c.led, Math.sin(ts * 3 + i) > 0 ? 1 : .25));
 }
 let flashK = 0, warmK = 1;

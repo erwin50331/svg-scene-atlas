@@ -56,6 +56,7 @@
   --d-sky2:#f6fbff; --k-sky2:#ffe0b8; --n-sky2:#2c3670;
   --d-pipe:#dfe4ea; --k-pipe:#e4d8cc; --n-pipe:#c8bca8;
   --d-pipe2:#9aa4b0; --k-pipe2:#a09490; --n-pipe2:#84786a;
+  --d-seat:#b4602c; --k-seat:#aa5828; --n-seat:#944a20;
   --d-wood:#b87a44; --k-wood:#b07040; --n-wood:#98602f;
   --d-wood2:#8c5830; --k-wood2:#84502c; --n-wood2:#6c4020;
   --d-stage:#d8b078; --k-stage:#d0a46c; --n-stage:#c09458;
@@ -724,10 +725,13 @@ const timpHit = HIT(774, 386, 52, 36, orch, '定音鼓'), harpHit = HIT(496, 362
 const cond = G(orch, { transform: 'translate(800 460) scale(1.25)' }), condB = G(cond);
 P(rect(-20, -3, 40, 8), 'f-wood', cond); P(rect(-20, -3, 40, 2), 'f-gold2', cond);
 const cArmL = P('M-8 -40 L-26 -50', 's-suit', condB, { 'stroke-width': 4.6, 'stroke-linecap': 'round' }), cArmR = G(condB); P('M8 -40 L26 -50', 's-suit', cArmR, { 'stroke-width': 4.6, 'stroke-linecap': 'round' }); P('M26 -50 L40 -62', 's-shirt', cArmR, { 'stroke-width': 1.3, 'stroke-linecap': 'round' }); C(26, -50, 2.4, 'f-skin1', cArmR);
-P('M-9 -3 V-38 Q-9 -46 0 -46 Q9 -46 9 -38 V-3 L3 -3 L0 -20 L-3 -3Z', 'f-suit', condB);
+P('M-9 -3 V-26 H9 V-3 L3 -3 L0 -20 L-3 -3Z', 'f-suit', condB);
 const cBack = G(condB), cFront = G(condB, { opacity: 0 });
 C(0, -53, 6.4, 'f-h3', cBack); P('M-3 -48 h6 v3 h-6Z', 'f-skin1', cBack);
 P('M-3 -45 L0 -30 L3 -45Z', 'f-shirt', cFront); C(0, -53, 6.2, 'f-skin1', cFront); P('M-6.2 -54 a6.2 6.2 0 0 1 12.4 0 q-6 -3 -12.4 0Z', 'f-h3', cFront);
+const cCrown = P('M-6.4 -53 a6.4 6.4 0 0 1 12.8 0 q0 5 -6.4 6 q-6.4 -1 -6.4 -6Z', 'f-h3', condB, { opacity: 0 });   // 鞠躬時看到的頭頂
+// 腰以上另外成一組：鞠躬是彎腰，不是整個人倒下去
+const condU = G(condB); [cArmL, cArmR].forEach(e => condU.appendChild(e)); P('M-9 -20 V-38 Q-9 -46 0 -46 Q9 -46 9 -38 V-20Z', 'f-suit', condU); const condHd = G(condU); [cBack, cFront, cCrown].forEach(e => condHd.appendChild(e));
 const condHit = HIT(-30, -66, 76, 70, cond, '指揮'); let faceK = 0, bowT = 0, loud = 1;
 
 // —— 第 4 層：水晶吊燈（長水滴形）、從高窗斜射進來的光束 ——
@@ -756,6 +760,8 @@ const aud = $('aud'), heads = [];
     if (srnd() < .3) C(0, -r * 2.2, r * .5, 'f-' + hair, g);                                  // 盤起來的髮髻
     g.setAttribute('transform', `translate(${f1(x)} ${f1(y)})`);
     heads.push({ g, hands, hl, hr, x, y, r, th: srnd() * (ri < 2 ? .9 : 1), ph: srnd() * .12, row: ri }); }
+  // 這一排的椅背：觀眾還沒進場時看得到一排排空座位（照實景：橘棕色的木椅）
+  for (let i = -n; i <= n; i++) { const x = 800 + (i + off + .5) * step; if (x < -40 || x > 1640) continue; const w = step * .46, t = y + r * .95; P(`M${f1(x - w)} ${f1(y + r * 3.6)} V${f1(t + r * .3)} Q${f1(x - w)} ${f1(t)} ${f1(x - w + r * .3)} ${f1(t)} H${f1(x + w - r * .3)} Q${f1(x + w)} ${f1(t)} ${f1(x + w)} ${f1(t + r * .3)} V${f1(y + r * 3.6)}Z`, 'f-wood2', aud); P(`M${f1(x - w + r * .22)} ${f1(y + r * 3.6)} V${f1(t + r * .34)} H${f1(x + w - r * .22)} V${f1(y + r * 3.6)}Z`, 'f-seat', aud); P(`M${f1(x - w + r * .3)} ${f1(t + r * .1)} H${f1(x + w - r * .3)}`, 's-gold2', aud, { 'stroke-width': f1(r * .1), 'stroke-linecap': 'round', opacity: .7 }); }
 });
 const audHit = HIT(0, 484, 1600, 116, aud, '觀眾');
 // 花瓣
@@ -844,7 +850,8 @@ function sceneFrame(dt, ts, slow) {
   // —— 指揮：打拍子；轉身時左右縮一下換成正面 ——
   op(cond, orchK); const fk = show.on ? faceK : 0, sq = Math.abs(Math.cos(fk * Math.PI)); op(cFront, fk > .5 ? 1 : 0); op(cBack, fk > .5 ? 0 : 1);
   const bw = bowT > 0 ? Math.sin(clamp((2.4 - bowT) / 2.4, 0, 1) * Math.PI) : 0;
-  setA(condB, 'transform', `scale(${f1(.25 + sq * .75)} 1) rotate(${f1(bw * 38)} 0 -24)`);
+  setA(condB, 'transform', `scale(${f1(.25 + sq * .75)} 1)`);
+  setA(condU, 'transform', `translate(0 -24) scale(1 ${(1 - bw * .5).toFixed(2)}) translate(0 24)`); setA(condHd, 'transform', `translate(0 ${f1(bw * 5)}) translate(0 -53) scale(1 ${(1 / (1 - bw * .5)).toFixed(2)}) translate(0 53)`); op(cCrown, clamp((bw - .35) * 4, 0, 1));
   const amp = (playing ? 16 * (fk > .5 ? loud : 1) : onStage ? 12 : 5) * (bw > 0 ? 0 : 1), beatA = Math.sin(beatPh) * amp, lift = fk > .5 && loud < .5 ? 26 : fk > .5 && loud > 1 ? -22 : 0;
   setA(cArmR, 'transform', `rotate(${f1(beatA - 8 + lift + (onStage ? (spotX - 800) / 20 : 0))} 8 -40)`); setA(cArmL, 'transform', `rotate(${f1(-beatA * .7 + 8 - lift)} -8 -40)`);
   // —— 水晶吊燈：被點到會搖晃，慢慢停下來 ——

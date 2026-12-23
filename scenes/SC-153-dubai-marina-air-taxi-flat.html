@@ -826,13 +826,23 @@ function mkProp(parent, x, y, s) {
   P('M24 -80 L-48 -66 L-50 -72 L12 -88Z', 'f-acW', ac); P('M24 -80 L-48 -66 L-48 -68 L22 -82Z', 'f-acS', ac); mkProp(ac, -12, -78, 1); mkProp(ac, -47, -70, 1.06);
   ac.navG = C(-52, -68, 2.6, '', ac, { style: 'fill:var(--navG)' }); ac.navR = C(70, -98, 2.2, '', ac, { style: 'fill:var(--navR)' }); ac.strobe = C(-140, -52, 5, '', ac, { style: 'fill:var(--strobe)', opacity: 0 });
 }
+// 轉彎時從正面看到的樣子（左右對稱）：六具螺旋槳、機翼、圓圓的機艙
+const acF = G(acLayer, { opacity: 0, 'pointer-events': 'none' }), nSide = props.length;
+{ [-34, 34].forEach(x => { P(`M${x * .3} -54 L${x} -104 L${x * 1.2} -104 L${x * .7} -54Z`, 'f-acS', acF); mkProp(acF, x, -106, .8); });
+  P('M-16 -24 L-22 -4 M16 -24 L22 -4', 's-acD', acF, { fill: 'none', 'stroke-width': 3 }); C(-22, -4, 4.6, 'f-acD', acF); C(22, -4, 4.6, 'f-acD', acF);
+  P('M-104 -82 Q0 -92 104 -82 L104 -76 Q0 -80 -104 -76Z', 'f-acW', acF); P('M-104 -77 Q0 -82 104 -77 L104 -75 Q0 -78 -104 -75Z', 'f-acS', acF); [-102, -56, 56, 102].forEach(x => mkProp(acF, x, -82, .95));
+  P('M0 -78 Q30 -78 32 -48 Q30 -20 0 -20 Q-30 -20 -32 -48 Q-30 -78 0 -78Z', 'f-acW', acF); P('M-32 -46 Q-30 -20 0 -20 Q30 -20 32 -46 Q22 -31 0 -31 Q-22 -31 -32 -46Z', 'f-acS', acF);
+  P('M0 -73 Q23 -73 25 -50 Q12 -42 0 -42 Q-12 -42 -25 -50 Q-23 -73 0 -73Z', 'f-acG', acF); P('M0 -73 V-42', 's-acW', acF, { 'stroke-width': 2 }); P('M-28 -37 Q0 -28 28 -37', 's-accent', acF, { fill: 'none', 'stroke-width': 2.4, 'stroke-linecap': 'round' }); }
+props.forEach((p, i) => p.front = i >= nSide);
 const acHit = HIT(-160, -112, 260, 114, ac, '空中計程車');
 const A = { x: PX, y: PY + 6, s: 1, face: 1, tilt: 0, spin: 0, tspin: 0, vis: 1, pitch: 0 };
 function drawAc(ts, dt) {
   A.spin += (A.tspin - A.spin) * Math.min(1, dt * 1.4);
+  const af = Math.abs(A.face), fr = af < .46; op(ac, fr ? 0 : 1); op(acF, fr ? 1 : 0);
+  if (fr) setA(acF, 'transform', `translate(${f1(A.x - pxS * 14)} ${f1(A.y)}) scale(${(A.s * 1.3 * (1 - af * .6)).toFixed(3)} ${(A.s * 1.3).toFixed(3)})`);
   setA(ac, 'transform', `translate(${f1(A.x - pxS * 14)} ${f1(A.y)}) scale(${(A.face * A.s * 1.3).toFixed(3)} ${(A.s * 1.3).toFixed(3)}) rotate(${f1(A.pitch)})`); op(acLayer, A.vis);
   props.forEach((p, i) => {
-    setA(p.r, 'transform', `rotate(${f1(A.tilt * 84)} 0 2)`);
+    setA(p.r, 'transform', p.front ? 'rotate(0)' : `rotate(${f1(A.tilt * 84)} 0 2)`);
     p.ph += A.spin * dt * 26; op(p.disc, A.spin * .34);
     if (A.spin < .86) { let d = ''; for (let k = 0; k < 5; k++) { const a = p.ph + k * 1.2566; d += `M0 -13 L${f1(Math.cos(a) * 30)} ${f1(-13 + Math.sin(a) * 5.6)}`; } p.bl.setAttribute('d', d); op(p.bl, 1 - A.spin * .9); } else op(p.bl, 0);
   });
@@ -887,7 +897,7 @@ function showFrame(t, dt) {
     const inK = 1 - Math.pow(1 - clamp((t - 11) / 4.4, 0, 1), 2), dn = smooth((t - 15.8) / 3.1);
     A.vis = smooth((t - 11) / .5); A.tilt = 1 - smooth((t - 12.6) / 2.8);
     A.x = lerp(1720, PX, inK); A.y = lerp(170, 300, inK) + dn * (PY + 6 - 300); A.s = lerp(.36, 1, inK);
-    A.face = t < 15 ? -1 : -Math.cos(smooth((t - 15) / 1.6) * Math.PI); if (Math.abs(A.face) < .12) A.face = A.face < 0 ? -.12 : .12;
+    A.face = t < 15 ? -1 : -Math.cos(smooth((t - 15) / 1.6) * Math.PI);
     A.pitch = (1 - inK) * 4;
     if (t > 18.9 && !show.land) { show.land = 1; flashT = 1.6; sfx(ts => { noiseBurst(ts, .2, .12, 300, 'lowpass'); }); }
     if (t > 19) pilotK = 1 - smooth((t - 19) / .5);
