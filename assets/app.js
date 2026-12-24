@@ -531,7 +531,21 @@
   // 注音、拼音選字途中先不搜尋，選完字才算
   $("q").addEventListener("input", (e) => { clearTimeout(qTimer); if (e.isComposing) return; qTimer = setTimeout(() => setQuery(e.target.value, 350), 150); });
   $("q").addEventListener("compositionend", (e) => { clearTimeout(qTimer); qTimer = setTimeout(() => setQuery(e.target.value, 350), 150); });
-  $("q").placeholder = "說出想看的畫面，例如：想看雪";
+  /* 教觀眾用白話搜尋：搜尋框上方寫明，框裡輪流「打出」整句的例子 */
+  (function teach() {
+    const q = $("q"), label = document.querySelector('label[for="q"]');
+    label.textContent = "想看什麼？像跟朋友說話一樣，打一句話就能找";
+    label.className = "ask-label";
+    const SAY = ["我想看下雪的地方", "心情不好，想放鬆一下", "我想帶小孩看動物", "今天好熱，想去玩水", "晚上睡不著，想看安靜的畫面"];
+    q.placeholder = SAY[0];
+    if (reduceMotion) return;
+    let k = 0, n = SAY[0].length, wait = 14;       // wait：打完一句停幾拍再換
+    setInterval(() => {
+      if (document.hidden || q.value || document.activeElement === q) { q.placeholder = SAY[k]; n = SAY[k].length; wait = 14; return; }
+      if (n < SAY[k].length) q.placeholder = SAY[k].slice(0, ++n);
+      else if (wait-- <= 0) { k = (k + 1) % SAY.length; n = 1; wait = 14; q.placeholder = SAY[k].slice(0, 1); }
+    }, 160);
+  })();
   $("askHint").addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b) return;
     $("q").value = b.textContent; setQuery(b.textContent, 0);

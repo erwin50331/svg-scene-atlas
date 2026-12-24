@@ -7,6 +7,7 @@ const MAX_Q = 60;          // 查詢最多字數
 const MAX_HITS = 12;       // 最多回傳幾組
 const W_DOC = 0.3;         // 整段介紹的比重，其餘給情境詞
 const MIN_SCORE = 0.56;    // 低於這個分數視為不相關（亂打的字大多在 0.54 以下）
+const LITERAL = 0.85;      // 句子裡直接講到某個情境詞（「我想去日本玩」的日本），至少給這個分數
 const SPREAD = 0.09;       // 比第一名低超過這個差距就不列
 
 let memo = null;           // { raw, data, vecs, norms }：同一台機器重複使用
@@ -86,6 +87,8 @@ export async function onRequestGet(context) {
     const qn = Math.hypot(...qv) || 1, n = m.data.strings.length;
     const sim = new Float32Array(n);
     for (let i = 0; i < n; i++) { let s = 0; for (let j = 0, o = i * DIM; j < DIM; j++) s += m.vecs[o + j] * qv[j]; sim[i] = s / (m.norms[i] * qn); }
+    const said = q.toLowerCase();
+    m.data.strings.forEach((t, i) => { if (t.length > 1 && t.length < 12 && said.includes(t.toLowerCase())) sim[i] = Math.max(sim[i], LITERAL); });
     const ranked = m.data.scenes.map((s) => {
       let a = 0, b = 0;    // 最像與次像的情境詞
       for (const w of s.words) { const x = sim[w]; if (x > a) { b = a; a = x; } else if (x > b) b = x; }
