@@ -126,3 +126,6 @@ index = index.replace(LIST_RE, () => list);
 fs.writeFileSync(indexFile, index);
 
 console.log(`完成：sitemap.xml（${SCENES.length + 1} 個網址）、robots.txt、${pages} 個場景檔、index.html 作品清單`);
+
+/* ---------- 5. 語意搜尋用的作品文字 ---------- */
+require("./build-search.js");
