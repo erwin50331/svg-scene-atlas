@@ -23,6 +23,7 @@ const ORIGIN = "https://svg-scene-atlas.pages.dev";   // 正式網址（結尾�
 global.window = {};
 require(path.join(ROOT, "data/scenes.js"));
 const SITE = window.SITE, SCENES = window.SCENES;
+const OFF_MAP = window.OFF_MAP || ["原創地點"];      // 不是國家的 region 值
 const SITE_NAME = SITE.name;                           // SVG 動畫圖鑑
 
 /* ---------- 小工具 ---------- */
@@ -39,7 +40,7 @@ function describe(s) {
 }
 // 標題：場景名稱｜地區・風格 SVG 動畫｜網站名稱
 function titleOf(s) {
-  const where = s.region && s.region !== "原創地點" ? s.region + "・" : "";
+  const where = s.region && !OFF_MAP.includes(s.region) ? s.region + "・" : "";
   return `${s.title}｜${where}${s.style} SVG 動畫｜${SITE_NAME}`;
 }
 const jsonLd = (o) => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, "\\u003c")}</script>`;
@@ -79,7 +80,7 @@ function seoBlock(s) {
       name: s.title, description: describe(s), url: u,
       image: [thumbUrl(s, "day"), thumbUrl(s, "night")],
       artform: "SVG 動畫", artMedium: s.style, datePublished: s.date, inLanguage: "zh-Hant",
-      contentLocation: s.region && s.region !== "原創地點" ? { "@type": "Place", name: s.place || s.region } : undefined,
+      contentLocation: s.region && !OFF_MAP.includes(s.region) ? { "@type": "Place", name: s.place || s.region } : undefined,
       license: "https://creativecommons.org/licenses/by/4.0/",
       isPartOf: { "@type": "WebSite", name: SITE_NAME, url: ORIGIN + "/" },
     }),
@@ -118,7 +119,7 @@ const list = [
     },
   }),
   `<noscript><nav class="wrap" aria-label="全部作品清單"><h2>全部作品</h2><ul>`,
-  ...SCENES.map((s) => `<li><a href="scenes/${slug(s)}">${esc(s.title)}</a>（${esc(s.region)}・${esc(s.style)}）</li>`),
+  ...SCENES.map((s) => `<li><a href="scenes/${slug(s)}">${esc(s.title)}</a>（${s.region ? esc(s.region) + "・" : ""}${esc(s.style)}）</li>`),
   `</ul></nav></noscript>`,
   "<!-- /atlas-seo-list -->",
 ].join("\n");

@@ -22,7 +22,7 @@
 
 <p align="center">
   <picture><img alt="156 scenes" src="https://img.shields.io/badge/scenes-156-3446c9"></picture>
-  <picture><img alt="53 regions" src="https://img.shields.io/badge/regions-53-e07a3f"></picture>
+  <picture><img alt="54 regions" src="https://img.shields.io/badge/regions-54-e07a3f"></picture>
   <picture><img alt="19 styles" src="https://img.shields.io/badge/styles-19-8a5cc7"></picture>
   <picture><img alt="no dependencies" src="https://img.shields.io/badge/dependencies-0-2f9e6e"></picture>
   <picture><img alt="code MIT" src="https://img.shields.io/badge/code-MIT-555"></picture>
@@ -38,7 +38,7 @@
 
 ## ✨ 這是什麼
 
-一個收藏 **SVG 場景動畫** 的小圖鑑。每一組場景都畫了一個真實地點（或想像中的地方），而且會動：
+一個收藏 **SVG 場景動畫** 的小圖鑑。大部分場景畫的是真實地點，也有不在地圖上的題材：東西的內部怎麼運作、遠古的時代、自然生態、舞台表演、神話與奇想。每一組都會動：
 
 - **日夜循環**：白天的人潮、傍晚的夕陽、夜裡的燈火，會自己慢慢轉換
 - **點了有反應**：畫面裡的人物、車船、動物都能點，大部分場景還有一場可以觸發的「秀」（水舞、煙火、熱氣球升空……）
@@ -97,7 +97,7 @@
 
 **4. 換顏色**：打開檔案，最上面的 `:root` 區塊就是全部顏色，白天與夜晚各一組。
 
-**5. 自己做一組**：每組都有一段「Prompt」，複製後貼到你自己的 Claude 對話，就能生成類似的場景，或換成你想要的地點與風格。網站不會呼叫任何 AI 服務。
+**5. 自己做一組**：每組都有一段「Prompt」，複製後貼到你自己的 Claude 對話，就能生成類似的場景，或換成你想要的題材與風格。網站不會呼叫任何 AI 服務。
 
 **6. 用 Skill 做出同樣品質**：[`skill/svg-scene-maker/`](skill/svg-scene-maker/) 是把這 101 組的做法打包成的 Claude Skill，內容有畫風寫法、秀的設計、配樂和聲規則、交件檢查清單和一個場景骨架。[下載 zip](skill/svg-scene-maker.zip)，到 Claude 設定的「技能（Skills）」頁面上傳；Claude Code 則複製到 `~/.claude/skills/`。
 
