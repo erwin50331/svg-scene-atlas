@@ -378,17 +378,59 @@
     }).join("");
   }
 
-  function matches(s) {
+  function matches(s) { return inFilters(s) && (!state.q || hasWords(s)); }
+  function inFilters(s) {
     if (state.picks && !isPick(s)) return false;
     if (state.style !== "全部" && s.style !== state.style) return false;
     if (state.region.startsWith("洲:")) { const c = CONTINENTS.find((x) => x[0] === state.region.slice(2)); if (!c || !c[1].includes(s.region)) return false; }
     else if (state.region !== "全部" && s.region !== state.region) return false;
     if (state.tag !== "全部" && !(s.tags || []).includes(state.tag)) return false;
-    if (state.q) {
-      const hay = [s.id, s.title, s.place, s.region, s.style, s.summary, ...(s.tags || []), ...(s.elements || []), ...(s.interact || [])].join(" ").toLowerCase();
-      return state.q.toLowerCase().split(/\s+/).filter(Boolean).every((w) => hay.includes(w));
-    }
     return true;
+  }
+  // 關鍵字：每個詞都要出現在作品文字裡
+  function hasWords(s) {
+    const hay = [s.id, s.title, s.place, s.region, s.style, s.summary, ...(s.tags || []), ...(s.elements || []), ...(s.interact || [])].join(" ").toLowerCase();
+    return state.q.toLowerCase().split(/\s+/).filter(Boolean).every((w) => hay.includes(w));
+  }
+
+  /* ---------------- 語意搜尋：關鍵字沒中的作品，再依意思補上 ----------------
+     先問 /api/search（Cloudflare 的多語模型）；連不上時改用 data/search-words.json 的情境詞比對。 */
+  const near = { q: "", ids: [], busy: false };
+  const nearCache = new Map();
+  let nearAbort = null, wordsReady = null;
+  const idLike = (q) => /^(sc)?[-\s]*\d*$/i.test(q);   // 打編號時不需要猜意思
+
+  async function localGuess(q) {
+    wordsReady = wordsReady || fetch("data/search-words.json").then((r) => { if (!r.ok) throw r.status; return r.json(); });
+    let words;
+    try { words = await wordsReady; } catch (e) { wordsReady = null; return []; }
+    // 先去掉口語的虛詞：「想看雪」只留「雪」
+    const t = q.toLowerCase().replace(/想要|想|看看|看|找|給我|我|適合|有沒有|有|一點|作品|畫面|地方|可以|很|嗎|的|\s/g, "") || q.toLowerCase();
+    return Object.entries(words).map(([id, text]) => {
+      let n = 0;
+      for (const w of text.toLowerCase().split(" ")) if (t.includes(w) || w.includes(t)) n += Math.min(w.length, 4);
+      return [id, n];
+    }).filter((x) => x[1]).sort((a, b) => b[1] - a[1]).slice(0, 12).map((x) => x[0]);
+  }
+  async function findNear(q) {
+    if (nearAbort) nearAbort.abort();
+    if (!q || idLike(q)) { Object.assign(near, { q: "", ids: [], busy: false }); return; }
+    if (nearCache.has(q)) { Object.assign(near, { q, ids: nearCache.get(q), busy: false }); render(); return; }
+    const ctl = nearAbort = new AbortController();
+    const timer = setTimeout(() => ctl.abort("timeout"), 6000);
+    let ids;
+    try {
+      const r = await fetch("api/search?q=" + encodeURIComponent(q), { signal: ctl.signal });
+      if (!r.ok) throw new Error(r.status);
+      ids = (await r.json()).hits.map((h) => h[0]);
+      nearCache.set(q, ids);
+    } catch (e) {
+      if (state.q !== q) return;      // 使用者已經改字，這次作廢
+      ids = await localGuess(q);
+    } finally { clearTimeout(timer); }
+    if (state.q !== q) return;
+    Object.assign(near, { q, ids, busy: false });
+    render();
   }
 
   /* ---------------- 卡片 ---------------- */
@@ -423,16 +465,23 @@
   let visible = [];
   function render() {
     if (typeof stopLive === "function") stopLive();
-    visible = SCENES.filter(matches).sort(state.sort === "new" ? byNewest : byNum);
+    const exact = SCENES.filter(matches).sort(state.sort === "new" ? byNewest : byNum);
+    // 意思相近的排在後面，照相近程度排；仍然遵守地區、題材、風格的篩選
+    const alike = state.q && near.q === state.q ? near.ids.map((id) => SCENES.find((s) => s.id === id)).filter((s) => s && inFilters(s) && !exact.includes(s)) : [];
+    visible = [...exact, ...alike];
     const grid = $("grid");
-    grid.innerHTML = visible.map(card).join("");
+    grid.innerHTML = exact.map(card).join("") + (alike.length ? `<h3 class="near-head">${exact.length ? "意思相近的作品" : "沒有完全符合的字，這些作品的意思最接近"}</h3>` + alike.map(card).join("") : "");
     grid.querySelectorAll(".card").forEach((el) => {
       const s = SCENES.find((x) => x.id === el.dataset.id);
     });
-    $("empty").hidden = visible.length > 0;
+    $("empty").hidden = visible.length > 0 || near.busy;
+    if ($("askHint")) $("askHint").hidden = !!state.q && visible.length > 0;
     const filtered = state.picks || state.q || state.style !== "全部" || state.region !== "全部" || state.tag !== "全部";
     $("clearBtn").hidden = !filtered;
-    $("resultCount").textContent = filtered ? `找到 ${visible.length} 組場景（共 ${SCENES.length} 組）` : `共 ${SCENES.length} 組場景`;
+    $("resultCount").textContent = !filtered ? `共 ${SCENES.length} 組場景`
+      : near.busy && !exact.length ? "正在找意思相近的作品…"
+      : exact.length || !alike.length ? `找到 ${exact.length} 組場景（共 ${SCENES.length} 組）` + (alike.length ? `，另有 ${alike.length} 組意思相近` : "")
+      : `找到 ${alike.length} 組意思相近的作品`;
   }
 
   /* 滑鼠移到卡片縮圖上：直接在縮圖位置播放動畫（純插畫版），移開就停 */
@@ -471,8 +520,22 @@
   });
 
   /* ---------------- 篩選事件 ---------------- */
-  let qTimer;
-  $("q").addEventListener("input", (e) => { clearTimeout(qTimer); qTimer = setTimeout(() => { state.q = e.target.value.trim(); render(); }, 150); });
+  let qTimer, nearTimer;
+  function setQuery(v, wait) {
+    state.q = v.trim();
+    clearTimeout(nearTimer);
+    near.busy = !!state.q && !idLike(state.q);
+    render();
+    nearTimer = setTimeout(() => findNear(state.q), wait);   // 停下來才問，不必每個字都送出
+  }
+  // 注音、拼音選字途中先不搜尋，選完字才算
+  $("q").addEventListener("input", (e) => { clearTimeout(qTimer); if (e.isComposing) return; qTimer = setTimeout(() => setQuery(e.target.value, 350), 150); });
+  $("q").addEventListener("compositionend", (e) => { clearTimeout(qTimer); qTimer = setTimeout(() => setQuery(e.target.value, 350), 150); });
+  $("q").placeholder = "說出想看的畫面，例如：想看雪";
+  $("askHint").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    $("q").value = b.textContent; setQuery(b.textContent, 0);
+  });
   $("fRegion").addEventListener("change", (e) => { state.region = e.target.value; render(); });
 
   /* ---------------- 護照印章裝飾（寬螢幕時作品牆左下、右上各一枚，純裝飾不可點） ---------------- */
@@ -522,6 +585,7 @@
   });
   function clearFilters() {
     Object.assign(state, { q: "", style: "全部", region: "全部", tag: "全部", picks: false });
+    clearTimeout(nearTimer); near.busy = false;
     $("q").value = ""; $("fRegion").value = "全部"; $("fTag").value = "全部";
     renderChips(); render();
   }
